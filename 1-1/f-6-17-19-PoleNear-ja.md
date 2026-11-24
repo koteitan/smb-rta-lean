@@ -114,6 +114,7 @@ bKeep   :  ∀ n, n < ix g → ∀ k,  (ResidB(trace(all n, k)) ∨ ∃ j < k, C
 
 * `ResidC` の場所での `ctlKeep`、`ResidB` の場所と、触るフレームでルーチン、モード、タスクの最初の書き込みのあとでの `bKeep`（偽になるところは測って 0）。
 * 37 回目（[ブロックのオブジェクトのオフセットを知って、頭が当たるとき](f-6-17-20-PoleOffset-ja.md)）: このページのチェック `nCheck` は `PoleNear.nCheckN` になりました。`PoleNear.nCheck` はそれと `PoleOffset` のチェックです。オフセットを知ると、`ctlKeep` は頭が当たるときのコードでは、オフセットが 0 か 1 で始まらないフレームでだけ求めます。
+* 38 回目（[階段が行の表を読むとき](f-6-17-21-PoleStair-ja.md)、[触るときのルーチンの書き込みのあとのブロックのバッファの列](f-6-17-22-PoleUncut-ja.md)）: `PoleNear.nCheck` は `PoleStair` のチェックと `PoleUncut` のチェックになりました。`nCheckN` はその一部ではなく、`near_frame`、`near_frames` はルートで使いません。`ctlKeep` は城の行のループでだけ（新しいフィールド `stairRow` とともに）、`bKeep` は `ResidB` でだけ求めます。
 * `coinBuf`、`readC`、`bufAll`、`keepB`、`tilesCol`: 変わらない。
 
 **ファイル。** `Theorems/PoleNear.lean`（新しい）。`Theorems/PoleBcol.lean`（`NoW`、`Bc.ctlI`、`missS`、`store_target`、`store_miss`、`cov_preB0`、歩きとその定理）。`Theorems/PoleCoin.lean`（フレームの命令での `CleanK` と `CtlR`）。`Theorems/PoleJoin.lean`（`ctlKeep`、`bKeep`、`Run.bNoW`、`Run.ctlR`、`Run.ctl6`）。`Theorems/PoleParserRun.lean`（シグネチャ）。`Smbrta/Syms.lean`、`tools/smb-symbols.txt`（`SpriteShuffler`、`RenderUnderPart`）。`Main.lean`（`genPoleNear`、Route のブロック、`pole-keep near-check`、`near-search`、`near`、`pole-keep parser` の数）。

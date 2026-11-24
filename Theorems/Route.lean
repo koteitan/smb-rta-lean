@@ -15,6 +15,7 @@ import Theorems.RoomFace
 import Theorems.RoomRunSpeed
 import Theorems.RoomAbsKeep
 import Theorems.RoomSpeedKeep
+import Theorems.RoomPush
 import Theorems.RoomCorner
 import Theorems.PoleJoin
 import Theorems.CastleToLevel
@@ -1985,6 +1986,28 @@ theorem Run.roomSpeed {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement
   rw [R.base.next] at hstay
   exact RoomSpeedKeep.speed_frame hVc hVa hcond hsites hstay
 
+/-- **A frame of `room` up to the entering frame comes to its end of the move once; if the clamp at the screen's edge chooses nothing there, it ends with the position
+there plus `256·d` modulo `2²⁴`** (`RoomJoin.CollideM`), on the real machines (round 38): `RoomPush.push_frame`, the walk of the room's whole frame from `PlayerSubs`
+that follows the position through the scroll handler and the push of the collision routine. `hPc`, `hPa` are the checks of `RoomPush`, `hPi` that of
+`ImpedePosition`; `hF` gives the program at the frame's start, `hI` the idle loop -/
+theorem Run.roomPush {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy nm₁ d₁ (PipeTransition.entry m0) es₁)
+    (hM : RoomMap.MapFacts sy nmS m0) (hS : RoomMap.startCheckT sy nm₁ d₁ (PipeTransition.entry m0) nmS m0 = true) (hF : RoomMap.startCheckF sy nmS m0 = true)
+    (hPc : RoomPush.checkP sy nmS m0 = true) (hPa : RoomPush.apartP (RoomPush.spotsOf sy m0) (ScreenPage.placesR sy nmS m0) = true)
+    (hPi : ImpedePosition.check sy m0 = true) (hI : FrameModel.idleAt (FrameModel.Rom.of m0) (ScreenPage.placesR sy nmS m0).idle = true)
+    (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (hB : TitleStart.check sy tc t0 = true) (hK : EntryKeep.Checks sy m0 d₁ tc) (R : Run sy m0 N D rN b vs PA Ts J Nc F q t0 nm₁ d₁ nm₂ nx₂ nmS fc tc)
+    {n : Nat} (hC : R.room.C ≤ n) (hE : n < R.room.E) :
+    (∀ j j', (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j).pc = sy.PlayerSubs → (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j').pc = sy.PlayerSubs →
+      j = j') ∧
+    ∀ k, (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k).pc = sy.PlayerSubs →
+      ClampSide.selM (FrameModel.Rom.of m0) (ClampSide.places sy m0) (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) = none →
+      RoomJoin.CollideM sy (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) (PipeTransition.frame (R.room.fm n) (R.room.inAt n)) := by
+  obtain ⟨hk0, hk1⟩ := R.roomIdx hC hE
+  have hin := (R.chg.run₁ (R.entry₁ hB hK)).inRowsT hT₁ R.chg.ctlFirst₁
+  have hcond := RoomMap.cond_of_rows hM hS R.base.next hin R.chg.ctl₁ (R.roomSites hR hB hK) R.chg.roomStay _ hk0 hk1
+  have hsites := (R.roomSites hR hB hK) _ hk0 hk1
+  have hfs := RoomMap.frameStart_of_cond hF hcond
+  exact RoomPush.push_frame hPc hPa hPi hI hcond hsites ⟨hfs.prg, hfs.mask⟩ (R.roomTime hR hB hK n hC hE)
+
 theorem mem_ysUp {sy : Syms} {ylo : Nat} {y : UInt8} (h1 : ylo ≤ y.toNat) (h2 : y.toNat ≤ Jump.groundY sy) : y ∈ RoomCorner.ysUp sy ylo := by
   unfold RoomCorner.ysUp
   refine List.mem_map.2 ⟨y.toNat - ylo, List.mem_range.2 (by omega), ?_⟩
@@ -2493,6 +2516,8 @@ theorem Run.inRoom {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy
     (hRc : RoomRunSpeed.checkR sy nmS m0 = true) (hRa : RoomRunSpeed.apartR sy = true)
     (hXc : RoomAbsKeep.checkX sy nmS m0 = true) (hXa : RoomAbsKeep.apartX sy (ScreenPage.placesR sy nmS m0) = true)
     (hVc : RoomSpeedKeep.checkV sy nmS m0 = true) (hVa : RoomSpeedKeep.apartV sy (ScreenPage.placesR sy nmS m0) = true)
+    (hPc : RoomPush.checkP sy nmS m0 = true) (hPa : RoomPush.apartP (RoomPush.spotsOf sy m0) (ScreenPage.placesR sy nmS m0) = true)
+    (hPi : ImpedePosition.check sy m0 = true)
     {ylo : Nat} (hCo : RoomCorner.Checks sy nmS m0 rN.h ylo) (hHi : RoomHigh.Checks sy nmS m0 rN.h rN.rise ylo)
     (hB : TitleStart.check sy tc t0 = true) (hK : EntryKeep.Checks sy m0 d₁ tc) (R : Run sy m0 N D rN b vs PA Ts J Nc F q t0 nm₁ d₁ nm₂ nx₂ nmS fc tc) :
     R.room.InRoom :=
@@ -2522,7 +2547,8 @@ theorem Run.inRoom {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy
     fun hCE hst _ hAt hd hp => R.roomAirL hT₁ hM hS hV.vert hV.fall hV.idle hV.quad hV.pair hR hB hK hCE hst hAt hd hp,
     fun hCE hst _ hRk hn => R.roomStandL hT₁ hM hS hV.vert hV.stand hR hB hK hCE hst hRk hn,
     fun hCE _ hAt hj => R.roomJumpL hT₁ hM hS hV.vert hV.jump hV.idle hR hB hK hCE hAt hj,
-    fun _ => (R.roomLast hR hB hK).2⟩
+    fun _ => (R.roomLast hR hB hK).2,
+    fun _ hC hE => R.roomPush hT₁ hM hS hF hPc hPa hPi hV.idle hR hB hK hC hE⟩
 
 /-- the frames after the timer's count: at least 33 -/
 theorem Run.hD (R : Run sy m0 N D rN b vs PA Ts J Nc F q t0 nm₁ d₁ nm₂ nx₂ nmS fc tc) (hF : FlagRule.Checked fc (FlagRule.dataOf fc)) : 33 ≤ R.Df hF :=

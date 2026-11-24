@@ -6,6 +6,7 @@ import Theorems.RoomFace
 import Theorems.RoomRunSpeed
 import Theorems.RoomAbsKeep
 import Theorems.RoomSpeedKeep
+import Theorems.RoomPush
 import Theorems.StoredClean
 import Theorems.OffDrop
 import Theorems.OffStand
@@ -771,6 +772,22 @@ theorem room_speed_keep : RoomSpeedKeep.checkV sy screenNames ctx = true := by n
 theorem room_speed_apart : RoomSpeedKeep.apartV sy (ScreenPage.placesR sy screenNames ctx) = true := by native_decide
 ")
 
+/-- round 38: the private file of `RoomPush`: the walk of the room's whole frame from the end of the move that follows the position through the scroll handler's
+clamp (split by its choice) and the push of the collision routine, and the bytes it follows apart from the block buffers -/
+def genRoomPush (dir : String) : IO Unit :=
+  IO.FS.writeFile s!"{dir}/RoomPush.lean" ("import Proof.ScreenPage
+import Proof.ImpedePosition
+import Theorems.RoomPush
+" ++ s!"/-! {privateNote} -/\n" ++ "open Smbrta Smbrta.Rom
+set_option maxHeartbeats 0
+
+/-- the walk of the room's whole frame from the end of the move: the position is kept, or moved by the push, when the clamp chooses nothing (round 38) -/
+theorem room_push_walk : RoomPush.checkP sy screenNames ctx = true := by native_decide
+
+/-- the position, the speed and the screen's edges are not in the block buffers -/
+theorem room_push_apart : RoomPush.apartP (RoomPush.spotsOf sy ctx) (ScreenPage.placesR sy screenNames ctx) = true := by native_decide
+")
+
 /-- The walks at the block's left side in the room, from the end of the move (`RoomCorner.Checks`): the first walk for the coordinates of `RoomJoin.xsC`, standing on
 the floor, and moving up from one row below the corner's height to the floor; the second walk for those coordinates and every speed; the cells; the room's walk of
 `RoomLand` (reused) and the reference of `RoomWall` (reused). -/
@@ -901,11 +918,12 @@ theorem pole_bcol_rows : PoleParserRun.bInvK sy ctx sideBoundNames sideEndNames 
 /-- round 36 (`PoleNear`): the walk of one whole frame in control, up to its first store of the routine, the mode or the task, that knows where each store through
 an index or a pointer may go, for the control byte and the block buffer's column -/
 def genPoleNear (dir : String) : IO Unit :=
-  IO.FS.writeFile s!"{dir}/PoleNear.lean" ("import Proof.Rom\nimport Theorems.PoleOffset\n" ++ s!"/-! {privateNote} -/\n" ++ "
+  IO.FS.writeFile s!"{dir}/PoleNear.lean" ("import Proof.Rom\nimport Theorems.PoleUncut\n" ++ s!"/-! {privateNote} -/\n" ++ "
 open Smbrta Smbrta.Rom
 set_option maxHeartbeats 0
 /-- the walk of one whole frame in control with the stores that may reach the control byte or the block buffer's column (`PoleNear.near_frame`), and from
-round 37 the walk with the block objects' offset known (`PoleOffset.off_frame`): `PoleNear.nCheck` is both -/
+round 38 the walk with the block objects' offset known and the staircase's index split by the field `stairRow` (`PoleStair.stair_frame`) and the walk of
+`B` with no cut (`PoleUncut.uncut_frame`): `PoleNear.nCheck` is these two -/
 theorem pole_near_walk : PoleNear.nCheck sy ctx = true := by native_decide
 ")
 
@@ -2141,7 +2159,7 @@ theorem flag_check : FlagRule.flagCheck flagCtx (FlagRule.dataOf flagCtx) = true
 theorem flag_checked : FlagRule.Checked flagCtx (FlagRule.dataOf flagCtx) := FlagRule.checked_of_check flag_check
 ")
   -- the whole route
-  IO.FS.writeFile s!"{dir}/Route.lean" ("import Proof.PipeWrites\nimport Proof.RoomJoin\nimport Proof.RoomVert\nimport Proof.RoomStart\nimport Proof.ScreenStart\nimport Proof.PoleJoin\nimport Proof.CastleToLevel\nimport Proof.PipeChangeBound\nimport Proof.PipeChangeEnd\nimport Proof.SideChangeEnd\nimport Proof.FlagRule\nimport Proof.SurfaceFrames\nimport Proof.ScreenPage\nimport Proof.TitleStart\nimport Proof.EntryKeep\nimport Proof.ControlStart\nimport Proof.StartRun\nimport Proof.RoomMap\nimport Proof.LagPause\nimport Proof.Opening\nimport Proof.OpenFrames\nimport Proof.SideEntryEnd\nimport Proof.SideEntryRest\nimport Proof.SideChangeSound\nimport Proof.SidePause\nimport Proof.RoomPause\nimport Proof.AreaJoin\nimport Proof.EntryHeight\nimport Proof.OpenMap\nimport Proof.RoomBlocks\nimport Proof.RoomLand\nimport Proof.OpenAir\nimport Proof.RoomWall\nimport Proof.RoomRunSpeed\nimport Proof.RoomAbsKeep\nimport Proof.RoomSpeedKeep\nimport Proof.RoomCorner\nimport Proof.RoomHigh\nimport Proof.PoleParser\nimport Proof.PoleParserEnd\nimport Proof.PoleRing\nimport Proof.PoleCoin\nimport Proof.PoleBcol\nimport Proof.PoleNear\n" ++ head ["Route", "SurfaceLate", "PoleParserRun", "SideAcrossRun"] ++ s!"
+  IO.FS.writeFile s!"{dir}/Route.lean" ("import Proof.PipeWrites\nimport Proof.RoomJoin\nimport Proof.RoomVert\nimport Proof.RoomStart\nimport Proof.ScreenStart\nimport Proof.PoleJoin\nimport Proof.CastleToLevel\nimport Proof.PipeChangeBound\nimport Proof.PipeChangeEnd\nimport Proof.SideChangeEnd\nimport Proof.FlagRule\nimport Proof.SurfaceFrames\nimport Proof.ScreenPage\nimport Proof.TitleStart\nimport Proof.EntryKeep\nimport Proof.ControlStart\nimport Proof.StartRun\nimport Proof.RoomMap\nimport Proof.LagPause\nimport Proof.Opening\nimport Proof.OpenFrames\nimport Proof.SideEntryEnd\nimport Proof.SideEntryRest\nimport Proof.SideChangeSound\nimport Proof.SidePause\nimport Proof.RoomPause\nimport Proof.AreaJoin\nimport Proof.EntryHeight\nimport Proof.OpenMap\nimport Proof.RoomBlocks\nimport Proof.RoomLand\nimport Proof.OpenAir\nimport Proof.RoomWall\nimport Proof.RoomRunSpeed\nimport Proof.RoomAbsKeep\nimport Proof.RoomSpeedKeep\nimport Proof.RoomPush\nimport Proof.RoomCorner\nimport Proof.RoomHigh\nimport Proof.PoleParser\nimport Proof.PoleParserEnd\nimport Proof.PoleRing\nimport Proof.PoleCoin\nimport Proof.PoleBcol\nimport Proof.PoleNear\n" ++ head ["Route", "SurfaceLate", "PoleParserRun", "SideAcrossRun"] ++ s!"
 open Smbrta.SideChangeSound in
 /-- the rows of the change out of the side pipe with the sound's bytes in tables: the frames up to control, the state at control above ground, and the machine there as the
 walk of `FrameKeep` needs it, with the rows made once -/
@@ -2171,7 +2189,7 @@ theorem route_1_1 (R : Run sy ctx {pipeN} {pipeD} roomNums (beside ctx) (beforeG
       (R.pipeP1 lag_check walk_check pause_check title_check title_pos_check title_ctl_check entry_checks open_checks.pause)
       (R.pipeOpenB lag_check walk_check pause_check title_check title_pos_check title_ctl_check open_checks open_map_check open_title_map_check opening.1 open_left entry_checks (by decide)) (R.pipe.reads lag_check walk_check pause_check hcl hs₁) (R.still lag_check walk_check pause_check title_check title_ctl_check entry_checks open_checks.pause hE1) hE1
   have h₃ := room_join R.room (Run.roomStart pipe_end room_start title_check entry_checks R)
-    (Run.inRoom pipe_end map_facts map_start map_startF side_entry_end_check side_rest_check room_vert ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ room_blocks room_blocks_rows room_land open_vert_check room_floor stand_vert_check room_wall room_wall_after room_wall_apart room_wall_f room_face room_face_apart room_run_speed room_run_apart room_abs_keep room_abs_apart room_speed_keep room_speed_apart room_corner room_high title_check entry_checks R)
+    (Run.inRoom pipe_end map_facts map_start map_startF side_entry_end_check side_rest_check room_vert ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ room_blocks room_blocks_rows room_land open_vert_check room_floor stand_vert_check room_wall room_wall_after room_wall_apart room_wall_f room_face room_face_apart room_run_speed room_run_apart room_abs_keep room_abs_apart room_speed_keep room_speed_apart room_push_walk room_push_apart impede_position_check room_corner room_high title_check entry_checks R)
   have hst := Run.start (PA := ⟨above ctx {surfCtl}, 4, 40, {poleRows}⟩) side_bound side_sound side_pause ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ (SideChangeSound.sideCheckK_parts side_sound_checks).2.1 title_check entry_checks R
   have hc0 := Run.atCtl₀ side_bound side_sound side_pause ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ (SideChangeSound.sideCheckK_parts side_sound_checks).2.2 title_check entry_checks R
   have hm0 := PoleTileCtl.colMap₀ side_bound side_sound side_pause ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ pole_row_map title_check entry_checks R
@@ -2187,7 +2205,7 @@ theorem route_1_1 (R : Run sy ctx {pipeN} {pipeD} roomNums (beside ctx) (beforeG
   -- round 29: `TileCol` on the touch's frame, from the area parser's invariant (`PoleParserRun.tilesCol_route`)
   have hav : peek (above ctx {surfCtl}) sy.AreaType = 1 := by native_decide
   have heb : posP sy (above ctx {surfCtl}) + 16 * (TopSpeed.top sy : Int) * (SurfaceFrames.farN sy (above ctx {surfCtl}) : Int) < 64896 * 256 := by native_decide
-  have hTc := PoleParserRun.tilesCol_route side_bound side_sound side_pause ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ pole_parser_rows pole_parser_col pole_parser_jv pole_parser_low pole_coin_rows pole_coin_walk pole_bcol_rows pole_bcol_walk pole_near_walk title_check entry_checks R hst pole_numbers top_frictionCheck pole_frac keep_check hc0 hFa hg heb hav pole_parser_q pole_parser_e pole_parser_s scroll_rule_check pole_top
+  have hTc := PoleParserRun.tilesCol_route side_bound side_sound side_pause ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ pole_parser_rows pole_parser_col pole_parser_jv pole_parser_low pole_coin_rows pole_coin_walk pole_bcol_rows pole_bcol_walk pole_near_walk title_check entry_checks R hst pole_numbers top_frictionCheck pole_frac keep_check hc0 hFa hg heb hav pole_parser_q pole_parser_e pole_parser_s scroll_rule_check pole_top (PoleTileKeep.keepY_of_Z pole_check_z) hw0 hm0
   have h₅ := pole_touch_castle R.pole hst hc0 hFa hm0 hw0 hg hTc
   refine level_ge_of_parts (by decide) (by decide) (by decide) pipe_end side_bound side_sound side_pause ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ flag_checked rfl title_check entry_checks R h₁ h₃ ?_
   rcases h₅ with ⟨a, b⟩ | ⟨a, b, c⟩ | ⟨a, b⟩
@@ -15230,11 +15248,32 @@ structure ParserRep where
   invSBad : Nat := 0
   off37N : Nat := 0
   off37Bad : Nat := 0
+  /-- round 38 (PoleStair): the staircase's reads of its row table in control frames (any area, above ground), those where `PoleStair.StairRow` is false (the
+  index not below the counter's start value), the indices seen above ground, the most such reads in one frame; the counter equal to 0 at its decrement; the
+  counter at the frame starts in control above ground; the stores of `RenderUnderPart` and the largest row `X` there; the instructions where the narrowed
+  `ctlKeep` (the castle's loop) is asked, and where it is false there -/
+  stairRdAny : Nat := 0
+  stairRdA : Nat := 0
+  stairBadAny : Nat := 0
+  stairBadA : Nat := 0
+  stairYs : List Nat := []
+  stairPerMax : Nat := 0
+  stairDec0 : Nat := 0
+  stairCtrVals : List Nat := []
+  rupN : Nat := 0
+  rupXMax : Nat := 0
+  off38N : Nat := 0
+  off38Bad : Nat := 0
+  /-- round 38 (PoleUncut): frames in control above ground with a store of the routine, the mode or the task by its address, the instructions after the first
+  such store (where round 36's `bKeep` was asked), and those of them where `bKeep` (`PoleBcol.BcR`) is false -/
+  ctlFramesA : Nat := 0
+  afterCtlA : Nat := 0
+  afterCtlBad : Nat := 0
   deriving Inhabited
 
 /-- round 35: the facts that `PoleCoin` asks or proves above ground, as one number: 0 when none fails -/
 def ParserRep.bad35 (r : ParserRep) : Nat := r.ctlIdxA + r.readOutA + r.readCoinA + r.coinMapA + r.coinIdxA + r.readCBadA + r.ctlRBadA + (if r.ctlValsA.all (· == 0) then 0 else 1) +
-  r.bInvBadA + r.bcRBadA + r.storeRingBad + r.residBad + r.storeNoW + r.invSBad + r.off37Bad
+  r.bInvBadA + r.bcRBadA + r.storeRingBad + r.residBad + r.storeNoW + r.invSBad + r.off37Bad + r.stairBadA + r.off38Bad + r.afterCtlBad
 
 def ParserRep.show (r : ParserRep) : String :=
   s!"frames that start in control {r.frames}; values of 16·col + 16·p(N) + S − edge (value, frames) {r.vals}; block buffer's column ≠ the parser's column mod 32 on {r.bcolBad} frames; stores of a pole's tile into the block buffers {r.tileStores}, parser's column minus the pole's column at them (px) {r.tileDiffs}" ++
@@ -15251,7 +15290,9 @@ def ParserRep.show (r : ParserRep) : String :=
   s!"\n  round 35 (PoleCoin): the control byte at UpdScrollVar above ground: values {r.ctlValsA}; stores through an index or a pointer to it: any area {r.ctlIdxAny}, above ground {r.ctlIdxA}; the player's collision reads {r.readsP} and the reads above a bumped block {r.readsTop}, out of the block buffers: any area {r.readOutAny}, above ground {r.readOutA}; a coin's tile read above ground {r.readCoinA}; frame starts above ground with a coin's tile in the block buffers {r.coinMapA}; stores through an index or a pointer that leave a coin's tile in the block buffers above ground {r.coinIdxA}; instructions where readC is false: any area {r.readCBadAny}, above ground {r.readCBadA}; where ctlKeep is false: any area {r.ctlRBadAny}, above ground {r.ctlRBadA}" ++
   s!"\n  round 35 (PoleBcol): frame starts in control with BInv false: any area {r.bInvBad}, above ground {r.bInvBadA}; instructions where bKeep is false: any area {r.bcRBad}, above ground {r.bcRBadA}; stores of a pole's tile away from the parser's store {r.tileOffStore}; at the parser's store, bytes changed outside the ring's column of B {r.storeRingBad}" ++
   s!"\n  round 36 (PoleNear): instructions at the places of ResidC {r.residCN}, of ResidB {r.residBN}, where the narrowed field is false there {r.residBad}; parser's stores that write the control byte or B {r.storeNoW}" ++
-  s!"\n  round 37 (PoleOffset): frame starts in control without InvS (bits 1 to 7 of the block objects' offset 0) {r.invSBad}; instructions where the narrowed ctlKeep is asked {r.off37N}, where it is false there {r.off37Bad}"
+  s!"\n  round 37 (PoleOffset): frame starts in control without InvS (bits 1 to 7 of the block objects' offset 0) {r.invSBad}; instructions where the narrowed ctlKeep is asked {r.off37N}, where it is false there {r.off37Bad}" ++
+  s!"\n  round 38 (PoleStair): the staircase's reads of its row table in control: any area {r.stairRdAny}, above ground {r.stairRdA}; StairRow false: any area {r.stairBadAny}, above ground {r.stairBadA}; indices read above ground {r.stairYs.mergeSort}; most reads in one frame {r.stairPerMax}; the counter 0 at its decrement {r.stairDec0}; the counter at frame starts above ground {r.stairCtrVals.mergeSort}; stores of RenderUnderPart {r.rupN}, largest row there {r.rupXMax}; instructions where the narrowed ctlKeep (the castle's loop) is asked {r.off38N}, where it is false there {r.off38Bad}" ++
+  s!"\n  round 38 (PoleUncut): frames in control above ground with a store of the routine, the mode or the task {r.ctlFramesA}; instructions after the first such store (where round 36's bKeep was asked) {r.afterCtlA}, where bKeep is false {r.afterCtlBad}"
 
 /-- one real frame for `pole-keep parser`: at its start, if in control, the parser's sum; on its steps, the stores of a pole's tile into the block buffers -/
 def parserScanFrame (sy : Syms) (m0 : Machine) (m : Machine) (pad : UInt8) (r0 : ParserRep) : ParserRep × Machine := Id.run do
@@ -15267,6 +15308,12 @@ def parserScanFrame (sy : Syms) (m0 : Machine) (m : Machine) (pad : UInt8) (r0 :
   let mut r := r0
   let invS0 := m.ram.get! (PoleOffset.sI sy m0) &&& 0xFE == 0
   if controllable sy m && !invS0 then r := { r with invSBad := r.invSBad + 1 }
+  -- round 38 (PoleStair): the staircase's counter, found from the operand of its decrement
+  let stDec := PipeEntryRule.findOp m0 sy.StaircaseObject 0xCE 32
+  let stI := (FrameKeep.romWE m0 (stDec + 1) &&& 0x7FF).toNat
+  if controllable sy m && peek m sy.AreaType == 1 then
+    let v := (m.ram.get! stI).toNat
+    r := { r with stairCtrVals := if r.stairCtrVals.contains v then r.stairCtrVals else v :: r.stairCtrVals }
   if controllable sy m then
     let bv := (m.ram.get! Kb.bI).toNat
     let cv := (m.ram.get! Kb.colI).toNat
@@ -15310,6 +15357,8 @@ def parserScanFrame (sy : Syms) (m0 : Machine) (m : Machine) (pad : UInt8) (r0 :
   let mut b1 : List Nat := []
   let mut ctlU : Nat := 0
   let mut nU := 0
+  let mut nRd := 0
+  let mut seenCtl := false
   let mut c : Machine := { m with pad }
   let mut k := 0
   while k < fuelPerFrame && !(decide (c.frame ≥ t) || c.halted) do
@@ -15346,6 +15395,23 @@ def parserScanFrame (sy : Syms) (m0 : Machine) (m : Machine) (pad : UInt8) (r0 :
       -- round 37 (PoleOffset)
       if PoleOffset.residC sy NP c.pc || (!invS0 && PoleNear.residC sy NP c.pc (PipeWrites.opAt c)) then
         r := { r with off37N := r.off37N + 1, off37Bad := r.off37Bad + (if PoleCoin.ctlRB Kc c then 0 else 1) }
+      -- round 38 (PoleStair)
+      if c.pc == PoleStair.rd sy m0 then
+        let okS := PoleStair.stairRowB sy m0 c
+        nRd := nRd + 1
+        r := { r with stairRdAny := r.stairRdAny + 1, stairBadAny := r.stairBadAny + (if okS then 0 else 1) }
+        if above then
+          let ys := if r.stairYs.contains c.y.toNat then r.stairYs else c.y.toNat :: r.stairYs
+          r := { r with stairRdA := r.stairRdA + 1, stairBadA := r.stairBadA + (if okS then 0 else 1), stairYs := ys }
+      if c.pc == stDec && c.ram.get! stI == 0 then r := { r with stairDec0 := r.stairDec0 + 1 }
+      if c.pc == NP.rup then r := { r with rupN := r.rupN + 1, rupXMax := max r.rupXMax c.x.toNat }
+      if PoleStair.residC sy c.pc then
+        r := { r with off38N := r.off38N + 1, off38Bad := r.off38Bad + (if PoleCoin.ctlRB Kc c then 0 else 1) }
+      if above && seenCtl then
+        r := { r with afterCtlA := r.afterCtlA + 1, afterCtlBad := r.afterCtlBad + (if PoleBcol.bcRB Kb c then 0 else 1) }
+      if above && !seenCtl && FrameKeep.CtlStore sy c then
+        seenCtl := true
+        r := { r with ctlFramesA := r.ctlFramesA + 1 }
       if c.pc == Kb.store then
         let w := match PipeWrites.wTarget (PipeWrites.opAt c) c with
           | some t => decide (t < 0x2000) && ((t &&& 0x7FF).toNat == Kb.bI || (t &&& 0x7FF).toNat == Kb.ctlI)
@@ -15429,6 +15495,7 @@ def parserScanFrame (sy : Syms) (m0 : Machine) (m : Machine) (pad : UInt8) (r0 :
     | none => pure ()
     c := (PipeTransitionAll.go step c).2
     k := k + 1
+  r := { r with stairPerMax := max r.stairPerMax nRd }
   if inCtl then
     let b2 := bytesOf c
     -- bytes: task, s32, col, page, bcol, edgeX, edgeP
@@ -15843,11 +15910,100 @@ def poleOffsetCheck (sy : Syms) (romPath : String) : IO UInt32 := do
   flush
   let t2 ← IO.monoMsNow
   let okN ← IO.lazyPure fun _ => PoleNear.nCheck sy m0
-  IO.println s!"the check PoleNear.nCheck (round 36's and this) {okN}, {(← IO.monoMsNow) - t2} ms"
+  IO.println s!"the check PoleNear.nCheck (from round 38: PoleStair's and PoleUncut's) {okN}, {(← IO.monoMsNow) - t2} ms"
+  return if ok && okN && f == 0 then 0 else 1
+
+/-- round 38 (PoleStair): the search of `PoleStair.searchS` with the test `PoleStair.okS` and the pcs `ex` left out too, the failing states (no part of the
+proof) -/
+def poleStairSearch (sy : Syms) (romPath : String) (ex : List Nat) : IO UInt32 := do
+  let m0 := smb11Start sy (← loadCart romPath)
+  let E := PipeEntryRule.envOf m0
+  let P := PoleNear.nearOf sy m0
+  let t0 ← IO.monoMsNow
+  let T ← IO.lazyPure fun _ => PoleStair.searchS sy m0 (fun A => PoleStair.okS sy P E A || ex.contains A.pc.toNat)
+  let R := T.P
+  IO.println s!"stair search: table {R.X.done.size} keys, steps {R.X.steps}, fails {R.X.fails}, {(← IO.monoMsNow) - t0} ms"
+  IO.println s!"fail pcs: {(R.X.failPcs.toList.mergeSort fun a b => a.1 ≤ b.1)}"
+  let mut seen : Std.HashMap Nat Unit := {}
+  for (_, A) in R.failAt do
+    if !(seen.contains A.pc.toNat) then
+      seen := seen.insert A.pc.toNat ()
+      IO.println s!"  pc {A.pc.toNat} op {(SideRange.opA E A).toNat}: X {nearAbS A.x} Y {nearAbS A.y}"
+  flush
+  return if R.X.fails == 0 then 0 else 1
+
+/-- round 38 (PoleUncut): the search of the walk with no cut (`PoleNear.searchN` with `PoleUncut.okU`), and the checks `PoleUncut.uCheck` and
+`PoleNear.nCheck` natively -/
+def poleUncutCheck (sy : Syms) (romPath : String) : IO UInt32 := do
+  let m0 := smb11Start sy (← loadCart romPath)
+  let t0 ← IO.monoMsNow
+  let (f, fp, sz) ← IO.lazyPure fun _ => PoleUncut.uFails sy m0
+  IO.println s!"search: fails {f} at {fp}, table {sz} keys, {(← IO.monoMsNow) - t0} ms"
+  flush
+  let t1 ← IO.monoMsNow
+  let ok ← IO.lazyPure fun _ => PoleUncut.uCheck sy m0
+  IO.println s!"the check PoleUncut.uCheck {ok}, {(← IO.monoMsNow) - t1} ms"
+  flush
+  let t2 ← IO.monoMsNow
+  let okN ← IO.lazyPure fun _ => PoleNear.nCheck sy m0
+  IO.println s!"the check PoleNear.nCheck {okN}, {(← IO.monoMsNow) - t2} ms"
+  return if ok && okN && f == 0 then 0 else 1
+
+/-- round 38 (PoleStair), a measure for the fields `coinBuf` and `bKeep` (no part of the proof): the search of `PoleStair.searchS` with its test and also
+`PoleNear.missB` for the coin's tiles (`coin`), `PoleNear.missT` for the block buffer's column `B` away from the parser's store (`b`), or both; the failing
+pcs and states -/
+def poleStairTry (sy : Syms) (romPath : String) (mode : String) : IO UInt32 := do
+  let m0 := smb11Start sy (← loadCart romPath)
+  let E := PipeEntryRule.envOf m0
+  let P := PoleNear.nearOf sy m0
+  let Kc := PoleCoin.coinOf sy m0
+  let wc := mode == "coin" || mode == "both"
+  let wb := mode == "b" || mode == "both"
+  let ok := fun (A : TaintRun.AS) => PoleStair.okS sy P E A && (!wc || PoleNear.missB Kc.Q E A) && (!wb || A.pc == P.store || PoleNear.missT P.bI E A)
+  let t0 ← IO.monoMsNow
+  -- `bnocut`: round 36's walk (`PoleNear.searchN`) with no cut at the stores of the routine, the mode or the task, testing `B` away from the parser's store
+  -- and `PoleNear.ResidB`
+  let okB := fun (A : TaintRun.AS) => A.pc == P.store || PoleNear.missT P.bI E A || PoleNear.residB P A.pc (SideRange.opA E A)
+  let R ← if mode == "bnocut" then IO.lazyPure fun _ => PoleNear.searchN sy m0 [] okB
+    else if mode == "bcut" then IO.lazyPure fun _ => PoleNear.searchN sy m0 (FrameKeep.ctlI sy) okB
+    else if mode == "bmt" then IO.lazyPure fun _ => PoleNear.searchN sy m0 ((FrameKeep.ctlI sy).drop 1) okB
+    else IO.lazyPure fun _ => (PoleStair.searchS sy m0 ok).P
+  IO.println s!"stair try {mode}: table {R.X.done.size} keys, steps {R.X.steps}, fails {R.X.fails}, {(← IO.monoMsNow) - t0} ms"
+  IO.println s!"fail pcs: {(R.X.failPcs.toList.mergeSort fun a b => a.1 ≤ b.1)}"
+  let mut seen : Std.HashMap Nat Unit := {}
+  for (_, A) in R.failAt do
+    if !(seen.contains A.pc.toNat) then
+      seen := seen.insert A.pc.toNat ()
+      let z := SideRange.zop E A
+      IO.println s!"  pc {A.pc.toNat} op {(SideRange.opA E A).toNat}: A {nearAbS A.a} X {nearAbS A.x} Y {nearAbS A.y}, ptr lo {nearAbS (A.getK z.toNat)} hi {nearAbS (A.getK (z + 1).toNat)}"
+  flush
+  return if R.X.fails == 0 then 0 else 1
+
+/-- round 38 (PoleStair): the places, the search with the place of `PoleStair.ResidC`, and the checks `PoleStair.sCheck` and `PoleNear.nCheck` natively -/
+def poleStairCheck (sy : Syms) (romPath : String) : IO UInt32 := do
+  let m0 := smb11Start sy (← loadCart romPath)
+  let P := PoleNear.nearOf sy m0
+  IO.println s!"places: the parser's store {P.store.toNat}, the control byte {P.ctlI}, the store of RenderUnderPart {P.rup.toNat}, the castle's loop {sy.CRendLoop.toNat} to {sy.ChkCFloor.toNat}, the staircase's read {(PoleStair.rd sy m0).toNat}, the counter's start value {PoleStair.top sy m0}"
+  let t0 ← IO.monoMsNow
+  let (f, fp, sz) ← IO.lazyPure fun _ => PoleStair.sFails sy m0
+  IO.println s!"search: fails {f} at {fp}, table {sz} keys, {(← IO.monoMsNow) - t0} ms"
+  flush
+  let t1 ← IO.monoMsNow
+  let ok ← IO.lazyPure fun _ => PoleStair.sCheck sy m0
+  IO.println s!"the check PoleStair.sCheck {ok}, {(← IO.monoMsNow) - t1} ms"
+  flush
+  let t2 ← IO.monoMsNow
+  let okN ← IO.lazyPure fun _ => PoleNear.nCheck sy m0
+  IO.println s!"the check PoleNear.nCheck (from round 38: PoleStair's and PoleUncut's) {okN}, {(← IO.monoMsNow) - t2} ms"
   return if ok && okN && f == 0 then 0 else 1
 
 /-- the commands `pole-keep check FM2 [N]`, `pole-keep search` and `pole-keep parser FM2 [N]` (outside the main match, which is at the C compiler's nesting limit) -/
 def poleKeepCmd (sy : Syms) (rom : String) : List String → IO UInt32
+  | ["stair-check"] => poleStairCheck sy rom
+  | ["uncut-check"] => poleUncutCheck sy rom
+  | ["stair-try", mode] => poleStairTry sy rom mode
+  | ["stair-search"] => poleStairSearch sy rom []
+  | ["stair-search", ex] => poleStairSearch sy rom ((ex.splitOn ",").filterMap String.toNat?)
   | ["offset-check"] => poleOffsetCheck sy rom
   | ["offset-search"] => poleOffsetSearch sy rom []
   | ["offset-search", ex] => poleOffsetSearch sy rom ((ex.splitOn ",").filterMap String.toNat?)
@@ -22172,6 +22328,11 @@ def usage : String := "usage: smbrta [--config FILE] [--poke NAME=VALUE]... COMM
   pole-keep check FM2 [N]             KeepB (the two bytes of PoleTileKeep) on every instruction of real frames, the bytes at the frame starts, the zone stores
   pole-keep search                    the walk of the touch's frame of PoleTileKeep: the search, then the checks keepCheckOfY and poleCheckZ
   pole-keep parser FM2 [N]            measuring: the area parser's column against the screen's left edge, and the stores of a pole's tile
+  pole-keep stair-check               the walk of PoleStair (the staircase's index split by stairRow): the search, then sCheck and PoleNear.nCheck
+  pole-keep stair-search [EX]         the search of PoleStair with the pcs EX allowed too: the failing states
+  pole-keep uncut-check               the walk of PoleUncut (B with no cut at the stores of the routine, the mode or the task): the search, uCheck, nCheck
+  pole-keep stair-try MODE            measuring (coin|b|both): the search of PoleStair that also tests the coin's tiles or B; (bcut|bnocut): round 36's
+                                      search for B with or without the cut at the stores of the routine, the mode or the task, (bmt) with the cut at the mode and the task only; the failing states
   side-rule-check FM2 [N]             an entry into the side pipe on real frames: the check of one pass, the hypotheses in the movie's room and N runs of own inputs
   side-frame-search                   the side pipe's entry by one whole frame (SideFrame): the search and the check of the walk
   side-entry-end-search               the side pipe's entering frame: the walk up to the write (SideEntryEnd) and the walk of the room to the frame's end (SideEntryRest)
@@ -26462,6 +26623,198 @@ def roomSpeedKeep (sy : Syms) (romPath : String) : IO UInt32 := do
   (← IO.getStdout).flush
   return (if ap && cv then 0 else 1)
 
+/-- Round 38 (page `1-1/c-7-8-7-RoomPush.md`): the walk of the room's whole frame from the end of the move that follows the position through the scroll
+handler's clamp (split by the clamp's choice) and the push (`RoomPush.checkP`, `RoomPush.apartP`), and on real frames (the movie's room frames, and `n` runs of own
+inputs as `room-air-move`): (1) on every room frame that comes to the end of the move, the clamp's choice there (`ClampSide.selM`) and, when it chooses nothing, that
+the frame ends with the position of the end of the move plus `256·δ` (`δ` = −1, 0, or 1 from a speed at most 0) modulo `2²⁴` (`RoomJoin.CollideM`); (2) the same on the
+frames of the field `offClamp` (from `t0 + 1` on, in a slow jump), where the field asks that the clamp chooses nothing. -/
+def roomPush (sy : Syms) (romPath fm2 : String) (seeds : Nat) (walk : Bool) : IO UInt32 := do
+  let cart ← loadCart romPath
+  let m0 := smb11Start sy cart
+  let txt ← IO.FS.readFile (← (← Config.load none).path "disasm")
+  let nmS := ScreenPage.namesOf txt
+  let D := RoomPush.spotsOf sy m0
+  let P ← IO.lazyPure fun _ => ScreenPage.placesR sy nmS m0
+  let E := FrameModel.Rom.of m0
+  let ap := RoomPush.apartP D P
+  IO.println s!"apartP: {ap}"
+  let r0 := ScreenPage.refR m0
+  IO.println s!"the room's reference: edges (pixel, page) left {(r0.ram.get! (ClampSide.eX D.cl 0), r0.ram.get! (ClampSide.eP D.cl 0))} right {(r0.ram.get! (ClampSide.eX D.cl 1), r0.ram.get! (ClampSide.eP D.cl 1))}; scroll lock {r0.ram.get! P.lockI}; pairs where the clamp chooses nothing {(RoomPush.quiet E D.cl { (default : TaintRun.AS) with ram := r0.ram, kn := ByteArray.mk (Array.replicate 2048 255) }).length}"
+  let mut okW := true
+  if walk then
+    let t0 ← IO.monoMsNow
+    let (fails, ff, ends, bad, cnt) ← IO.lazyPure fun _ => RoomPush.searchP sy nmS m0
+    let t1 ← IO.monoMsNow
+    IO.println s!"searchP: failures {fails} (first at {ff}), states at the frame's end {ends}, refused by finP {bad}; table states by phase {cnt}; {t1 - t0} ms"
+    if fails != 0 then IO.println s!"  the first failure: {RoomPush.diagP sy nmS m0}"
+    (← IO.getStdout).flush
+    let t2 ← IO.monoMsNow
+    let cv ← IO.lazyPure fun _ => RoomPush.checkP sy nmS m0
+    let t3 ← IO.monoMsNow
+    IO.println s!"checkP (the walk of the whole frame from the end of the move, the position followed): {cv}, {t3 - t2} ms"
+    (← IO.getStdout).flush
+    okW := cv
+  let rRt ← IO.lazyPure fun _ => r0.ram.get! P.rtI
+  let inRoom := fun (c : Machine) => c.ram.get! P.rtI == rRt
+  let goal := FastTakeoff.goalP sy
+  let sY := Jump.standY sy 3
+  let slowF := OffDrop.slowF sy m0 sY 3
+  let ce := (ScreenClamp.places sy m0).entry
+  -- one frame: the end machine, the first end of the move, the number of ends of the move, the clamp's entry reached after it, the push's entries after it
+  let scan := fun (m : Machine) (pad : UInt8) => Id.run do
+    let t := m.frame + 1
+    let mut c : Machine := { m with pad }
+    let mut n := 0
+    let mut Q : Option Machine := none
+    let mut nQ := 0
+    let mut clamp := false
+    let mut push := 0
+    while n < fuelPerFrame && !(decide (c.frame ≥ t) || c.halted) do
+      if c.pc == sy.PlayerSubs then
+        if Q.isNone then Q := some c
+        nQ := nQ + 1
+      if Q.isSome && c.pc == ce then clamp := true
+      if Q.isSome && c.pc == sy.ImpedePlayerMove then push := push + 1
+      c := (PipeTransitionAll.go step c).2
+      n := n + 1
+    return (c, Q, nQ, clamp, push)
+  let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
+  let mut t := powerOn cart 0
+  let mut seen := false
+  let mut k := 0
+  while k < inputs.size && (!seen || (peek t sy.GameEngineSubroutine).toUInt16 != sy.EngVerticalPipe) do
+    t := runFrame t inputs[k]!
+    seen := seen || controllable sy t
+    k := k + 1
+  while k < inputs.size && !controllable sy t do
+    t := runFrame t inputs[k]!
+    k := k + 1
+  let mC := t
+  let mut histT : Array (Machine × UInt8) := #[]
+  let mut cT := mC
+  let mut kT := k
+  let mut t0T := 0
+  let mut seenT := false
+  while kT < inputs.size && inRoom cT && histT.size < 900 do
+    histT := histT.push (cT, inputs[kT]!)
+    cT := runFrame cT inputs[kT]!
+    kT := kT + 1
+    if !seenT && goal ≤ posP sy cT then
+      seenT := true
+      t0T := histT.size
+  let mut runsL : Array (Array (Machine × UInt8) × Nat × Bool) := #[(histT, t0T, true)]
+  let mut z : UInt64 := 424242
+  for sd in List.range seeds do
+    let mut c := mC
+    let mut f := 0
+    let mut top := false
+    let jP := 4 + ((z >>> 24) % 12).toNat
+    let mut hist : Array (Machine × UInt8) := #[]
+    while f < 400 && inRoom c && !top do
+      z := z ^^^ (z <<< 13)
+      z := z ^^^ (z >>> 7)
+      z := z ^^^ (z <<< 17)
+      let w := ((z >>> 11) &&& 15).toNat
+      let i : UInt8 := if sd % 2 == 0 then (if (f / jP) % 3 == 0 then (0x80 : UInt8) else 0) ||| (if w < 12 then 0x41 else if w < 14 then 0x01 else 0x42)
+        else (if (f / jP) % 2 == 0 then (0x80 : UInt8) else 0) ||| 0x41
+      hist := hist.push (c, smbToPad i)
+      c := runFrame c (smbToPad i)
+      f := f + 1
+      let s := VertModel.vsOf sy c
+      top := s.st == 0 && s.y.toNat == sY && posP sy c < goal
+    if !top then
+      runsL := runsL.push (hist, hist.size, false)
+      continue
+    let mut g := 0
+    while g < 200 && inRoom c && posP sy c < goal do
+      let i : UInt8 := if sd % 4 < 2 && g % 24 < 6 then 0x81 else 0x01
+      hist := hist.push (c, smbToPad i)
+      c := runFrame c (smbToPad i)
+      g := g + 1
+    if !(inRoom c && goal ≤ posP sy c) then
+      runsL := runsL.push (hist, hist.size, false)
+      continue
+    let t0i := hist.size
+    let kL := [0, 2, 4, 6, 8, 12][sd % 6]!
+    let hA := [8, 16, 24, 32][(sd / 6) % 4]!
+    let mut h := 0
+    while h < 600 && inRoom c do
+      let i : UInt8 :=
+        if sd % 8 ≥ 6 && h < 40 + 8 * kL then (if h % 6 == 3 then 0xC2 else 0x42)
+        else if sd % 8 ≥ 6 && h < 40 + 8 * kL + 100 then 0x41
+        else if sd % 8 ≥ 6 then (if ((h - (40 + 8 * kL + 100)) % 160) < 40 then 0x42 else 0x41)
+        else if sd % 8 ≥ 4 then (if h % 20 < 4 then 0x81 else 0x01)
+        else if h < kL then 0x42
+        else if h < kL + hA then 0xC2
+        else if h < kL + hA + 20 then 0x02
+        else if h < kL + hA + 140 then (if sd % 4 < 2 then 0x41 else if ((h - (kL + hA + 20)) / 8) % 2 == 1 then 0xC1 else 0x41)
+        else if ((h - (kL + hA + 140)) % 160) < 40 then 0x42 else 0x41
+      hist := hist.push (c, smbToPad i)
+      c := runFrame c (smbToPad i)
+      h := h + 1
+    runsL := runsL.push (hist, t0i, false)
+  let collideM := fun (Q e : Machine) =>
+    let d := (posP sy e - posP sy Q) % 0x1000000
+    d == 0 || d == 0x1000000 - 256 || (d == 256 && sbyte (peek Q sy.Player_X_Speed) ≤ 0)
+  let mut n1 := 0
+  let mut q1 := 0
+  let mut b1 := 0
+  let mut cl1 := 0
+  let mut p1 := 0
+  let mut mv1 := 0
+  let mut multi := 0
+  let mut n2 := 0
+  let mut q2 := 0
+  let mut b2 := 0
+  let mut cl2 := 0
+  let mut mv2 := 0
+  let mut xmin := 255
+  let mut xmax := 0
+  let mut pmax := 0
+  let mut shown := 0
+  for (hist, t0i, isT) in runsL do
+    for j in [0:hist.size] do
+      let (m, i) := hist[j]!
+      let s0 := VertModel.vsOf sy m
+      let (e, Q?, nQ, clamp, push) := scan m i
+      match Q? with
+      | some Q =>
+        n1 := n1 + 1
+        if nQ != 1 then multi := multi + 1
+        if push > 1 then p1 := p1 + 1
+        if clamp then cl1 := cl1 + 1
+        let sel := ClampSide.selM E D.cl Q
+        if sel == none then
+          q1 := q1 + 1
+          if posP sy e != posP sy Q then mv1 := mv1 + 1
+          if !collideM Q e then
+            b1 := b1 + 1
+            if shown < 10 then
+              shown := shown + 1
+              IO.println s!"  (1) against: run {if isT then "movie" else "own"}, frame {j + 1}: end − Q {posP sy e - posP sy Q}, v(Q) {sbyte (peek Q sy.Player_X_Speed)}"
+        if j ≥ t0i && s0.st == 1 && slowF.contains s0.vfd then
+          n2 := n2 + 1
+          if clamp then cl2 := cl2 + 1
+          let x := (peek Q sy.Player_X_Position).toNat
+          let pg := (peek Q sy.Player_PageLoc).toNat
+          xmin := min xmin x
+          xmax := max xmax x
+          pmax := max pmax pg
+          if sel == none then
+            q2 := q2 + 1
+            if posP sy e != posP sy Q then mv2 := mv2 + 1
+          else
+            b2 := b2 + 1
+            if shown < 10 then
+              shown := shown + 1
+              IO.println s!"  (2) the clamp chooses {sel}: run {if isT then "movie" else "own"}, frame {j + 1} (t0 at {t0i}): page {pg} pixel {x}"
+      | none => pure ()
+  IO.println s!"runs {runsL.size} (the movie and {runsL.size - 1} own)"
+  IO.println s!"(1) room frames with an end of the move: {n1} (more than one end of the move {multi}, more than one push after it {p1}, the clamp's entry reached after it {cl1}); the clamp chooses nothing at the end of the move {q1}, of them with the position moved after it {mv1}; against CollideM {b1}"
+  IO.println s!"(2) frames of offClamp (from t0 + 1 on, slow jump): {n2} (the clamp's entry reached {cl2}); the clamp chooses nothing {q2} (position moved after the end of the move {mv2}); against {b2}; pixel at the end of the move {xmin}..{xmax}, page at most {pmax}"
+  (← IO.getStdout).flush
+  return (if ap && okW && b1 == 0 && b2 == 0 then 0 else 1)
+
 /-- The second half of the command dispatch of `main`. One long `match` makes nested C code
   that passes the C compiler's nesting limit, so the commands are split over two functions. -/
 def mainMore (sy : Syms) (rom : String) (args : List String) : IO UInt32 := do
@@ -26481,6 +26834,8 @@ def mainMore (sy : Syms) (rom : String) (args : List String) : IO UInt32 := do
   | ["room-off-slow", fm2, n] => roomOffSlow sy rom fm2 n.toNat!
   | ["room-air-move", fm2, n] => roomAirMove sy rom fm2 n.toNat!
   | ["room-speed-keep"] => roomSpeedKeep sy rom
+  | ["room-push", fm2, n] => roomPush sy rom fm2 n.toNat! true
+  | ["room-push-real", fm2, n] => roomPush sy rom fm2 n.toNat! false
   | ["title-pause-near"] => titlePauseNear sy rom
   | ["entry-pause-check"] => entryPauseCheck sy rom
   | ["pipe-end-check", fm2] => pipeEndCheck sy rom fm2
@@ -26691,8 +27046,8 @@ def main (args : List String) : IO UInt32 := do
   | ["run", fm2] => runMovie sy rom fm2 fceuxSkip
   | ["run", fm2, k] => runMovie sy rom fm2 k.toNat!
   | ["gen-rom"] => genRom sy rom dir
-  | ["gen-proofs"] => do let r ← genProofs sy rom dir false; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleNear dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
-  | ["gen-proofs", "--full"] => do let r ← genProofs sy rom dir true; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleNear dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
+  | ["gen-proofs"] => do let r ← genProofs sy rom dir false; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleNear dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
+  | ["gen-proofs", "--full"] => do let r ← genProofs sy rom dir true; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleNear dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
   | ["phys-validate", r, l] => physValidate sy rom r.toNat! l.toNat! 0 0
   | ["phys-validate", r, l, b, p] =>
     physValidate sy rom r.toNat! l.toNat! ((hexDecode b).toList.headD 0) p.toNat!

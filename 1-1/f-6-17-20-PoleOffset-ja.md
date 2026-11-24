@@ -97,5 +97,6 @@ ctlKeep :  ∀ n, n + 1 < ix g → ∀ k,
 
 * 城のループと `RenderUnderPart` での `ctlKeep`。`InvS` で始まらないフレームでの、頭が当たるときのコードでの `ctlKeep`（ルートにはそういうフレームはない）。
 * `bKeep`、`coinBuf`、`readC`、`bufAll`、`keepB`、`tilesCol`: 変わらない。
+* 38 回目（[階段が行の表を読むとき](f-6-17-21-PoleStair-ja.md)）: `Run.ctlR` は操作のときの事実をとり `invS_frames` を使うので、`InvS` でない場合はなくなりました。`PoleStair` の歩き（この歩きで、階段の添え字を新しいフィールド `stairRow` で分けるもの）が `RenderUnderPart` の書き込みを証明するので、`ctlKeep` は城のループでだけ求めます。`oCheck` はもう `PoleNear.nCheck` の一部ではありません。
 
 **ファイル。** `Theorems/PoleOffset.lean`（新しい）。`Theorems/PoleNear.lean`（前のチェックを `nCheckN` に名前を変えた）。`Theorems/PoleJoin.lean`（`ctlKeep`、`Run.ctlR`、`Run.bNoW` のチェックの使い方）。`Main.lean`（`genPoleNear` は `Theorems.PoleOffset` を読み込む、`pole-keep offset-check`、`offset-search`、`pole-keep parser` の数）。

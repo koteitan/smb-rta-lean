@@ -24,7 +24,8 @@ collision only on a frame that does not start with `InvS`. Every frame of the ro
 What the walk does not know at the two places left: the castle's loop starts at a row read from the area's data, and `RenderUnderPart` draws from a row that a
 staircase reads from a table at an index that lives across frames (`StaircaseControl`).
 
-The search that makes the table is no part of the proof (`searchO`); the check is `oCheck`. From this round `PoleNear.nCheck` is round 36's check and this one.
+The search that makes the table is no part of the proof (`searchO`); the check is `oCheck`. In round 37 `PoleNear.nCheck` was round 36's check and this one;
+from round 38 it is round 36's check and that of `PoleStair` (the same walk, with `Y` at the staircase's read split by a new field), defined there.
 There is no game data in this file. Page: `1-1/f-6-17-20-PoleOffset.md`.
 -/
 
@@ -252,20 +253,3 @@ theorem invS_frames {Sr : FrameKeep.RealRun} {a g : Nat} {seq : Nat → Machine}
 end Frames
 
 end Smbrta.PoleOffset
-
-namespace Smbrta.PoleNear
-
-variable {sy : Syms}
-
-/-- **The check of `PoleNear` from round 37**: round 36's walk (`nCheckN`) and the walk of `PoleOffset` (`PoleOffset.oCheck`) -/
-def nCheck (sy : Syms) (m0 : Machine) : Bool := nCheckN sy m0 && PoleOffset.oCheck sy m0
-
-theorem nCheck_n {m0 : Machine} (h : nCheck sy m0 = true) : nCheckN sy m0 = true := by
-  simp only [nCheck, Bool.and_eq_true] at h
-  exact h.1
-
-theorem nCheck_o {m0 : Machine} (h : nCheck sy m0 = true) : PoleOffset.oCheck sy m0 = true := by
-  simp only [nCheck, Bool.and_eq_true] at h
-  exact h.2
-
-end Smbrta.PoleNear

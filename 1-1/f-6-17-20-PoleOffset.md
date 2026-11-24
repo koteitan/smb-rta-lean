@@ -96,6 +96,7 @@ So `bKeep`, `readC` and `coinBuf` stay as they were. The table of the finer walk
 ## What is not proved
 
 * `ctlKeep` at the castle's loop and at `RenderUnderPart`, and at the head's collision on a frame that does not start with `InvS` (none on the route).
+* Round 38 ([the staircase's read of its row table](f-6-17-21-PoleStair.md)): `Run.ctlR` takes the facts at control and uses `invS_frames`, so the case without `InvS` is gone; the walk of `PoleStair` (this walk with the staircase's index split by the new field `stairRow`) proves the store of `RenderUnderPart`, so `ctlKeep` is asked only in the castle's loop. `oCheck` is no longer part of `PoleNear.nCheck`.
 * `bKeep`, `coinBuf`, `readC`, `bufAll`, `keepB`, `tilesCol`: unchanged.
 
 **Files.** `Theorems/PoleOffset.lean` (new); `Theorems/PoleNear.lean` (the old check renamed `nCheckN`); `Theorems/PoleJoin.lean` (`ctlKeep`, `Run.ctlR`, `Run.bNoW`'s use of the check); `Main.lean` (`genPoleNear` imports `Theorems.PoleOffset`, `pole-keep offset-check`, `offset-search`, the counters of `pole-keep parser`).

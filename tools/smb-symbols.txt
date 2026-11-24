@@ -229,3 +229,5 @@ ExecGameLoopback
 # the shuffle of the sprites' data offsets in the screen's interrupt, and the area parser's loop that draws a column of one metatile down to the floor (round 36, part f)
 SpriteShuffler
 RenderUnderPart
+# the area parser's staircase object: its counter of steps, its read of the row table and its call of RenderUnderPart (round 38, part f)
+StaircaseObject

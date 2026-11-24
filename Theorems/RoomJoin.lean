@@ -1062,6 +1062,11 @@ moves one pixel back, or one pixel forward from a speed at most 0 -/
 def CollideP (sy : Syms) (B F : Machine) : Prop :=
   posP sy F = posP sy B ∨ posP sy F = posP sy B - 256 ∨ (posP sy F = posP sy B + 256 ∧ sbyte (peek B sy.Player_X_Speed) ≤ 0)
 
+/-- (round 38, page `1-1/c-7-8-7-RoomPush.md`) the position at the frame's end `F` from the end of the move `B`, modulo `2²⁴`: that of `B` plus `256·d`, with
+`d` = 0, −1, or 1 from a speed at most 0 at `B`. Away from the ends of the position's range it is `CollideP` -/
+def CollideM (sy : Syms) (B F : Machine) : Prop :=
+  ∃ d : Int, (d = 0 ∨ d = -1 ∨ (d = 1 ∧ sbyte (peek B sy.Player_X_Speed) ≤ 0)) ∧ (posP sy F - posP sy B - 256 * d) % 0x1000000 = 0
+
 /-- (round 37) below the air threshold `A`: the stored speed and `|v|` are at most `A − 1` -/
 def SlowAt (sy : Syms) (M : Machine) : Prop :=
   (peek M sy.Player_XSpeedAbsolute).toNat + 1 ≤ sy.AirFastSpeed.toNat ∧ (sbyte (peek M sy.Player_X_Speed)).natAbs + 1 ≤ sy.AirFastSpeed.toNat
@@ -1138,22 +1143,23 @@ structure RoomRun (sy : Syms) (m : Machine) (N : Nums) (S : FrameKeep.RealRun) (
       (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)) →
     fr.inp (n + 1) = FrameModel.readIn sy (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n) (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)))
   /-- (round 34, page `1-1/c-7-8-2-OffDrop.md`) the last frame before `t0` that ends standing ends on the block's top, and every frame after it before `t0` ends in the air
-  above the block's top. With `offSlow` (since round 37 `offCollide`) in place of the field `Off` of `way` (and `offFloor`, `offStand` until round 34; since round 35
+  above the block's top. With `offSlow` (since round 37 `offCollide`, since round 38 `offClamp`) in place of the field `Off` of `way` (and `offFloor`, `offStand` until round 34; since round 35
   `RoomRun.next_E`, `RoomRun.off_stand` prove what they gave, page `1-1/c-7-8-3-OffStand.md`; and `offNear` until round 35, since round 36 `RoomRun.offNear_of`, page
   `1-1/c-7-8-5-EntryVert.md`) -/
   offTop : ∃ T, C ≤ T ∧ T < t0 ∧ (VertModel.vsOf sy (endAt sy m S b lim C T)).st = 0 ∧ (VertModel.vsOf sy (endAt sy m S b lim C T)).y.toNat = standY sy N.h ∧
     ∀ j, T < j → j < t0 → (VertModel.vsOf sy (endAt sy m S b lim C j)).st ≠ 0 ∧ (VertModel.vsOf sy (endAt sy m S b lim C j)).y.toNat < standY sy N.h
-  /-- (round 37, page `1-1/c-7-8-6-AirMove.md`; in place of the field `offSlow` of round 34, which asked that such a frame moves him at most `A − 1` sixteenths of a
-  pixel right) from frame `t0 + 1` to the entry, on a frame that starts in the jump state with the fall force of a takeoff from the block's top below the air threshold
-  (`OffDrop.slowF`): the rest of the frame after the end of the move (`PlayerSubs`) keeps the position, or moves it one pixel back, or one pixel forward from a speed
-  at most 0 (`CollideP`). The movement routine's part, `|v| ≤ A − 1` at the end of the move and the move `16·v`, is proved (`FrameModel.air_pathA`,
-  `RoomRun.air_frame`), and so is the speed after the end of the move (kept or 0, `InRoom.speedAfter`); frame `t0` is one of `clean` -/
-  offCollide : ∀ n, t0 ≤ n → n < E → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 1 →
+  /-- (round 38, page `1-1/c-7-8-7-RoomPush.md`; in place of the field `offCollide` of round 37, which asked that the rest of the frame after the end of the move
+  keeps the position, or moves it one pixel back, or one pixel forward from a speed at most 0; before it the field `offSlow` of round 34) from frame `t0 + 1` to the
+  entry, on a frame that starts in the jump state with the fall force of a takeoff from the block's top below the air threshold (`OffDrop.slowF`): at the end of the
+  move (`PlayerSubs`) the clamp at the screen's edge chooses nothing (`ClampSide.selM`). With the room's screen this says that his pixel is neither at the screen's left
+  edge nor in the last pixels before its right edge, on the screen's page. The rest of the frame after the end of the move is proved (`InRoom.push`, a walk of the
+  room's whole frame, and `RoomRun.collideP_of`), and so are the movement routine's part (`FrameModel.air_pathA`, `RoomRun.air_frame`) and the speed after the end
+  of the move (`InRoom.speedAfter`); frame `t0` is one of `clean` -/
+  offClamp : ∀ n, t0 ≤ n → n < E → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 1 →
     (VertModel.vsOf sy (endAt sy m S b lim C n)).vfd ∈ OffDrop.slowF sy m (standY sy N.h) N.h →
     ∀ j, CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n) ≤ j →
     (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n) j).pc = sy.PlayerSubs →
-    CollideP sy (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n) j)
-      (PipeTransition.frame (startAt sy m S b lim C n) (inpAt sy m S b lim C n))
+    ClampSide.selM (FrameModel.Rom.of m) (ClampSide.places sy m) (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n) j) = none
 
 section
 variable {sy : Syms} {m : Machine} {N : Nums} {S : FrameKeep.RealRun} {b lim : Nat}
@@ -5615,6 +5621,15 @@ structure InRoom (r : RoomRun sy m N S b lim) : Prop where
     (FrameModel.readIn sy (PipeEntryRule.trace (r.fm (r.E - 1)) (r.inAt (r.E - 1)) k)).jump = true → False
   /-- (round 36) the entering frame ends with the height of the reference entry (`Route.Run.roomYL`: `Route.Run.y₂`, part d's walks `EntryHeight` and `EntryHeightBig`) -/
   yL : r.C < r.E → peek (PipeTransition.frame (r.fm (r.E - 1)) (r.inAt (r.E - 1))) sy.Player_Y_Position = peek (SideTransition.entry m) sy.Player_Y_Position
+  /-- (round 38, page `1-1/c-7-8-7-RoomPush.md`) a frame of the room up to the entering frame comes to the end of its move `PlayerSubs` at most once; when it comes
+  there and the clamp at the screen's edge chooses nothing there (`ClampSide.selM`), it ends with the position there plus `256·d` modulo `2²⁴`, `d` = 0, −1, or 1 from
+  a speed at most 0 there (`CollideM`; `Route.Run.roomPush`: `RoomPush.push_frame`, a walk of the room's whole frame that follows the position through the scroll
+  handler and the push of the collision routine, with `ImpedePosition.routine_return` for the push) -/
+  push : ∀ n, r.C ≤ n → n < r.E →
+    (∀ j j', (PipeEntryRule.trace (r.fm n) (r.inAt n) j).pc = sy.PlayerSubs → (PipeEntryRule.trace (r.fm n) (r.inAt n) j').pc = sy.PlayerSubs → j = j') ∧
+    ∀ k, (PipeEntryRule.trace (r.fm n) (r.inAt n) k).pc = sy.PlayerSubs →
+      ClampSide.selM (FrameModel.Rom.of m) (ClampSide.places sy m) (PipeEntryRule.trace (r.fm n) (r.inAt n) k) = none →
+      CollideM sy (PipeEntryRule.trace (r.fm n) (r.inAt n) k) (PipeTransition.frame (r.fm n) (r.inAt n))
 
 /-- **`mouth`**: on the entry frame he is at the mouth, or past its left end. `P(E)` is read at the frame's end (`read_PE`), and the walks of the room's frames put the position
 there (`InRoom.mouthE`) -/
@@ -8739,9 +8754,78 @@ theorem slow_start (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe 
     rw [← enx] at b3
     exact r.slowAt_fm hr (by omega) (by omega) (b3 (by omega))
 
+/-- **The rest of a frame in the air below the threshold after its end of the move** (round 38, page `1-1/c-7-8-7-RoomPush.md`): the room's frame `n + 1` starts in
+the air, or a jump starts at its player's routine, with `SlowAt`, and its position is at least `16·(A − 1) + 256` from both ends of the position's range. If the clamp at
+the screen's edge chooses nothing at its end of the move, the frame is `CollideP` after it: the end of the move is `16·v` from the start, `|v| ≤ A − 1`
+(`FrameModel.air_pathA`), so it is at least 256 from both ends, and the walk of the room's whole frame (`InRoom.push`) gives the position modulo `2²⁴` -/
+theorem collideP_of (H : Checks sy m N) (hr : r.InRoom) {n : Nat} (hC : r.C ≤ n) (hE : n < r.E)
+    (hair : peek (r.fm n) sy.Player_State ≠ 0 ∨ (FrameModel.readIn sy (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n))).jump = true)
+    (hK : SlowAt sy (r.fm n))
+    (hlo : 16 * ((sy.AirFastSpeed.toNat : Int) - 1) + 256 ≤ posP sy (r.fm n))
+    (hhi : posP sy (r.fm n) + 16 * ((sy.AirFastSpeed.toNat : Int) - 1) + 256 < 0x1000000)
+    (hsel : ∀ j, r.arr n ≤ j → (PipeEntryRule.trace (r.fm n) (r.inAt n) j).pc = sy.PlayerSubs →
+      ClampSide.selM (FrameModel.Rom.of m) (ClampSide.places sy m) (PipeEntryRule.trace (r.fm n) (r.inAt n) j) = none) :
+    ∀ j, r.arr n ≤ j → (PipeEntryRule.trace (r.fm n) (r.inAt n) j).pc = sy.PlayerSubs →
+      CollideP sy (PipeEntryRule.trace (r.fm n) (r.inAt n) j) (PipeTransition.frame (r.fm n) (r.inAt n)) := by
+  have hpc := r.arr_pc hr hC hE
+  have hv := hr.cut n hC hE _ hpc
+  obtain ⟨idle, hidle, ht⟩ := hr.time
+  have hfr := hr.arrive n hC hE _ hpc
+  have htn := ht n hC hE
+  have hX := FrameModel.airFacts_of H.airM
+  have ha128 := hX.a128
+  have eS : peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.Player_XSpeedAbsolute = peek (r.fm n) sy.Player_XSpeedAbsolute :=
+    hr.absBefore n hC hE _ hpc
+  have eV : peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.Player_X_Speed = peek (r.fm n) sy.Player_X_Speed :=
+    hr.before n hC hE _ hpc sy.Player_X_Speed (by simp [FrameModel.hBytes])
+  have eP : posP sy (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) = posP sy (r.fm n) := FrameModel.posP_congr (hr.before n hC hE _ hpc)
+  have eSt : peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.Player_State = peek (r.fm n) sy.Player_State := hr.stR n hC hE _ hpc
+  have hst : FrameModel.stOf (FrameModel.caseOf sy (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n))).n ≠ 0 := by
+    apply stOf_air
+    rcases hair with h | h
+    · left
+      rw [eSt]
+      exact h
+    · right
+      exact h
+  obtain ⟨hK1, hK2⟩ := hK
+  have hs : ((PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)).ram.get! (FrameModel.I sy.Player_XSpeedAbsolute)).toNat < sy.AirFastSpeed.toNat := by
+    show (peek _ sy.Player_XSpeedAbsolute).toNat < _
+    rw [eS]
+    omega
+  have hvR : (sbyte ((PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)).ram.get! (FrameModel.I sy.Player_X_Speed))).natAbs + 1 ≤ sy.AirFastSpeed.toNat := by
+    show (sbyte (peek _ sy.Player_X_Speed)).natAbs + 1 ≤ _
+    rw [eV]
+    exact hK2
+  obtain ⟨kA, pA, vA, mA, CA⟩ := FrameModel.air_pathA H.model H.airM hv hst hs hvR
+  have fA := FrameModel.trace_inFrame hidle hfr CA htn kA (Nat.le_refl kA)
+  rw [← fA.1] at pA vA mA
+  rw [eP] at mA
+  obtain ⟨uniq, hcm⟩ := hr.push n hC hE
+  intro j hj hpj
+  have ej : j = r.arr n + kA := uniq j _ hpj pA
+  subst ej
+  obtain ⟨d, hd, hmod⟩ := hcm _ pA (hsel _ hj pA)
+  have hQr := FrameModel.posOf_range (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n + kA)) sy.Player_PageLoc)
+    (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n + kA)) sy.Player_X_Position) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n + kA)) sy.SprObject_X_MoveForce)
+  rw [← FrameModel.posP_eq] at hQr
+  have hFr := FrameModel.posOf_range (peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.Player_PageLoc)
+    (peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.Player_X_Position) (peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.SprObject_X_MoveForce)
+  rw [← FrameModel.posP_eq] at hFr
+  have hvb := natAbs_bound vA
+  have hvQ : sbyte ((PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n + kA)).ram.get! (FrameModel.I sy.Player_X_Speed)) =
+      sbyte (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n + kA)) sy.Player_X_Speed) := rfl
+  rw [hvQ] at hvb mA
+  have hQ1 : 256 ≤ posP sy (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n + kA)) := by omega
+  have hQ2 : posP sy (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n + kA)) + 256 < 0x1000000 := by omega
+  rcases hd with e | e | ⟨e, hv0⟩ <;> subst e
+  · exact Or.inl (by omega)
+  · exact Or.inr (Or.inl (by omega))
+  · exact Or.inr (Or.inr ⟨by omega, hv0⟩)
+
 /-- **The frames of a slow jump from `t0 − 1` to the entry** (round 37, in place of the field `offSlow`): frame `D + 1 = t0` and the frames after it up to the entry
 start in the jump state with the fall force of a slow takeoff, and frame `D` ends `SlowAt`. Each of them is a frame of `air_frame` (after its end of the move: `clean` for
-frame `t0`, the field `offCollide` for the frames after it), so it moves him at most `16·(A − 1)` right and keeps `SlowAt`, while the position stays away from both ends
+frame `t0`, for the frames after it `collideP_of` with the field `offClamp`, since round 38), so it moves him at most `16·(A − 1)` right and keeps `SlowAt`, while the position stays away from both ends
 of its range (`slow_low`, `slow_hi`) -/
 theorem slow_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {D : Nat} (hCD : r.C ≤ D) (hDt : D + 1 = r.t0) (hDE : D + N.aboveS = r.E)
     (hK : SlowAt sy (r.fm D))
@@ -8762,15 +8846,6 @@ theorem slow_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
       have e2 : peek (r.fm (D + i)) sy.Player_State = (VertModel.vsOf sy (r.fm (D + i))).st := rfl
       rw [e2, e, s1]
       decide
-    have hcol : ∀ j, r.arr (D + i) ≤ j → (PipeEntryRule.trace (r.fm (D + i)) (r.inAt (D + i)) j).pc = sy.PlayerSubs →
-        CollideP sy (PipeEntryRule.trace (r.fm (D + i)) (r.inAt (D + i)) j) (PipeTransition.frame (r.fm (D + i)) (r.inAt (D + i))) := by
-      rcases Nat.eq_zero_or_pos i with h0 | h0
-      · exact r.collide_clean hn (by omega)
-      · exact r.offCollide (D + i) (by omega) hE s1 s2
-    obtain ⟨b1, b2, b3⟩ := r.air_frame H hr hn hE (Or.inl hst) hK' hcol
-    have enx : r.fe (D + (i + 1)) = PipeTransition.frame (r.fm (D + i)) (r.inAt (D + i)) := by
-      rw [show D + (i + 1) = D + i + 1 by omega]
-      exact r.next hn (r.ups_lt hr hn hE)
     have ePm : posP sy (r.fm (D + i)) = posP sy (r.fe (D + i)) := (hr.keep _ hn hE).2.1
     have hX := FrameModel.airFacts_of H.airM
     have ha17 := hX.a17
@@ -8780,6 +8855,22 @@ theorem slow_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
       exact r.first D hCD (by omega)
     have hlow := H.nums.slow_low
     have hhigh := H.nums.slow_hi
+    have hcol : ∀ j, r.arr (D + i) ≤ j → (PipeEntryRule.trace (r.fm (D + i)) (r.inAt (D + i)) j).pc = sy.PlayerSubs →
+        CollideP sy (PipeEntryRule.trace (r.fm (D + i)) (r.inAt (D + i)) j) (PipeTransition.frame (r.fm (D + i)) (r.inAt (D + i))) := by
+      rcases Nat.eq_zero_or_pos i with h0 | h0
+      · exact r.collide_clean hn (by omega)
+      · have g2 := ih2 h0
+        have hlo' : 16 * ((sy.AirFastSpeed.toNat : Int) - 1) + 256 ≤ posP sy (r.fm (D + i)) := by
+          rw [ePm]
+          omega
+        have hhi' : posP sy (r.fm (D + i)) + 16 * ((sy.AirFastSpeed.toNat : Int) - 1) + 256 < 0x1000000 := by
+          rw [ePm]
+          omega
+        exact r.collideP_of H hr hn hE (Or.inl hst) hK' hlo' hhi' (r.offClamp (D + i) (by omega) hE s1 s2)
+    obtain ⟨b1, b2, b3⟩ := r.air_frame H hr hn hE (Or.inl hst) hK' hcol
+    have enx : r.fe (D + (i + 1)) = PipeTransition.frame (r.fm (D + i)) (r.inAt (D + i)) := by
+      rw [show D + (i + 1) = D + i + 1 by omega]
+      exact r.next hn (r.ups_lt hr hn hE)
     have hlo : 16 * ((sy.AirFastSpeed.toNat : Int) - 1) ≤ posP sy (r.fm (D + i)) := by
       rcases Nat.eq_zero_or_pos i with h0 | h0
       · subst h0
@@ -8825,7 +8916,7 @@ theorem slow_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
 there down to the floor (`descend_k`, `offNear_of`) or to a landing above it (`land_bound`; until round 34 one row above it, `pipe_bound`). A fast jump comes to the floor at least `aboveF` frames after
 `t0 − 1` (`dropOk`); a slow one at least `aboveS`, and if the entry came then, every frame from `t0 − 1` on would be one of the slow jump (`slowArcs`), which moves at most
 the air speed: too short of the mouth (`slow_mouth`). Until round 36 the field `offSlow` gave the air speed's bound; since round 37 `slow_run` proves it from the slow
-takeoff (`slowAbs`, `slow_start`), the air caps of the movement routine (`air_frame`) and the field `offCollide` after the end of the move -/
+takeoff (`slowAbs`, `slow_start`), the air caps of the movement routine (`air_frame`) and the rest of the frame after the end of the move (`collideP_of`: the walk `InRoom.push` and the field `offClamp`) -/
 theorem off_arc (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {T : Nat} (hC : r.C ≤ T) (hT : T + 1 < r.t0) (h0 : (r.vE T).st = 0)
     (hy : (r.vE T).y.toNat = standY sy N.h)
     (hair : ∀ j, T < j → j < r.t0 → (r.vE j).st ≠ 0 ∧ (r.vE j).y.toNat < standY sy N.h) : r.t0 + N.aboveF ≤ r.E + 1 := by

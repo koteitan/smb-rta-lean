@@ -211,6 +211,7 @@ structure Syms where
   ExecGameLoopback : UInt16
   SpriteShuffler : UInt16
   RenderUnderPart : UInt16
+  StaircaseObject : UInt16
   deriving Repr, Inhabited
 
 /-- every field with its name, in the order of `tools/smb-symbols.txt` -/
@@ -414,7 +415,8 @@ def Syms.fields : List (String × (Syms → UInt16)) := [
   ("CoinTile2", fun s => s.CoinTile2),
   ("ExecGameLoopback", fun s => s.ExecGameLoopback),
   ("SpriteShuffler", fun s => s.SpriteShuffler),
-  ("RenderUnderPart", fun s => s.RenderUnderPart)]
+  ("RenderUnderPart", fun s => s.RenderUnderPart),
+  ("StaircaseObject", fun s => s.StaircaseObject)]
 
 set_option maxRecDepth 100000 in
 /-- Parse a symbol file (`key value` per line, decimal). -/
@@ -628,6 +630,7 @@ def Syms.parse (text : String) : Except String Syms := do
     ExecGameLoopback := ← get "ExecGameLoopback"
     SpriteShuffler := ← get "SpriteShuffler"
     RenderUnderPart := ← get "RenderUnderPart"
+    StaircaseObject := ← get "StaircaseObject"
   }
 
 def Syms.load (path : String) : IO Syms := do
