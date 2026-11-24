@@ -42,510 +42,515 @@ prove.py     runs everything, from smbrta.json to the checked theorems
 
 A label is `<world>-<stage>-<part>-<number>[-<sub>]`. `0-0` is what several stages share, and part `0` is what no single part owns. Where every child of a parent is ✅, the children are folded (open them with ▶). Under a 🚨 parent the folded lines are the proved parts, and the parent's own assumptions remain.
 
-- 🚨 1-1-0 The whole stage (0 → 1748)
-  - ✅ 1-1-0-1 The theorem from the assumptions to 1748
-  - ✅ 1-1-0-2 The timer and the grid from the rule on one frame
-  - ✅ 1-1-0-3 The fireworks and the level change from the rule on one frame
-  - ✅ 1-1-0-4 Joining the assumptions of the parts (`pipeAt`, `roomCtl`, `roomEnter`, `atCtl` removed: the parts take their machines from one sequence `base`)
-  - 🚨 1-1-0-5 Assumptions of the whole
-    - 🚨 1-1-0-5-1 Each frame follows the rule of its kind (`step`)
-    - 🚨 1-1-0-5-2 The kinds of frame come in the order of the parts (`plan`)
+How the tree is written:
+
+* Each item is the proposition to be proved, written as a statement that is true or false (not a topic, not a task). ✅: proved in Lean. 🚨: not proved yet. A 🚨 item whose own statement is assumed in Lean names the assumed fields after it, as (assumed: `…`).
+* The tree carries no history. What was removed, replaced, narrowed or found false, and when and how an item was proved, is in the item's page and in [the history of the tree](docs/progress-history.md).
+
+- 🚨 1-1-0 In every run of 1-1, 1-2 does not start before frame 1748
+  - ✅ 1-1-0-1 If a run satisfies every assumption of `Run`, 1-2 does not start before frame 1748
+  - ✅ 1-1-0-2 If each frame from frame 0 (timer 401, phase 2) follows the rule of its kind, `E = C_s + c + j`, `401 ≤ T + Σ⌈Pᵢ/24⌉` and `(c_E + E) mod 21 = (3 + j) mod 21`
+  - ✅ 1-1-0-3 If each frame after the castle entry follows the star flag's rule, `D ≥ 33` and 1-2 does not start before frame `E + T + D + 107 + ((c_E − T − D) mod 21)`
+  - ✅ 1-1-0-4 Where two parts meet they read the same machine of `base`: at frame 1, at control in the room, at the side pipe's entry and at control above ground
+  - 🚨 1-1-0-5 Frame 0 begins with the timer at 401 and the phase 2, and each frame from frame 0 to the castle entry `E` follows the rule of its kind, the kinds in the order of the parts
+    - 🚨 1-1-0-5-1 Each frame from frame 0 to the castle entry `E` changes the timer and the phase as the rule of its kind (play, auto, setup, lag) says (assumed: `step`)
+    - 🚨 1-1-0-5-2 Each frame from frame 0 to the castle entry `E` is a `lag` frame or has the kind of its place in the order of the parts (assumed: `plan`)
       <details><summary>3 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-0-5-2-1 Above ground, `lag` = ends paused gives `E` = `pole`'s `c` (`LagUp`, not a field; follows from `PhaseUp` and the phase's rule)
-        - ✅ 1-1-0-5-2-1-1 A frame in control keeps the phase exactly when it ends paused (`PhaseFrame`, three walks)
-        - ✅ 1-1-0-5-2-1-2 With `FirstCastle`, `E` is the first frame with the castle flag (not a field; proved up to the touch's end)
+      - ✅ 1-1-0-5-2-1 If each frame from control above ground to the castle entry `E` is a `lag` frame exactly when it ends paused (`LagUp`), `E` is the counted frame `c` of `pole`
+        - ✅ 1-1-0-5-2-1-1 With `KeepsPhase` and the master timer control 0 at control, each frame above ground up to the touch's frame keeps the phase exactly when it ends paused, and else moves it by the clock's rule
+        - ✅ 1-1-0-5-2-1-2 With `FirstCastle`, `E` is the first frame from `b₂` that ends with the castle flag, and no frame up to the touch's end has the castle flag
 
       </details>
-    - ✅ 1-1-0-5-3 The timer and the phase at frame 0 (`zero` removed; from one state after the press on the title)
-    - 🚨 1-1-0-5-4 The machine after Start on the title meets the condition (`title.press` gone: proved from the machine at power-on and the inputs up to the press, for a press on frames 31 to 508 with no Start and no Select before it, for the first exit with earlier Start, and for the window after the first demo; new `title.boot`)
-      - 🚨 1-1-0-5-4-1 Runs outside the class (Select before the press, a press after frame 2123, a reset) keep the condition (`press` of `title.boot`)
+    - ✅ 1-1-0-5-3 If the machine after Start on the title meets `Press`, then with any input frame 0 begins with the timer at 401, the phase 2 and no hurry-up music, and the speed at control is 0
+    - 🚨 1-1-0-5-4 The machine after the frame that leaves the title with Start meets the condition `Press`
+      - 🚨 1-1-0-5-4-1 On a run with Select before the press, a press after frame 2123 or a reset, the machine after the press meets `Press` (assumed: `title.boot.press`)
         <details><summary>3 lines of proved parts (the parent's own assumptions remain)</summary>
 
-        - ✅ 1-1-0-5-4-1-1 A press on the menu's first frame (frame 31)
-        - ✅ 1-1-0-5-4-1-2 The first exit from the title, with earlier Start (`menu`)
-        - ✅ 1-1-0-5-4-1-3 The window after the first demo (frames 1657 to 2123, `later`)
+        - ✅ 1-1-0-5-4-1-1 On a run from power-on with no Start or Select before, a press of Start on the menu's first frame (frame 31) leaves a machine that meets `Press`
+        - ✅ 1-1-0-5-4-1-2 On a run from power-on with no Select and no Start on its first frame, the first exit from the title on a frame from 31 to 508 leaves a machine that meets `Press`
+        - ✅ 1-1-0-5-4-1-3 On a run from power-on with no Start or Select before the press, a press on a frame from 1657 to 2123, after the first demo, leaves a machine that meets `Press`
 
         </details>
-    - ✅ 1-1-0-5-5 Start before control (`title.noPause` removed; a search closed under any input, and `frame0Check`)
-  - 🚨 1-1-0-6 Runs not in the theorem
-    - 🚨 1-1-0-6-1 Runs that do not go through the two pipes
-    - 🚨 1-1-0-6-2 Runs with a power-up
-    - 🚨 1-1-0-6-3 Runs that die and start again
-    - 🚨 1-1-0-6-4 Runs with the hurry-up music (not pursued further: the timer takes 300 × 24 = 7,200 frames from 400 to 100, far later than 1748)
+    - ✅ 1-1-0-5-5 With any input before control, Start on frame 0 included, each end of frame 0 meets the conditions that the frames from control start from
+  - 🚨 1-1-0-6 A run outside `Run` does not start 1-2 before frame 1748 either
+    - 🚨 1-1-0-6-1 In a run that does not go through the two pipes, 1-2 does not start before frame 1748
+    - 🚨 1-1-0-6-2 In a run with a power-up, 1-2 does not start before frame 1748
+    - 🚨 1-1-0-6-3 In a run that dies and starts again, 1-2 does not start before frame 1748
+    - 🚨 1-1-0-6-4 In a run with the hurry-up music, 1-2 does not start before frame 1748
       <details><summary>11 lines, not pursued further</summary>
 
-      - ✅ 1-1-0-6-4-1 1-2 does not start before frame 1748 (under `start`, `bLe`, `noStore`, `clean`, `below`)
-      - 🚨 1-1-0-6-4-2 The frame that starts the music (`start`, `bLe`, `noStore`, `clean`, `below`)
-        - ✅ 1-1-0-6-4-2-1 It ends with the timer at 100 or less (`music` removed; by a walk of one whole frame)
-        - 🚨 1-1-0-6-4-2-2 It is a real frame in control
-          - ✅ 1-1-0-6-4-2-2-1 It begins in control (induction over the frames in control; none from frame 1)
-          - 🚨 1-1-0-6-4-2-2-2 The start of frame `b`, `ctl` and `clean` on each frame
-            - ✅ 1-1-0-6-4-2-2-2-1 The start of frame `b` (from the rows with tables; `start` asks exactly `ChangesK`)
-            - 🚨 1-1-0-6-4-2-2-2-2 `ctl` and `clean` on each frame
-              - ✅ 1-1-0-6-4-2-2-2-2-1 Each frame ends with control (`ctl` removed; a walk with the stores of the three bytes cut)
-              - 🚨 1-1-0-6-4-2-2-2-2-2 `noStore` and `clean` on each instruction
-        - 🚨 1-1-0-6-4-2-3 On the next frame the digits of `clock` are not above the machine's (`below`; one frame, was every frame)
+      - ✅ 1-1-0-6-4-1 In a run with the hurry-up music that meets `start`, `bLe`, `noStore`, `clean` and `below`, 1-2 does not start before frame 1748
+      - 🚨 1-1-0-6-4-2 The first frame that starts the hurry-up music begins as `Start` says, ends with the timer at 100 or less, and leaves the digits of `clock` not above the machine's (assumed: `start`, `bLe`, `noStore`, `clean`, `below`)
+        - ✅ 1-1-0-6-4-2-1 A frame that starts in control or in the entrance without the hurry-up music and ends with it ends with the timer at 100 or less, if each instruction meets `CleanM`
+        - 🚨 1-1-0-6-4-2-2 The first frame that starts the hurry-up music begins as `Start` says: in the idle loop, in control or in the entrance
+          - ✅ 1-1-0-6-4-2-2-1 If frame `b` begins as `Start` says, as frame 1 does, and the frames from `b` meet `noStore` and `clean`, the first frame that starts the music begins as `Start` says
+          - 🚨 1-1-0-6-4-2-2-2 Frame `b` begins as `Start` says, each frame from `b` before the music ends with control, and each of their instructions meets `CleanM`
+            - ✅ 1-1-0-6-4-2-2-2-1 On a run that meets `ChangesK`, the last frame of either change begins in the idle loop, in the routine of the entrance, with the bytes of `DigitModifier` 0
+            - 🚨 1-1-0-6-4-2-2-2-2 Each frame from `b` before the music ends with control, and each instruction of the frames from `b` to the music's frame meets `CleanM`
+              - ✅ 1-1-0-6-4-2-2-2-2-1 A frame that starts in control without the hurry-up music, whose instructions meet `CleanM` and do not write the routine, the mode or the task by its address, ends with control
+              - 🚨 1-1-0-6-4-2-2-2-2-2 Each instruction of the frames from `b` to the first music frame meets `CleanM`, and on the frames in control before it none writes the routine, the mode or the task by its address (assumed: `noStore`, `clean`)
+        - 🚨 1-1-0-6-4-2-3 When the frame after the first music frame begins, the timer digits of `clock` are not above the machine's (assumed: `below`)
 
       </details>
-- 🚨 1-1-a To the pipe (0 → 368)
-  - ✅ 1-1-a-1 Fast accel
-  - ✅ 1-1-a-2 TAS fast accel
-  - ✅ 1-1-a-3 The opening
-  - ✅ 1-1-a-4 The condition to enter the pipe
-  - 🚨 1-1-a-5 Assumptions of part a
-    - ✅ 1-1-a-5-1 The entry on real frames: one pass of the foot check
-    - ✅ 1-1-a-5-2 One whole frame: only that instruction writes the pipe's routine (the condition on each instruction: 1-1-a-5-10)
+- 🚨 1-1-a Mario does not enter the vertical pipe of 1-1 before frame 368
+  - ✅ 1-1-a-1 If small Mario stands still on the ground at the start of a level, in a land area with nothing around him, the least number of frames to reach the running top speed with a real controller is 34
+  - ✅ 1-1-a-2 If small Mario stands still on the ground at the start of a level, in a land area with nothing around him, the least number of frames to reach the running top speed with Left+Right allowed is 32
+  - ✅ 1-1-a-3 From the start of 1-1, on open flat ground, Mario moves right at most 2.5·n − 41.94 px in n ≥ 32 frames
+  - ✅ 1-1-a-4 Mario enters the vertical pipe exactly when Down is held, he is not rising and both feet are on its top, and he cannot do so before frame 368
+  - 🚨 1-1-a-5 On every frame from control to the vertical pipe's entry, the machine follows the model of part a
+    - ✅ 1-1-a-5-1 On a real frame whose write of the pipe's routine ends one pass of the foot check, the position when the right foot is read is at or right of the window's left end
+    - ✅ 1-1-a-5-2 On a real frame that starts in control, whose instructions meet `Clean` and whose reads of the right foot meet `TilesOK`, the position at the right foot's entry before the routine's write is at or right of the window's left end
       <details><summary>2 lines of children, all ✅</summary>
 
-      - ✅ 1-1-a-5-2-1 The state when an entering frame starts (`start` removed; from the induction of 1-1-a-5-5-3-2)
-      - ✅ 1-1-a-5-2-2 Each instruction up to the write meets `Clean` (`clean` gone; from 1-1-a-5-10)
+      - ✅ 1-1-a-5-2-1 The frame that enters the vertical pipe starts in the idle loop in control
+      - ✅ 1-1-a-5-2-2 Each instruction of the frame that enters the vertical pipe, up to the write of the pipe's routine, meets `Clean`
 
       </details>
-    - 🚨 1-1-a-5-3 The pipe's right tile is only at its place (`tiles`)
-    - 🚨 1-1-a-5-4 The bound on the opening's position (`openP`, `openB` gone)
-      - ✅ 1-1-a-5-4-1 No bound up to frame N is needed (position at control, top speed)
-      - ✅ 1-1-a-5-4-2 The bound at the end of frame N (if each frame is a model step)
-      - 🚨 1-1-a-5-4-3 The first 32 frames are steps of the model
-        - ✅ 1-1-a-5-4-3-1 `hstep` and the 16·v move (`move_model`, walk of `CtrlKeep`; `opening` gone)
-        - ✅ 1-1-a-5-4-3-2 Air frames read from the player's state (`air` gone)
-        - 🚨 1-1-a-5-4-3-3 Conditions on single frames (`map`, `after`, `afterV`; `noStore`, `longer`, `spare`, `st`, `spring` gone; `cleanK` from 1-1-a-5-10; `page` only at counted frame 33)
-          - ✅ 1-1-a-5-4-3-3-1 No frame ends during the movement (`longer` gone; walk and `CleanK` time)
-          - ✅ 1-1-a-5-4-3-3-2 The opening to the left (not left of position 0 in 31 frames)
-          - ✅ 1-1-a-5-4-3-3-3 The jumpspring and the player's state (`spring`, `st` gone; a walk that knows the buffers, and `map` on each instruction)
-          - 🚨 1-1-a-5-4-3-3-4 After the scroll handler and after the collision routine (`after`: 3 bytes, 2 more when the frame ends with the speed and the subspeed 0, the speed, the collision bits; `afterV`: 6 bytes; frame 32 may end at the left end)
-          - ✅ 1-1-a-5-4-3-3-5 A frame that ends in control does not store the routine, the mode or the task (`noStore` gone; from `lags.ctl`)
-        - ✅ 1-1-a-5-4-3-4 The ground's height and the jump lengths (`ground`, `jump` gone; new field `afterV`)
+    - 🚨 1-1-a-5-3 At each read of the right foot on the entering frame, unless Mario is past the pipe's page, the pipe's right tile is in the block buffers only at its place, and only while he is at most one page left of the pipe (assumed: `tiles`)
+    - 🚨 1-1-a-5-4 If the first 32 counted frames meet the single-frame conditions of `Real`, each is a step of the opening's model (or frame 32 ends at the level's left end), and frame 32 ends at a position at most `P₀ + 9744`
+      - ✅ 1-1-a-5-4-1 Mario does not enter the vertical pipe on any of the first 32 counted frames
+      - ✅ 1-1-a-5-4-2 If each of the first 32 counted frames is a step of the opening's model, or frame 32 ends at the level's left end, the position at the end of frame 32 is at most `P₀ + 9744`
+      - 🚨 1-1-a-5-4-3 Each of the first 32 counted frames is a step of the opening's model, except that frame 32 may end at the level's left end
+        - ✅ 1-1-a-5-4-3-1 On each of the first 32 counted frames, the horizontal state follows `hstep` on the input the player's routine reads, and the position moves by 16·v
+        - ✅ 1-1-a-5-4-3-2 The frames left in the air, read from the player's state, change from each of the first 32 counted frames to the next as the opening's model allows
+        - 🚨 1-1-a-5-4-3-3 On each of the first 32 counted frames, nothing but Mario's own movement changes the bytes of the opening's model, except the screen's left edge on frame 32, and the position does not wrap below 0 (assumed: `map`, `after`, `afterV`, `page`)
+          - ✅ 1-1-a-5-4-3-3-1 None of the first 32 counted frames ends during the movement
+          - ✅ 1-1-a-5-4-3-3-2 In the opening's model from the start of 1-1, no input gets Mario left of position 0 in 31 frames
+          - ✅ 1-1-a-5-4-3-3-3 If each instruction meets `MapOK`, then on every frame from control to the counted frame 32 the block buffers are those at control, the jumpspring byte is 0 and the player's state is 0, 1 or 2
+          - 🚨 1-1-a-5-4-3-3-4 On each of the first 32 counted frames, the vertical bytes after the collision routine are those of the frame's end, and so are the horizontal bytes after the scroll handler, with no collision, unless frame 32 ends at the level's left end (assumed: `after`, `afterV`)
+          - ✅ 1-1-a-5-4-3-3-5 A frame that starts in control and ends in control has no instruction that writes the routine, the mode or the task by its address
+        - ✅ 1-1-a-5-4-3-4 On the first 32 counted frames, Mario on the ground is at the ground's height, and a jump from it lands at that height between the two lengths of its takeoff speed
           <details><summary>1 lines of children, all ✅</summary>
 
-          - ✅ 1-1-a-5-4-3-4-1 Flat ground (`flat`, `ground` gone; new field `afterV`; the read in the first buffer)
+          - ✅ 1-1-a-5-4-3-4-1 A counted frame of the opening that begins on the ground at the ground's height and reads no jump is followed by one that begins on the ground at the ground's height
 
           </details>
-    - 🚨 1-1-a-5-5 The frames after: read from the machines (`own`, `lags`)
-      - ✅ 1-1-a-5-5-1 The frames follow each other, with the top speed (`next`, `speed` are theorems)
-      - ✅ 1-1-a-5-5-2 The speed at control is 0 (`still` removed; from `title`)
-      - 🚨 1-1-a-5-5-3 Frames not counted keep the speed and the position (`lags`)
-        - ✅ 1-1-a-5-5-3-1 A frame that does not call the mode's routine (a pause) keeps them (`keeps_frame`)
-        - 🚨 1-1-a-5-5-3-2 It starts in the idle loop; its instructions before the call are `Clean`
-          - ✅ 1-1-a-5-5-3-2-1 It starts in the idle loop (`lags.start` removed; induction from control)
-          - 🚨 1-1-a-5-5-3-2-2 Each counted frame up to the entry ends in control (`lags.ctl`; `lags.clean` gone: from 1-1-a-5-10; `one_le` a theorem; a frame not counted without the call: by the check)
-          - ✅ 1-1-a-5-5-3-2-3 Stores before the call do not touch the speed and the position (`lags.store` removed; the walk knows each store's target)
-        - ✅ 1-1-a-5-5-3-3 Frames not counted do not call the routine (`lags.game` gone)
+    - 🚨 1-1-a-5-5 When the frames from control to the pipe entry are read from the real machines, they follow each other and their speed is at most the running top speed (assumed: `own`, `lags`)
+      - ✅ 1-1-a-5-5-1 Each frame from control to the pipe entry begins where the frame before ends, with a speed at most the running top speed
+      - ✅ 1-1-a-5-5-2 Mario's speed at control is 0
+      - 🚨 1-1-a-5-5-3 Each frame not counted from control to the pipe entry keeps the speed, the subspeed, the position, the routine, the mode and the task (assumed: `lags`)
+        - ✅ 1-1-a-5-5-3-1 A frame that starts in the idle loop in control, whose instructions meet `Clean` and that does not call the mode's routine keeps the speed, the subspeed, the position, the routine, the mode and the task
+        - 🚨 1-1-a-5-5-3-2 Every frame from control to the vertical pipe's entry, counted or not, starts in the idle loop in control, and its instructions before the call meet `Clean`
+          - ✅ 1-1-a-5-5-3-2-1 If each counted frame before the entry ends in control and each instruction is `Clean`, every frame from control to the vertical pipe's entry, counted or not, starts in the idle loop in control
+          - 🚨 1-1-a-5-5-3-2-2 Each counted frame before the frame that enters the vertical pipe ends in control (assumed: `lags.ctl`)
+          - ✅ 1-1-a-5-5-3-2-3 On each frame from control to the entry, no store before the call of the mode's routine touches the speed, the subspeed or the position
+        - ✅ 1-1-a-5-5-3-3 A frame not counted from control to the vertical pipe's entry ends paused and does not call the mode's routine
           <details><summary>2 lines of children, all ✅</summary>
 
-          - ✅ 1-1-a-5-5-3-3-1 A frame that ends paused does not call it (two walks)
-          - ✅ 1-1-a-5-5-3-3-2 Frames not counted do not write the pause byte through an index (`lags.keeps` gone; part of `upCleanU` of 1-1-a-5-10)
+          - ✅ 1-1-a-5-5-3-3-1 A frame that starts in the idle loop in control, whose instructions meet `Clean` and do not write the pause byte through an index or a pointer, and that ends paused does not call the mode's routine
+          - ✅ 1-1-a-5-5-3-3-2 No instruction of a frame not counted from control to the entry writes the pause byte through an index or a pointer
 
           </details>
-    - 🚨 1-1-a-5-6 Open flat ground, in the air only during a jump
-    - 🚨 1-1-a-5-7 A jump's length depends only on the takeoff speed
+    - 🚨 1-1-a-5-6 On the first 32 counted frames no block, hole or wall is near Mario, and he is in the air only during a jump
+    - 🚨 1-1-a-5-7 Every jump of part a from the ground lands at the ground's height between the two lengths of its takeoff speed
       <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-a-5-7-1 Every jump of the model lands on the ground between the two lengths (`open_jump_check`)
-      - ✅ 1-1-a-5-7-2 The vertical model on real frames (`vert` gone; `noStore` from 1-1-a-5-4-3-3-5)
+      - ✅ 1-1-a-5-7-1 Every jump of the opening's vertical model from the ground, with A pressed or not on each frame, lands at the ground's height between the two lengths of its takeoff speed
+      - ✅ 1-1-a-5-7-2 Each of the first 32 counted frames that is a takeoff or in the air is followed by a counted frame whose vertical bytes are the step of the opening's vertical model
 
       </details>
-    - 🚨 1-1-a-5-8 The gain bound of the relaxed model (`GainBound`)
-    - 🚨 1-1-a-5-9 The position at the foot check is the position at the end of the move (`edge`, `moved`)
-      - ✅ 1-1-a-5-9-1 From the end of the move to the foot check the position does not change (`rule_on_framesS`)
-      - 🚨 1-1-a-5-9-2 Up to the write: no store of the position at the screen's edge, no bump of a block with the head (`edge`)
-      - 🚨 1-1-a-5-9-3 `P₂` is the position at the end of the move (`moved`, part of 0-0-0-3-1)
-    - 🚨 1-1-a-5-10 One condition on each instruction from control to the entry (`chg.upCleanU`: `CleanK` of the union of the four guards, no `if`)
-- 🚨 1-1-b Into the room (368 → 459)
-  - ✅ 1-1-b-1 The length of the change (listed entry states)
-  - ✅ 1-1-b-2-1 The bytes that decide the last 43 frames
-  - ✅ 1-1-b-2-2 No control on the first 90 frames after the entry (under `fall`, any inputs)
-  - ✅ 1-1-b-2-3 The last 41 frames, for the bytes that differ from run to run
-  - 🚨 1-1-b-3 Assumptions of part b
-    - ✅ 1-1-b-3-1 `change₁` proved from `chg`
-    - ✅ 1-1-b-3-2 `chg.fall₁` removed: the change from conditions at the entry, the pipe's frames and the exit
-    - ✅ 1-1-b-3-3 `chg.keep₁` removed: a frame that ends paused keeps the frames left
-    - 🚨 1-1-b-3-4 The condition at the entry (`chg.entry₁` is gone)
-      - ✅ 1-1-b-3-4-1 The idle loop, the pipe's timer and 74 bytes from the title and the frames from control
-      - 🚨 1-1-b-3-4-2 The other 35 bytes (`chg.entryRest₁`; the pause's bits, 19 bytes the pipe's frames do not use and the first square channel's effect queue gone)
+    - 🚨 1-1-a-5-8 One frame of the relaxed model keeps the speed within the running top speed and gives V' ≤ max(V, 0) + a_max, with V = 256·speed + subspeed and a_max the largest friction adder (assumed: `GainBound`)
+    - 🚨 1-1-a-5-9 On the frame that enters the vertical pipe, `P₂` is the position at the end of the move, and it is at or right of the window's left end (assumed: `edge`, `moved`)
+      - ✅ 1-1-a-5-9-1 On the entering frame, if up to the write the position is not stored at the screen's edge and the head bumps no block, the position does not change from the end of the move to the foot check
+      - 🚨 1-1-a-5-9-2 On the frame that enters the vertical pipe, up to the write the position is not stored at the screen's edge and Mario's head bumps no block (assumed: `edge`)
+      - 🚨 1-1-a-5-9-3 On the frame that enters the vertical pipe, `P₂` is the position at the end of the move (assumed: `moved`)
+    - 🚨 1-1-a-5-10 Each instruction of the frames from control to the vertical pipe's entry meets `CleanK` of the union of the four guards (assumed: `chg.upCleanU`)
+- 🚨 1-1-b Control in the bonus room comes at least 91 counted frames after Mario enters the vertical pipe
+  - ✅ 1-1-b-1 From the entry states listed on the page, control in the bonus room comes exactly 91 frames after Mario enters the vertical pipe
+  - ✅ 1-1-b-2-1 Every machine equal to a machine whose pipe timer has just run out on its registers and similar state and on a list of RAM bytes gets control exactly 43 frames later with no input, whatever its other bytes are
+  - ✅ 1-1-b-2-2 If the number of frames left falls by at most one per frame, there is no control on the first 90 frames after the entry, for any inputs
+  - ✅ 1-1-b-2-3 A machine that meets the conditions at frame 50 gets control exactly 41 frames later with no input, whatever its other bytes are
+  - 🚨 1-1-b-3 From the vertical pipe's entry to control in the room, each machine of the run is one of the states that part b lists for the pipe's frames
+    - ✅ 1-1-b-3-1 A run whose machines meet `chg` satisfies `change₁`: control in the room comes at least 91 counted frames after the vertical pipe's entry
+    - ✅ 1-1-b-3-2 A run that meets a condition on the state at the entry, conditions at some places of the pipe's frames and a condition at the exit, with no Start on the frames of the game core after the pipe, takes at least 91 counted frames from the entry to control
+    - ✅ 1-1-b-3-3 In the change into the room, a frame that ends with the game paused takes nothing off the frames left
+    - 🚨 1-1-b-3-4 At the vertical pipe's entry the machine is in the idle loop, the pipe's timer is at least 48, and the 109 bytes of `Entry` match the reference entry
+      - ✅ 1-1-b-3-4-1 If Start is pressed on the title as `TitleStart` says and each instruction from control to the entry is `Clean`, at the vertical pipe's entry the machine is in the idle loop, the pipe's timer is at least 48 and 74 bytes of `Entry` match the reference entry
+      - 🚨 1-1-b-3-4-2 At the vertical pipe's entry the 35 bytes of `Entry` that do not come from the frames in control match the reference entry (assumed: `chg.entryRest₁`)
         <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 
-        - ✅ 1-1-b-3-4-2-1 19 bytes the pipe's frames do not use (out of `Entry`, `entryDropped`)
-        - ✅ 1-1-b-3-4-2-2 The first square channel's effect queue (out of `Entry`, `entryDropped`)
+        - ✅ 1-1-b-3-4-2-1 The change into the room takes at least 91 counted frames whatever the values at the entry of 19 bytes that the pipe's frames do not use
+        - ✅ 1-1-b-3-4-2-2 The change into the room takes at least 91 counted frames whatever the first square channel's effect queue is at the entry
 
         </details>
-      - ✅ 1-1-b-3-4-3 Each frame from control to the entry starts in control (`chg.upStart₁` is gone: by induction; `a₁` is the first frame without control)
-      - ✅ 1-1-b-3-4-4 Each of its instructions is `Clean` (`chg.upClean₁` gone; from `upCleanU` of 1-1-a-5-10)
-      - ✅ 1-1-b-3-4-5 The level's number at the entry (`area₁` gone; the press condition and the guard of `upCleanU` have one more byte)
-    - 🚨 1-1-b-3-5 The conditions at places of the pipe's frames (`chg.places₁`)
-    - 🚨 1-1-b-3-6 No pause after the pipe (`chg.noStart₁`)
-    - 🚨 1-1-b-3-7 At the exit the pause queue is as the reference's, with the song and effects when silent, and the screen buffer is in the table (`chg.quiet₁`, `QuietRest`)
+      - ✅ 1-1-b-3-4-3 Each frame from control to the vertical pipe's entry starts in the idle loop in control
+      - ✅ 1-1-b-3-4-4 Each instruction of the frames from control to the vertical pipe's entry is `Clean` for the guard of the entry's state
+      - ✅ 1-1-b-3-4-5 The level's number at the vertical pipe's entry is that of the reference entry
+    - 🚨 1-1-b-3-5 On the vertical pipe's frames, at each place of the table, the dot is under its bound and the machine is in a row of that place (assumed: `chg.places₁`)
+    - 🚨 1-1-b-3-6 No frame of the game core from the vertical pipe's entry to control in the room has Start in its input (assumed: `chg.noStart₁`)
+    - 🚨 1-1-b-3-7 At the vertical pipe's exit the pause sound's queue is as at the reference, so are the two effects and the song's row when it is silent, and the screen buffer has a form of the table (assumed: `chg.quiet₁`)
       <details><summary>3 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-b-3-7-1 Rows with the sound's bytes in tables (`Quiet ∧ Song` weakened to `QuietP`)
-      - ✅ 1-1-b-3-7-2 The pause through the pipe's frames in 88 classes (`QuietP`'s pause part from `chg.pause₁`)
-      - ✅ 1-1-b-3-7-3 At the entry the pause is not paused (`chg.pause₁` gone; the class is carried beside the frames from the title)
+      - ✅ 1-1-b-3-7-1 With rows that carry the sound's bytes in tables, the change into the room needs at the exit only that the pause sound is silent with the song in a row or the unpause sound plays, and that the game timer is not 000
+      - ✅ 1-1-b-3-7-2 If the pause at the vertical pipe's entry is in a class that is not paused, then on the pipe's frames, for any input, it stays in one of 88 classes, and at the exit the pause sound is silent, or the unpause sound plays, or the unpause was pressed on that frame
+      - ✅ 1-1-b-3-7-3 If Start is pressed on the title as `TitleStart` says and every instruction from control to the entry is `Clean`, then at the entry the pause is silent, or the unpause sound plays, or the unpause was pressed on that frame
 
       </details>
-    - 🚨 1-1-b-3-8 A `lag` frame ends paused (`chg.paused₁`)
-    - 🚨 1-1-b-3-9 At the entry the game timer is not 000 (`chg.time₁`, `TimerOK`; at the exit it is proved); `b₁` is defined as the first control (`chg.ctlFirst₁` is gone); `left₁` not 0 before control is proved
-      - ✅ 1-1-b-3-9-1 The pipe's frames do not change the game timer (`PipePause`'s walk with the digits)
-      - 🚨 1-1-b-3-9-2 From `Rest` (measured: an invariant with the saved song holds; the guard must protect the digits and three music bytes)
-    - ✅ 1-1-b-3-10 Bits 0–6 of the pause byte at the room's first control (`chg.pauseBits₂` gone; from the first change's rows)
-  - 🚨 1-1-b-4 Assumptions of the exact lengths (the route does not need them)
-    - 🚨 1-1-b-4-1 The same for every input (`Merge`)
-    - 🚨 1-1-b-4-2 The bytes, size and timer at frame 50 (`Cond`)
-    - 🚨 1-1-b-4-3 Six objects do not gather close together
-- 🚨 1-1-c The bonus room (459 → 570)
-  - ✅ 1-1-c-1 The air speed cap
-  - ✅ 1-1-c-2 The height of a jump
-  - ✅ 1-1-c-3 A fast takeoff
-  - ✅ 1-1-c-4 The condition to enter the side pipe
-  - ✅ 1-1-c-5 Joining the room
-  - ✅ 1-1-c-6 Runs that reach the block without touching the floor
-  - 🚨 1-1-c-7 Assumptions of part c
-    - ✅ 1-1-c-7-1 Each frame follows `hstep` or stops him (from `clean`)
+    - 🚨 1-1-b-3-8 Each `lag` frame of the change into the room ends with the game paused (assumed: `chg.paused₁`)
+    - 🚨 1-1-b-3-9 The game timer is not 000 at the vertical pipe's entry nor at its exit, and the frames left are not 0 before control in the room (assumed: `chg.time₁`)
+      - ✅ 1-1-b-3-9-1 The vertical pipe's frames do not store to the game timer's digits, so a timer that is not 000 at the entry is not 000 at the exit
+      - 🚨 1-1-b-3-9-2 On a run from control, the game timer is not 000 at a vertical pipe's entry that meets `Rest`
+    - ✅ 1-1-b-3-10 At the room's first control bits 0 to 6 of the pause byte are 0
+  - 🚨 1-1-b-4 From every entry of a real run, with any input but Start and Select, control in the bonus room comes exactly 91 frames after Mario enters the vertical pipe
+    - 🚨 1-1-b-4-1 In the change into the room, two states reached from the entry after the same number of frames that differ only in the bytes echoing the buttons still differ only there after the same input (assumed: `Merge`)
+    - 🚨 1-1-b-4-2 At frame 50 of the change into the room of every run, Mario's size is 0 or 1, the game timer is not 000 and 220 listed bytes have the reference's values (assumed: `Cond`)
+    - 🚨 1-1-b-4-3 On a real run, six objects do not gather close together during the change into the room
+- 🚨 1-1-c Mario enters the side pipe at least 111 frames after the first control in the bonus room (459 → 570 in the TAS)
+  - ✅ 1-1-c-1 Moving slower than 1.5625 px/frame, Mario moves at most 1.5·K px plus a bound that depends only on n in K air frames and the n frames after them
+  - ✅ 1-1-c-2 Over all takeoff speeds and ways of pressing A, the frames on which Mario rises at the height of a direct grab of the flagpole, the earliest frame he can land on a block and the earliest frame he can fall to the ground are those in the page's table
+  - ✅ 1-1-c-3 With control in the bonus room at frame 459, over all inputs, Mario jumping from the floor at 1.5625 px/frame or more and staying left of the brick block's corner while his feet are low does not reach the block's right end at frame 557
+  - ✅ 1-1-c-4 Mario enters the side pipe ⇔ he is not rising ∧ his feet are in the landing depth of the ground ∧ he faces right ∧ his right side is in the pipe's mouth
+  - ✅ 1-1-c-5 In every run that has the fields of `RoomRun`, the frame `E` Mario enters the side pipe is at least `C + 111`, with `C` the first control in the bonus room
+  - ✅ 1-1-c-6 `E ≥ C + 111` also holds for runs that stand on the left wall, jump and reach the block without touching the floor
+  - 🚨 1-1-c-7 The real frames of every run from the first control in the room to the side pipe's entry have the fields of `RoomRun`
+    - ✅ 1-1-c-7-1 Under `clean`, each frame of the room up to `t₀` follows `hstep` or leaves him stopped, and moves at most the top speed
       <details><summary>4 lines of children, all ✅</summary>
 
-      - ✅ 1-1-c-7-1-1 `before`, `longer`, upper half of `far` in `clean` are theorems (the lower half of `far` is 1-1-c-7-1-3)
-      - ✅ 1-1-c-7-1-2 The state at the player's routine (`at_ctrl`, `at_frame` but the values)
-      - ✅ 1-1-c-7-1-3 The position stays at 8 px or more (`far` gone; new field `farNear`)
-      - ✅ 1-1-c-7-1-4 A run that pauses in the room (`unpaused` gone; new field `roomLag`)
+      - ✅ 1-1-c-7-1-1 On each frame of the room up to `t₀` nothing writes the horizontal bytes before the player's routine, the frame does not end during the movement, and `P + 2048 < 2²⁴`
+      - ✅ 1-1-c-7-1-2 In each frame of the room before the entry, the machine at the player's routine is in the state `AtV`, and a frame that ends not paused comes there
+      - ✅ 1-1-c-7-1-3 Under `farNear` (a frame that starts between 8 px and 11.5 px ends at 8 px or more), each frame of the room up to `t₀` starts at 8 px or more
+      - ✅ 1-1-c-7-1-4 Under `roomLag` (in the room a frame that ends paused is a `lag` frame), each frame that ends paused between the room's frames keeps what the model reads
 
       </details>
-    - ✅ 1-1-c-7-2 The state at first control (`start`, `startP0`, `startP1`, `v_start`, `ab_start`): from the change's rows
-    - ✅ 1-1-c-7-3 The entry on real frames: one pass of the side check
-    - 🚨 1-1-c-7-4 How the left wall stops him (`wall`, `late`, `ab_run`)
+    - ✅ 1-1-c-7-2 Under the conditions of the change into the room, if `left₁` is not 0 before control, the machine at the first control in the room is stopped, faces right, falls from the start's height at the start position, and has stored speed 0
+    - ✅ 1-1-c-7-3 On a real frame whose routine write ends one pass of the side check, the position when the page is read is at or right of the mouth's left end
+    - 🚨 1-1-c-7-4 A frame of the room that does not follow `hstep` stops him at the left wall before `C + 37`, is at the wall or no more than one top-speed frame left of the corner up to `C + 41`, and ends with `RunningSpeed` 0 (assumed: `wall`, `late`, `ab_run`)
       <details><summary>4 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-c-7-4-1 Measured; `stop_run`, `late` narrowed
-      - ✅ 1-1-c-7-4-2 `RunningSpeed` on the room's frames (`stop_run` gone; new field `ab_run`)
-      - ✅ 1-1-c-7-4-3 The stored speed after a stop (`ab_run` narrowed: no measured frame left)
-      - ✅ 1-1-c-7-4-4 The stored speed after a frame that follows the model (`ab_run`, `ab_early` narrowed; both friction checks in one run)
+      - ✅ 1-1-c-7-4-1 The theorem asks `stop_run` only from `C + 34` on frames that start with `RunningSpeed` 0, and `late` only after an earlier wall hit
+      - ✅ 1-1-c-7-4-2 A frame of the room that comes to the player's routine with `RunningSpeed` 0, in the air or on the ground with the stored speed below the running threshold or a new press of A, ends with `RunningSpeed` 0
+      - ✅ 1-1-c-7-4-3 When a frame of the room stops him and comes to its player's routine with the stored speed `|v|` and the side not masked, the next frame reads the size of `hstep`'s speed from the state before
+      - ✅ 1-1-c-7-4-4 After a frame of the room that follows the model the stored speed is `|v|`, and after a stop that comes with a stale stored speed it is at most one adder and a fraction unless he is in the air with neither Left nor Right
 
       </details>
-    - 🚨 1-1-c-7-5 The fall and the height of the feet (`stand_wall`, `read_stop`)
+    - 🚨 1-1-c-7-5 In the room his height follows the first fall, the floor and `vstep`, before `C + 51` he stands off the floor only on a frame that a side stops, whose input is read at the player's routine, and his low frames are at most `lowB` past the corner (assumed: `stand_wall`, `read_stop`)
       <details><summary>22 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-c-7-5-1 A jump's first 8 frames follow `vstep` (the air part of `vframes`: two walks of the room's frames)
-      - ✅ 1-1-c-7-5-2 The halt value and A of the frame before (`halt`, `prevA` gone: two walks of the room and the rows of the change)
-      - ✅ 1-1-c-7-5-3 A landing is on a whole row with no speed (`stand_row` gone; the falling walk)
-      - ✅ 1-1-c-7-5-4 The first fall (`fall_long`, `vfall`, `floor_at` gone)
-      - ✅ 1-1-c-7-5-5 Frames that start standing (`vfall_stand`, `air_in` gone; `fall_stand` → `fall_jump`; new field `read_stop`)
-      - ✅ 1-1-c-7-5-6 A jump from a stand during the fall (`fall_jump` gone: from `stand_first`, `stand_wall` and `wall`)
-      - ✅ 1-1-c-7-5-7 The block buffer's column pointer (`RoomAddress`)
-      - ✅ 1-1-c-7-5-8 The tile read and the return from the entry position (`RoomCollision`; the map at the read: 1-1-c-7-12-2; the link to the position after the move remains)
-      - ✅ 1-1-c-7-5-9 The state before the landing is in the fall's layer, and the last step is the move or the landing (`RoomLanding`, without `land_at`; the link to the foot calls' entries remains)
-      - ✅ 1-1-c-7-5-10 A foot call's entry and its map byte under a local check (`RoomFootPrefix`; `BIT` added to the walk)
-      - ✅ 1-1-c-7-5-11 A small foot cut from the end of the move, and the room walk's control values (`RoomFootCut`)
-      - ✅ 1-1-c-7-5-12 The landing frame of the first fall (`land_at` gone; the page and x at the end of the move are proved)
-      - ✅ 1-1-c-7-5-13 The collision-disable flag and the vertical page in the first fall (`landQ` gone: the flag from the room's walk, the vertical page frame by frame)
-      - ✅ 1-1-c-7-5-14 The floor frames after the fall (`vfloor` gone: the takeoff from the floor, and the stay on the floor from the foot check)
-      - ✅ 1-1-c-7-5-15 A stand away from the floor ends with the speed 0 (`RoomWall`; conditions at the end of the move)
-      - ✅ 1-1-c-7-5-16 The first stand of the fall does not follow `hstep` (`stand_first`; `stand_wall` only after an earlier frame in the state 0)
-      - ✅ 1-1-c-7-5-17 On the floor the block's left side pushes him back (`low_floor_of`; `low_at` only off the floor past the corner)
-      - ✅ 1-1-c-7-5-18 The vertical page through a jump (`low_jump_of`; `low_at` only at the heights 136 to 151 px)
-      - ✅ 1-1-c-7-5-19 A frame above 152 px after a frame left of the corner (`move_top`; `low_at` only after a frame at or past the corner)
-      - ✅ 1-1-c-7-5-20 A bound for each low frame (`lowB`; `low_at` only when every frame from C + 40 is at or past the corner)
-      - ✅ 1-1-c-7-5-21 One pixel after a frame at the corner (`push_one`, `lowT`, `riseCheck`; `low_at` gone)
-      - ✅ 1-1-c-7-5-22 A later stand with no jump since (`stand_wall` from C + 34 only with no jump since a frame in the state 0)
+      - ✅ 1-1-c-7-5-1 On the first 8 frames of a jump from the floor in the room, the vertical state at the end of each frame is that of `vstep`
+      - ✅ 1-1-c-7-5-2 At the end of each frame of the room before the entry, in a jump the halt value is 1 and bit 7 of A of the frame before is bit 7 of A
+      - ✅ 1-1-c-7-5-3 A frame of the room before `t₀` that goes from the air to standing ends on a whole row with vertical speed 0
+      - ✅ 1-1-c-7-5-4 Up to the first stand in the room, the vertical state is one of the first fall from the state at first control, so before `C + 34` he is not on the floor, a frame with no jump is `VDrop`, and with no wall a stand at `C + 34` is on the floor
+      - ✅ 1-1-c-7-5-5 A frame of the room that starts standing with no new press of A keeps the height and the speed or lands, so with no jump since first control a frame with no jump is `VDrop` and before `C + 34` he is not on the floor
+      - ✅ 1-1-c-7-5-6 A frame of the room that starts standing with a new press of A ends on the takeoff of its height and stored speed, so with the first stand at `C + 15` or later he is not on the floor before `C + 34` whatever the input
+      - ✅ 1-1-c-7-5-7 The column routine makes, for every stack byte, the pointer of the column and buffer that each of the 32 selectors names
+      - ✅ 1-1-c-7-5-8 The player's collision routine reads the tile selected by its entry position and the ROM's offsets and returns to its caller
+      - ✅ 1-1-c-7-5-9 On a run with no wall the state before the landing is in the fall's layer, and the vertical step of the landing frame is the move's or the landing
+      - ✅ 1-1-c-7-5-10 Under a local check of the instructions from a cut, a real foot call of the room enters with the cut's coordinates and the foot's index and returns the map byte of that cell
+      - ✅ 1-1-c-7-5-11 A foot cut built from the values at the end of the move Q passes both foot checks at the 80 horizontal positions of a reference set, the six control bytes at `PlayerSubs` of a room frame are known, and after the right foot returns the caller writes the standing state under a local condition
+      - ✅ 1-1-c-7-5-12 In a run with no wall, he stands on the floor at the end of frame `C + 34`, the last frame of the first fall
+      - ✅ 1-1-c-7-5-13 At the end of the move of the landing frame of the first fall, the collision-disable flag is 0 and the vertical page is 1
+      - ✅ 1-1-c-7-5-14 In a run with no wall, each frame from `C + 34` to `C + 49` that starts on the floor, when he has stood on the floor since the end of the fall, stays on the floor with a ground input or takes off with a jump input to a first state of a jump from the floor
+      - ✅ 1-1-c-7-5-15 A frame of the room whose end of the move has the vertical page 1, the page 0, x below 16, a height from 32 to 206, the state 0, 1 or 2, a vertical speed that is not negative and a speed 0 or negative but not −128, and that ends in the player's routine, does not end standing away from the floor with a speed other than 0
+      - ✅ 1-1-c-7-5-16 A frame of the room before `C + 34` that ends standing away from the floor, with no earlier frame in the state 0, does not follow `hstep`
+      - ✅ 1-1-c-7-5-17 With no wall hit, a frame from `C + 37` to `C + 43` that ends on the floor, on the floor since the end of the fall, is `LowAt`
+      - ✅ 1-1-c-7-5-18 With no wall hit, a frame of a jump from the floor up to `C + 43` that ends at the height 152 px or below is `LowAt`
+      - ✅ 1-1-c-7-5-19 With no wall hit, a jump frame by `C + 43` that ends from 136 to 151 px past the corner after a frame left of the corner is at most one frame at the top speed past it
+      - ✅ 1-1-c-7-5-20 Up to `C + 43`, frame `C + j` is at most `lowB(j)` (one frame at the top speed past the corner for each frame after `C + 36`, or after `C + 40`), except a frame from 136 to 151 px when every frame from `C + 40` on is at or past the corner
+      - ✅ 1-1-c-7-5-21 With no wall hit, a jump frame from `C + 41` to `C + 43` that ends from 136 to 151 px, when every frame from `C + 40` on is at or past the corner, is at most `lowB` of its frame
+      - ✅ 1-1-c-7-5-22 From `C + 34` on, the theorem asks `stand_wall` only for a stand with no jump since an earlier frame in the state 0
 
       </details>
-    - 🚨 1-1-c-7-6 The stored speed: proved but after a masked side (`ab_early`; no measured frame)
+    - 🚨 1-1-c-7-6 A frame of the room before `C + 37` that does not follow the model reads a stored speed below the air threshold (assumed: `ab_early`)
       <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-c-7-6-1 `ab_early` only from the end of the fall (2 frames in place of 36)
-      - ✅ 1-1-c-7-6-2 The stored speed through the fall (`ab_early` only after a masked side)
+      - ✅ 1-1-c-7-6-1 The theorem uses the stored speed read before `C + 37` only from the end of the fall on
+      - ✅ 1-1-c-7-6-2 Up to the end of the fall the stored speed is below the air threshold unless an earlier frame came with the side masked
 
       </details>
-    - 🚨 1-1-c-7-7 Takeoff and landing (`Approach`)
-    - 🚨 1-1-c-7-8 The ways off the block (`offTop`, `offCollide`)
+    - 🚨 1-1-c-7-7 In a run with no wall hit and no stop, the last takeoff before `t₀` is from the floor and reads the stored speed, and its jump follows `vstep` in the air to a landing on the block with `LowAt` on its low frames (assumed: `Approach`)
+    - 🚨 1-1-c-7-8 Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `offTop`, `offCollide`)
       <details><summary>6 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-c-7-8-1 The ways off the block, measured (no field changed)
-      - ✅ 1-1-c-7-8-2 From the block's top to the floor on the real frames (`Off` gone; five fields on single frames)
-      - ✅ 1-1-c-7-8-3 A stand on the block's top: the bytes a fall does not read (`offStand` gone)
-      - ✅ 1-1-c-7-8-4 Past the block's right end: a landing at any height (`offFloor` gone; it was false)
-      - ✅ 1-1-c-7-8-5 The entering frame: the frame before the entry is near the floor (`offNear` gone)
-      - ✅ 1-1-c-7-8-6 The air speed cap after `t0`: the frames of a slow jump (`offSlow` gone; new `offCollide`)
+      - ✅ 1-1-c-7-8-1 Every measured run that gets past the block's right end before the entry steps off the block's top or jumps from it, and is on the floor by the entering frame
+      - ✅ 1-1-c-7-8-2 The entry comes at least 12 frames after the first frame past the block's right end
+      - ✅ 1-1-c-7-8-3 In the air the movement routine keeps the fall force, the jump's origin and the state, and a fall reads neither the jump force nor the origin
+      - ✅ 1-1-c-7-8-4 The entry comes at least 12 frames after `t0` when a landing past the block's right end may be at any height
+      - ✅ 1-1-c-7-8-5 The frame before the entry into the side pipe ends standing on the floor, or in the air one frame of the jump above the floor's height
+      - ✅ 1-1-c-7-8-6 In the air below the air threshold a frame keeps the speed and the stored speed at most `A − 1`, and the speed after its end of the move stays or is 0
 
       </details>
-    - 🚨 1-1-c-7-9 A jump over the whole block (`Over`)
-    - ✅ 1-1-c-7-10 He does not bump his head: no frame of the room comes to the head's two places (`RoomMap`)
-    - 🚨 1-1-c-7-11 Only the takeoff speed links the vertical motion to the horizontal: proved on every frame of a jump from the floor up to the landing (`vert_air`)
+    - 🚨 1-1-c-7-9 A jump over the whole block takes off not far past the corner and follows `vstep` in the air; a slow one reads a stored speed below the threshold, and a fast one takes off from the floor and stays near the corner while his feet are low (assumed: `Over`)
+    - ✅ 1-1-c-7-10 No frame of the room before the entry comes to either of the two places where the head's collision changes his vertical motion
+    - 🚨 1-1-c-7-11 In the room the vertical motion of a jump depends on the horizontal motion only through the speed at its takeoff
       <details><summary>1 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-c-7-11-1 A frame in the air follows `vstep` up to the landing (a third walk of the room)
+      - ✅ 1-1-c-7-11-1 Each frame of the room before the entering frame that starts in the air ends with the vertical bytes of `vstep`, or with their landing when `vstep` falls
 
       </details>
-    - 🚨 1-1-c-7-12 The block map: the bits that are 0 in the map are 0 on every frame (proved, `RoomMap`); the numbers of the other fields are assumed
+    - 🚨 1-1-c-7-12 On every frame of the room up to the entry the block buffers hold the map's values except for coins taken, and the corner, the goal, the floor and the left wall of the other fields are the map's
       <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-c-7-12-1 The bytes that are not coins in the map keep the map's value (`RoomBlocks`)
-      - ✅ 1-1-c-7-12-2 The map's bytes stay at every instruction, and a real collision call returns them (`RoomCollisionMap`)
+      - ✅ 1-1-c-7-12-1 On every frame from the first control in the room to the side pipe's entry, every byte of the block buffers that is not a coin in the map has the map's value
+      - ✅ 1-1-c-7-12-2 At every instruction inside a frame of the room the non-coin map bytes stay, and a real player collision call returns them
 
       </details>
-    - 🚨 1-1-c-7-13 Standing during the fall (`stand_fast`)
+    - 🚨 1-1-c-7-13 Before `C + 34` an air or jump frame keeps his facing, and he stands during the fall only after a frame that moves left at `standV` or more, more than one pixel left of the corner (assumed: `stand_fast`)
       <details><summary>4 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-c-7-13-1 The facing on frames that follow `hstep` (`faceCheck`; `facing` only off `hstep`)
-      - ✅ 1-1-c-7-13-2 The facing on every frame (`InRoom.face`, `RoomFace`; `facing` gone)
-      - ✅ 1-1-c-7-13-3 The position before the first stand (`stand_P` only before the first stand)
-      - ✅ 1-1-c-7-13-4 The position before the first stand (`stand_P` gone; `stand_fast` narrowed)
+      - ✅ 1-1-c-7-13-1 Before `C + 34`, a frame with an air or a jump input that follows `hstep` keeps the facing
+      - ✅ 1-1-c-7-13-2 Before `C + 34`, a frame with an air or a jump input keeps the facing
+      - ✅ 1-1-c-7-13-3 The theorem needs the position before a stand of the fall only on the frame before the first stand
+      - ✅ 1-1-c-7-13-4 Before the first stand of the fall he is more than one pixel left of the corner, and a stand needs x at most 12 at the end of the move
 
       </details>
-    - 🚨 1-1-c-7-14 No run jumps from the wall and clears the block with no landing (`way`)
+    - 🚨 1-1-c-7-14 No run jumps from the left wall and passes over the block with no landing on it (assumed: `way`)
       <details><summary>3 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-c-7-14-1 A big player at the block's corner (`Approach.low` true for a big player too; his fast and later slow takeoffs proved)
-      - ✅ 1-1-c-7-14-2 A big player's slow takeoff on C + 35 (`Approach.slowBig` gone: a table after the landing and a search from the room's first frame)
-      - ✅ 1-1-c-7-14-3 The low frames of the first jump (`low_jump`; `Approach.low` only at or past the corner, off those frames)
+      - ✅ 1-1-c-7-14-1 With no wall hit and no stop, a landing on the block puts `t₀` after `C + 98` also when a big player's last low frame is past the corner, except after a slow takeoff on `C + 35`
+      - ✅ 1-1-c-7-14-2 With no wall hit and no stop, a big player whose last low frame is past the corner and who takes off slowly on `C + 35` gets past the block's right end only after `C + 98`
+      - ✅ 1-1-c-7-14-3 With no wall hit and no stop, every low frame of the last takeoff that is left of the corner, or that is by `C + 43` on a jump by `C + 40` that ends at 152 px or below, is `LowAt`
 
       </details>
-    - ✅ 1-1-c-7-15 The first machine is the change's (`roomCtl` removed: by definition)
-    - ✅ 1-1-c-7-16 The write ends the side check (`pass`): proved by one whole frame (`SideFrame`)
-    - ✅ 1-1-c-7-17 The pipe's tiles only in its column: `RoomMap` and the theorem `roomEnter`
-    - ✅ 1-1-c-7-18 `P(E)` is at the mouth
+    - ✅ 1-1-c-7-15 The room's machine at its first control is the run's real machine at `b₁`, the first control after the change into the room
+    - ✅ 1-1-c-7-16 On a real frame in the room that enters the side pipe, the position at the end of the move before the write is at or right of the mouth's left end
+    - ✅ 1-1-c-7-17 At every read of the block buffer routine on the entering frame `E`, the side pipe's two tiles are only in the pipe's column
+    - ✅ 1-1-c-7-18 `P(E)`, the position at the end of the entering frame, is at or right of the mouth's left end
       <details><summary>2 lines of children, all ✅</summary>
 
-      - ✅ 1-1-c-7-18-1 The edge store and the head up to the write (`edgeE` gone)
-      - ✅ 1-1-c-7-18-2 The position at the frame's end (two walks; `movedE` removed)
+      - ✅ 1-1-c-7-18-1 Up to the write on the entering frame the head hits no block, and left of the mouth the store at the screen's edge writes the position that is already there
+      - ✅ 1-1-c-7-18-2 On a frame of the room that writes the side pipe's routine, the position at the frame's end is at or right of the mouth's left end
 
       </details>
-- 🚨 1-1-d Back above ground (570 → 852)
-  - ✅ 1-1-d-1 The length of the change (listed entry states)
-  - ✅ 1-1-d-2-1 The bytes that decide the last 122 frames
-  - ✅ 1-1-d-2-2 The first 160 frames (under the condition at the entry, any inputs)
-  - ✅ 1-1-d-2-3 The last 122 frames (under the condition at the exit, no Start on the game core's frames)
-  - 🚨 1-1-d-2-4 The screen stays on the first page, the entry has the long timer
-    - ✅ 1-1-d-2-4-1 `Room` at the first control in the room: from the change's rows of the time (`chg.roomRest` removed)
-    - 🚨 1-1-d-2-4-2 Each instruction in the room meets `SiteOK` (round 35: left: `roomLateU` (back jumps of the screen loop and the sound routine) and `roomReads` on the first frame and after a frame from control 6, `roomLateS` (the sound routine's back jumps) on the others, `roomRead` (the head's cell free in the map), `roomOff₆` on a frame from 6 after a frame from 6)
+- 🚨 1-1-d Control above ground comes at least 282 counted frames after Mario enters the side pipe, `E_b + 282 ≤ C_s` (570 → 852 on the TAS)
+  - ✅ 1-1-d-1 From each entry state listed on the page, with no input, control above ground comes exactly 282 frames after Mario enters the side pipe
+  - ✅ 1-1-d-2-1 A machine that agrees with the state where the side pipe's timer has run out on its registers and on a list of RAM bytes gets control exactly 122 frames later with no input
+  - ✅ 1-1-d-2-2 A machine that meets `EntryCond` at the side pipe's entry has no control on the first 160 frames, for any inputs
+  - ✅ 1-1-d-2-3 A machine that meets `ExitCond` at the side pipe's exit has no control on the next 121 frames, for any inputs with no Start on the frames of the game core
+  - 🚨 1-1-d-2-4 From the first control in the room to the side pipe's entry the screen stays on the first page, the entry has the long timer, and if 16 bytes at the entry are as in a reference, the entry meets `Entry2`
+    - ✅ 1-1-d-2-4-1 Under the conditions of the change into the room, if the time is not up at its exit and `b₁` is the first control, the state at the first control in the room meets `Room`
+    - 🚨 1-1-d-2-4-2 Each instruction of each frame of the room, from the first control to the side pipe's entry, meets `SiteOK` (assumed: `roomLateU`, `roomReads`, `roomLateS`, `roomRead`, `roomOff₆`)
       <details><summary>11 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-d-2-4-2-1 The parts of `SiteOK`: the offset from control 0 and the reads but the screen pointer's proved (`SiteParts`; `roomSites` gone)
-      - ✅ 1-1-d-2-4-2-2 The screen buffers' records: the screen update's reads and the offset after a frame from control 0 proved (`BufferRecords`)
-      - ✅ 1-1-d-2-4-2-3 The time of the room's frames: proved after a frame from control 0, but in the sound routine (`RoomLate`; new field `roomLateS`)
-      - ✅ 1-1-d-2-4-2-4 The time from the loops' back jumps: proved on every room frame but at the back jumps (`LoopTime`; `roomLate` gone, new `roomLateU`)
-      - ✅ 1-1-d-2-4-2-5 The coin's erase in the first block buffer: proved (`EraseSplit`; `roomErase` narrowed to the second block buffer)
-      - ✅ 1-1-d-2-4-2-6 The row of the coin's erase: proved (`EraseRow`; `roomErase` gone)
-      - ✅ 1-1-d-2-4-2-7 The erase's row from bounds: proved (`EraseRange`; the room's walks build about 3 times faster)
-      - ✅ 1-1-d-2-4-2-8 The block buffers' tiles at the read: proved (`ReadTiles`; `roomRead` only for the head's reads)
-      - ✅ 1-1-d-2-4-2-9 The side pipe's read of the position: proved (`SideRead`; `roomXbit` only on the entering frame)
-      - ✅ 1-1-d-2-4-2-10 The head's read from the head's cell: proved (`HeadFree`; `roomRead` only that the head's cell is free in the map)
-      - ✅ 1-1-d-2-4-2-11 The side pipe's read of the position from the head's cell: proved (`HeadSide`; `roomXbit` gone)
+      - ✅ 1-1-d-2-4-2-1 Of the six parts of `SiteOK` in the room, `Off` holds on the frames that start with the control of the screen's buffers at 0, and `Reads` at every read through a pointer but the screen update's
+      - ✅ 1-1-d-2-4-2-2 On a frame of the room after one that starts with the screen buffers' control at 0, the screen update's reads through its pointer read RAM and the first buffer's offset is below 64 where used
+      - ✅ 1-1-d-2-4-2-3 On a frame of the room that starts in a class of the screen buffers' records, every instruction away from the idle loop runs 6000 dots or more before the frame's end if the sound routine's instructions run by dot 9,000
+      - ✅ 1-1-d-2-4-2-4 On every frame of the room every instruction away from the idle loop runs 6000 dots or more before the frame's end if the back jumps of the sound routine, and of the screen update's loop on the room's first frame and after a frame from control 6, run by dot 9,000
+      - ✅ 1-1-d-2-4-2-5 On every frame of the room a coin's erase through a pointer into the first block buffer writes in the block buffers
+      - ✅ 1-1-d-2-4-2-6 On every frame of the room the coin's erase writes in the block buffers
+      - ✅ 1-1-d-2-4-2-7 On every frame of the room the player's height and the erase's row stay in ranges that keep the coin's erase inside the block buffers
+      - ✅ 1-1-d-2-4-2-8 On every frame of the room the block buffer routine reads 0 or a tile of the reference's block buffers
+      - ✅ 1-1-d-2-4-2-9 Before the entering frame no frame of the room reads the position in the side pipe's code
+      - ✅ 1-1-d-2-4-2-10 On every frame of the room a read for the head gives the empty tile or a coin when the cell it reads is free in the map
+      - ✅ 1-1-d-2-4-2-11 On a frame of the room whose head reads are in free cells of the map, the position's low bits are not 0 where the side pipe's code reads it
 
       </details>
-    - ✅ 1-1-d-2-4-3 Each frame up to the entry starts in the player's routine (from the definition of `a₂`)
-  - 🚨 1-1-d-2-5 The 3 bytes at the entry (`chg.entry₂`; from 16). The rest are 3 music bytes that need the timer
+    - ✅ 1-1-d-2-4-3 Each frame from the first control in the room up to the side pipe's entry starts in the player's routine
+  - 🚨 1-1-d-2-5 At the side pipe's entry the 16 bytes of `EntryRest` are as in a reference (assumed: `chg.entry₂`)
     <details><summary>13 lines of proved parts (the parent's own assumptions remain)</summary>
 
-    - ✅ 1-1-d-2-5-1 Five music bytes from the room's walk (the music bytes in a table)
-    - ✅ 1-1-d-2-5-2 The routine at the entry, from the room's entering frame (out of `entry₂`; new field `dR_pos`)
-    - ✅ 1-1-d-2-5-3 The level's number from the vertical pipe's entry (out of `entry₂`; `area₁` a theorem: 1-1-b-3-4-5)
-    - ✅ 1-1-d-2-5-4 The height from the entering frame (a small and a big player; the size from the rows and the room's frames)
-      - ✅ 1-1-d-2-5-4-1 A read near the mouth returns no coin, and the map's byte at a head read is in `SiteOK`'s head class (`EntryCollisionNear`; the eight ends at 192 px remain)
-      - ✅ 1-1-d-2-5-4-2 A side read of the pipe at 192 px makes the head read break `SiteOK` (`EntryHeadHeight`; the link to the entering frame remains)
-      - ✅ 1-1-d-2-5-4-3 The height for a big player (`EntryHeightBig`)
-      - ✅ 1-1-d-2-5-4-4 The size through the room (`SizeKeep`; `height₂` gone)
-    - ✅ 1-1-d-2-5-5 The screen buffer's 5 bytes from the entering frame (its field `buffer₂` is gone since round 26)
-      - ✅ 1-1-d-2-5-5-1 The control through the room is 0 or 6 (`BufferControl`; `buffer₂` has to exclude only 6)
-      - ✅ 1-1-d-2-5-5-2 From the control at 6 at 16 to 180 px no entry (`BufferCoin`; `buffer₂` asks only where a coin frame before the entry ends)
-      - ✅ 1-1-d-2-5-5-3 A coin frame ends at 16 to 180 px (`BufferEnd`; `buffer₂` asks only page 0)
-      - ✅ 1-1-d-2-5-5-4 A coin frame ends on page 0 (`BufferPage`; `buffer₂` gone)
+    - ✅ 1-1-d-2-5-1 At the side pipe's entry, if the area music's buffer has the reference's value, so do the song's pointer, square 1's offset, the event music's buffer and the noise effect's buffer
+    - ✅ 1-1-d-2-5-2 At the side pipe's entry the routine byte is the side pipe's
+    - ✅ 1-1-d-2-5-3 The level's number at the side pipe's entry is that of the vertical pipe's entry
+    - ✅ 1-1-d-2-5-4 At the side pipe's entry the player's height is that of the reference entry, whether he is small or big
+      - ✅ 1-1-d-2-5-4-1 A read nearer to the side pipe's mouth than the coins' gap returns no coin, and the non-coin map byte at a head read is in `SiteOK`'s head class
+      - ✅ 1-1-d-2-5-4-2 If a big player's first upper side read at 192 px finds the side pipe, the head read at the same horizontal position within the landing band cannot meet both `SiteOK` and `Solid`
+      - ✅ 1-1-d-2-5-4-3 A frame of the room that starts with a big player and ends with the side pipe's routine ends with the height of the reference entry
+      - ✅ 1-1-d-2-5-4-4 The frame that enters the side pipe starts with a small or a big player
+    - ✅ 1-1-d-2-5-5 At the side pipe's entry the first screen buffer's offset and four of its bytes are those of a reference of the entry
+      - ✅ 1-1-d-2-5-5-1 Every frame of the room starts with the control of the screen's buffers at 0 or 6
+      - ✅ 1-1-d-2-5-5-2 A frame of the room that starts with the control of the screen's buffers at 6, on page 0, at 16 to 180 px does not enter the side pipe
+      - ✅ 1-1-d-2-5-5-3 A frame of the room that starts with the control of the screen's buffers at 0 or 6 and ends with it at 6 ends with the position from 16 to 180 px
+      - ✅ 1-1-d-2-5-5-4 A frame of the room that starts with the control of the screen's buffers at 0 or 6 and ends with it at 6 ends on page 0 at 16 to 180 px, whatever the page at its start
 
     </details>
-  - 🚨 1-1-d-3 Assumptions of part d
-    - ✅ 1-1-d-3-1 `change₂` proved from `chg`
-    - 🚨 1-1-d-3-2 A `lag` frame ends paused (`chg.paused₂`); that it keeps `left` is proved
-    - 🚨 1-1-d-3-3 No pause after the pipe (`chg.noStart₂`; the song tables as unions of earlier rows would hold 920 states, measured)
-    - ✅ 1-1-d-3-4 Bits 1–6 of the pause byte are 0 at the room's first control (`chg.pauseBits₂` gone, 1-1-b-3-10); `PauseE` at the entry (`pause₂` removed) and `QuietK` at the exit are proved
+  - 🚨 1-1-d-3 On the change out of the side pipe every `lag` frame ends paused, no Start is pressed after the pipe, the exit meets `QuietK`, and the game timer is not 000
+    - ✅ 1-1-d-3-1 `chg` implies `change₂`, that is `E_b + 282 ≤ C_s`
+    - 🚨 1-1-d-3-2 Each `lag` frame of the change out of the side pipe ends paused and does not lower `left` (assumed: `chg.paused₂`)
+    - 🚨 1-1-d-3-3 No input has Start on the frames of the game core after the side pipe, up to control above ground (assumed: `chg.noStart₂`)
+    - ✅ 1-1-d-3-4 Bits 1–6 of the pause byte are 0 at the room's first control, the side pipe's entry meets `PauseE`, and its exit meets `QuietK`
       <details><summary>4 lines of children, all ✅</summary>
 
-      - ✅ 1-1-d-3-4-1 One CPU step writes only where its instruction stores (`StepWrites`; a walk carries the sound's bytes in a table)
-      - ✅ 1-1-d-3-4-2 Rows that carry the sound's bytes in tables (`SideChangeSound`; `Quiet` weakened to `QuietK`)
-      - ✅ 1-1-d-3-4-3 The pause through the pipe's frames, in 90 classes (`SidePause`; `chg.quiet₂` removed)
-      - ✅ 1-1-d-3-4-4 The pause through the room's frames (`RoomPause`; `chg.pause₂` removed)
+      - ✅ 1-1-d-3-4-1 One step of the CPU changes RAM only at the address its instruction stores to and at the stack bytes it pushes
+      - ✅ 1-1-d-3-4-2 If at the side pipe's exit `QuietK` holds and the game timer is not 000, then for any inputs with no Start on the frames of the game core the machine stays in rows that forget the sound's bytes up to control
+      - ✅ 1-1-d-3-4-3 If the side pipe's entry meets `PauseE`, then on the pipe's frames for any input the pause stays in one of 90 classes, and the exit meets `QuietK`
+      - ✅ 1-1-d-3-4-4 If bits 1 to 6 of the pause byte are 0 at the room's first control, then at the side pipe's entry the pause is silent, plays the unpause sound with the pause timer one more than its counter, or was just unpaused (`PauseE`)
 
       </details>
-    - 🚨 1-1-d-3-5 The game timer is not 000 at the side pipe's entry (`chg.time₂`; at the exit it is proved; it does not follow from the timer at the room's first control: measured); `left` not 0 before control is proved; `b₂` is the first control by definition
+    - 🚨 1-1-d-3-5 The game timer is not 000 at the side pipe's entry, and `left` is not 0 on any frame from the entry until control above ground (assumed: `chg.time₂`)
       <details><summary>1 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-d-3-5-1 The pipe's frames do not change the game timer (`SidePause`'s walk with the digits)
+      - ✅ 1-1-d-3-5-1 The side pipe's frames do not store to the game timer's digits, so a timer that is not 000 at the entry is not 000 at the exit
 
       </details>
-  - 🚨 1-1-d-4 Assumptions of the exact lengths (the route does not need them)
-    - 🚨 1-1-d-4-1 The same for every input (`GMerge`)
-    - 🚨 1-1-d-4-2 The bytes when the timer has run out (H3)
-    - 🚨 1-1-d-4-3 `x` at the entry is not a multiple of 16
-    - 🚨 1-1-d-4-4 Six objects do not gather close together
-- 🚨 1-1-e Speeding up above ground (852 → 1085)
-  - ✅ 1-1-e-1 The bound on the speed-up
-  - 🚨 1-1-e-2 Assumptions of part e
-    - ✅ 1-1-e-2-1 Stopped at control (from the change's last row)
-    - ✅ 1-1-e-2-2 `hstep` up to the first hit (from `step`)
-    - ✅ 1-1-e-2-3 A hit leaves the speed at 0 or below (from `step`)
-    - ✅ 1-1-e-2-4 Frames 1 to 8 stay in the checked box (from `vert_of`, `box`)
-    - ✅ 1-1-e-2-5 He leaves the model only by a collision (from `step`)
-    - ✅ 1-1-e-2-6 The frames follow each other (from `OnFrames.reads`)
-    - ✅ 1-1-e-2-7 The left edge of the screen stopping him (`Frame`, `Hit`)
-    - 🚨 1-1-e-2-8 One frame is `hstep` and the collision routine
-      - ✅ 1-1-e-2-8-1 The movement is `hstep` (`move_model`, `one_of_moves`)
-      - 🚨 1-1-e-2-8-2 The frame outside the movement (`moves`)
-        - ✅ 1-1-e-2-8-2-1 The state at the player's routine (`at_ctrl`, `before`, `bits` gone; the walk of `CtrlKeep`)
-        - 🚨 1-1-e-2-8-2-2 The frame's ends and after the scroll handler
-          - ✅ 1-1-e-2-8-2-2-1 It comes to the routine (`arrive` gone; from `unpaused` and the walk)
-          - ✅ 1-1-e-2-8-2-2-2 Frames not counted keep the 25 bytes (`lag` gone; from `lagPaused` and the walks)
-          - 🚨 1-1-e-2-8-2-2-3 The values at the end of the frame before (`state`; area type, swimming, change of size, A of the frame before from the walk of the whole frame)
-            - 🚨 1-1-e-2-8-2-2-3-2 The player's state and the jumpspring (every frame; map-dependent)
-            - ✅ 1-1-e-2-8-2-2-3-1 A of the frame before (`prevA` gone; a walk with the paths cut at stores to the routine, mode, task)
-          - 🚨 1-1-e-2-8-2-2-4 After the scroll handler (`after`; `longer`, `far` are theorems)
-            - ✅ 1-1-e-2-8-2-2-4-1 The frame does not end during the movement (`longer` gone; from the walks and the time of `CleanK`)
-            - ✅ 1-1-e-2-8-2-2-4-2 The position is far from the ends of its range (`far` gone; from the frames before and the position at control)
-            - 🚨 1-1-e-2-8-2-2-4-3 After the scroll handler (`after`, the position moving right)
-              - ✅ 1-1-e-2-8-2-2-4-3-1 Moving direction, running speed, stored speed (`md`, `rs` gone; `stored` is now `storedQ`)
-              - 🚨 1-1-e-2-8-2-2-4-3-2 The position moving right (`AfterP.stop`), and the facing on frames 1 to 8 that end with speed 0 and subspeed 0 (`faceJ`)
+  - 🚨 1-1-d-4 Every real entry into the side pipe gets control above ground exactly 282 frames later, for every input without Start and Select
+    - 🚨 1-1-d-4-1 Two states reached from the entry after the same number of frames with equal keys go on to equal keys under the same input (assumed: `GMerge`)
+    - 🚨 1-1-d-4-2 When the side pipe's timer has run out, the 43 bytes of `Rfix` have the values of the reference `T` (assumed: `H3`)
+    - 🚨 1-1-d-4-3 At every real entry into the side pipe, `x` at the end of the entering frame is not a multiple of 16
+    - 🚨 1-1-d-4-4 No real run has six objects close together during the change out of the side pipe
+- 🚨 1-1-e From control above ground at frame 852, on every input Mario does not reach the pole's range by frame 1085
+  - ✅ 1-1-e-1 If the frames from control at 852 follow `hstep` up to a first hit after frame 8 and are `TopSpeed.Frame`s, Mario does not reach the pole's range by frame 1085
+  - 🚨 1-1-e-2 The real frames from control above ground follow the model of 1-1-e-1: stopped at control, `hstep` up to the first hit, no hit on frames 1 to 8, each frame a `TopSpeed.Frame`
+    - ✅ 1-1-e-2-1 At control above ground Mario is stopped, with the horizontal state and the position of the machine at control `B.m`
+    - ✅ 1-1-e-2-2 Before the first hit every frame from control follows `hstep`, and his position is at most that of the model on the inputs the player's routine reads
+    - ✅ 1-1-e-2-3 The frame of the first hit ends with his speed at most 0
+    - ✅ 1-1-e-2-4 On frames 1 to 8 Mario stays in the box where the collision routine finds no side hit, so the first hit is not before frame 9
+    - ✅ 1-1-e-2-5 Each frame from a clean state follows `hstep` and ends in a clean state, or it is a hit
+    - ✅ 1-1-e-2-6 Each frame read from the machines starts where the frame before it ends
+    - ✅ 1-1-e-2-7 The bounds of `TopSpeed.Frame` and `Hit` hold with a stop at the screen's left edge, which ends with speed at most 0 and at most 1 px past the larger of the start and the edge
+    - 🚨 1-1-e-2-8 Each frame from a clean state is a `OneFrame`: it follows `hstep` and one outcome of the collision routine, or it is a hit
+      - ✅ 1-1-e-2-8-1 From the player's routine to the scroll handler the horizontal state follows `hstep` and the position moves by 16·v₂
+      - 🚨 1-1-e-2-8-2 Outside the movement, each frame from a clean state changes the horizontal state, the position and the collision bits only as `OneFrame` allows
+        - ✅ 1-1-e-2-8-2-1 Each frame comes to the player's routine with the horizontal bytes and the collision bits of its start, in the state `AtCtrl0` that the movement needs
+        - 🚨 1-1-e-2-8-2-2 Each frame's two ends and its part after the scroll handler are as the movement and `OneFrame` need
+          - ✅ 1-1-e-2-8-2-2-1 Each counted frame comes to the player's routine before it ends
+          - ✅ 1-1-e-2-8-2-2-2 Each frame not counted keeps the 25 bytes of `keepA` that the movement reads
+          - 🚨 1-1-e-2-8-2-2-3 Every counted frame from control to the touch starts with the area's type, the swimming flag and the change of size of control, the previous A equal to A, the player's state 0, 1 or 2, and the jumpspring byte 0
+            - 🚨 1-1-e-2-8-2-2-3-2 At control and at the end of every counted frame before the touch, the player's state is 0, 1 or 2 (not climbing) and the jumpspring byte is 0 (assumed: `state`)
+            - ✅ 1-1-e-2-8-2-2-3-1 At the start of every frame from control to the touch, bit 7 of A and B of the frame before equals that of A and B
+          - 🚨 1-1-e-2-8-2-2-4 Each frame finishes its movement within the frame, from a position far from the ends of its range, and after the scroll handler changes the horizontal bytes only as `After` allows
+            - ✅ 1-1-e-2-8-2-2-4-1 No frame ends during the movement, between the player's routine and the scroll handler
+            - ✅ 1-1-e-2-8-2-2-4-2 While the frames from control follow `hstep`, his position at the start of each of the first 233 frames is at least 8 px from both ends of its range
+            - 🚨 1-1-e-2-8-2-2-4-3 From the scroll handler to the frame's end the horizontal bytes, the facing and the position change only as `After` allows
+              - ✅ 1-1-e-2-8-2-2-4-3-1 The moving direction, the running speed and the stored speed at the frame's end are those at the scroll handler
+              - 🚨 1-1-e-2-8-2-2-4-3-2 A frame that moves right at the scroll handler and ends with speed 0 ends at least 1 px behind its position there or at most 1 px past its start, and on frames 1 to 8 a frame that ends with speed 0 and subspeed 0 keeps the scroll handler's facing (assumed: `AfterP.stop`, `faceJ`)
                 <details><summary>3 lines of proved parts (the parent's own assumptions remain)</summary>
 
-                - ✅ 1-1-e-2-8-2-2-4-3-2-1 The stored speed at the scroll handler (`storedQ` gone; the friction's walk and one arrival)
-                - ✅ 1-1-e-2-8-2-2-4-3-2-2 The facing (`AfterR.fd` gone; a walk that follows it, and `OneFrame` with a hit of its own; new `faceE`)
-                - ✅ 1-1-e-2-8-2-2-4-3-2-3 The collision bits moving right (a walk that splits `X` and `Y`)
+                - ✅ 1-1-e-2-8-2-2-4-3-2-1 At the scroll handler the stored speed is the absolute value of the speed
+                - ✅ 1-1-e-2-8-2-2-4-3-2-2 From the scroll handler to its end a frame keeps the facing and the subspeed, or it ends with speed 0 and subspeed 0
+                - ✅ 1-1-e-2-8-2-2-4-3-2-3 A frame that moves right at the scroll handler ends with the collision bits blocking neither side or only Left, or with speed 0
 
                 </details>
-          - ✅ 1-1-e-2-8-2-2-5 A counted frame ends not paused, a frame not counted ends paused (`unpaused`, `lagPaused` gone: the definition of the counted frames)
-          - ✅ 1-1-e-2-8-2-2-6 Stores through an index do not write 4 bytes (`spare` gone: a part of `keep.cleanE`, 1-1-f-6-21)
-          - ✅ 1-1-e-2-8-2-2-7 Stores through an index do not write 5 bytes (`spareE` gone: a part of `keep.cleanE`, 1-1-f-6-21)
-      - ✅ 1-1-e-2-8-3 Frames whose pressed side is masked (`move_masked`, `one_of_movesM`)
-    - 🚨 1-1-e-2-9 Frames 1 to 8 are `vstep` and the machine at control
-      - ✅ 1-1-e-2-9-1 The movement routine is `vstep` (`vert_model`, `vert_of`)
-      - 🚨 1-1-e-2-9-2 The rest of the frame keeps the vertical bytes
-        - ✅ 1-1-e-2-9-2-1 Before the routine (`vBefore` gone; the walk and `moves`)
-        - 🚨 1-1-e-2-9-2-2 After the scroll handler (`vAfter`, five vertical bytes)
+          - ✅ 1-1-e-2-8-2-2-5 A counted frame ends with the game not paused, and a frame not counted ends paused
+          - ✅ 1-1-e-2-8-2-2-6 On the frames before the touch no store through an index or a pointer writes the pause byte, the area's type, the swimming flag or the change of size
+          - ✅ 1-1-e-2-8-2-2-7 On the frames before the touch no store through an index or a pointer writes A and B, A and B of the frame before, the moving direction, the running speed or the stored speed
+      - ✅ 1-1-e-2-8-3 A frame on which the side he presses is blocked follows `hstep` or leaves the speed 0, and is a `OneFrame`
+    - 🚨 1-1-e-2-9 On frames 1 to 8 the vertical bytes follow `vstep`, and the collision routine does what it does on the machine at control
+      - ✅ 1-1-e-2-9-1 From the player's routine to the scroll handler the vertical bytes follow `vstep`
+      - 🚨 1-1-e-2-9-2 On frames 1 to 8 the frame outside the movement routine keeps the vertical bytes, except the vertical force that a jumpspring's landing sets
+        - ✅ 1-1-e-2-9-2-1 At the player's routine the vertical bytes and A are those of the frame's start, and A of the frame before equals A
+        - 🚨 1-1-e-2-9-2-2 On frames 1 to 8 the frame keeps the vertical bytes from the scroll handler to its end, except the vertical force that a jumpspring's landing sets (assumed: `vAfter`)
           <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 
-          - ✅ 1-1-e-2-9-2-2-1 Four vertical bytes (out of `vAfter`; a walk that follows each; `vertE`)
-          - ✅ 1-1-e-2-9-2-2-2 The vertical force (out of `vAfter`; a walk that follows it, and a model that allows the jumpspring's value on the ground; new `stateE`)
+          - ✅ 1-1-e-2-9-2-2-1 From the scroll handler to the frame's end the vertical force down, the jump's origin, the jump's halt value and A do not change
+          - ✅ 1-1-e-2-9-2-2-2 From the scroll handler to its end a frame keeps the vertical force, or it ends on the ground with the value that a jumpspring's landing stores
 
           </details>
-      - 🚨 1-1-e-2-9-3 The collision routine as on the machine at control (`box`)
-    - 🚨 1-1-e-2-10 Frames are read from machines (`reads`, `fr` gone; `fr` is the definition `frOf`)
-      - ✅ 1-1-e-2-10-1 Each frame is a `TopSpeed.Frame` (`frame_readE`)
-      - ✅ 1-1-e-2-10-2 The collision bits are one of four values (`coll` gone: a walk with `X` split at `ImpedePlayerMove`; new `spareC`)
-      - 🚨 1-1-e-2-10-3 The position after the scroll handler, and the subspeed on frames that end with speed 0 and subspeed 0 (`collide`, `CollideS`, `posW`, `clampR`, `OnFrames.endKeep`, `OnFrames.castleRow`; `OnFrames.sideW` gone)
+      - 🚨 1-1-e-2-9-3 On frames 1 to 8, from the scroll handler to the frame's end, the collision routine does what it does on the machine at control with the same position, height and vertical state (assumed: `box`)
+    - 🚨 1-1-e-2-10 Each counted frame before the touch, read from the machines (`frOf`), is a `TopSpeed.Frame` that starts and ends with the bytes of the machines
+      - ✅ 1-1-e-2-10-1 Each frame from control that meets `CollideE` from the scroll handler to its end is a `TopSpeed.Frame` with the start and the end of its machines
+      - ✅ 1-1-e-2-10-2 At the start of every frame from control to the touch the collision bits are one of the four values of `collBits`: only Left and Right can be blocked
+      - 🚨 1-1-e-2-10-3 After the scroll handler each frame before the touch meets `CollideE`: the speed stays or becomes 0, the subspeed stays, and the position stays, goes 1 px back, or, if he is not moving right, goes right to at most 1 px past max(start, screen's left edge) (assumed: `collide`, `CollideS`, `posW`, `clampR`, `OnFrames.endKeep`, `OnFrames.castleRow`)
         <details><summary>26 lines of proved parts (the parent's own assumptions remain)</summary>
 
-        - ✅ 1-1-e-2-10-3-1 The speed after the scroll handler (a walk that follows the speed; `spareV` is a part of `keep.cleanE`)
-        - ✅ 1-1-e-2-10-3-2 The subspeed on the other frames (a walk that follows it)
-        - ✅ 1-1-e-2-10-3-3 The position and the return of one collision push (`ImpedePosition`; the link to the whole frame remains)
-        - ✅ 1-1-e-2-10-3-4 The screen edge's clamp and its return (`ScreenClamp`; the relation of the screen's edge to the position at the frame's start remains)
-        - ✅ 1-1-e-2-10-3-5 The sum of the effects on the position (`PositionPieces`; the frame's cuts and the clamp's bound remain)
-        - ✅ 1-1-e-2-10-3-6 Position cuts from local entry conditions (`PositionDispatch`; coverage and the screen edge's relation remain)
-        - ✅ 1-1-e-2-10-3-7 The position's writers and `Ready` at every cut (`PositionWriters`; conditions on single instructions remain)
-        - ✅ 1-1-e-2-10-3-8 Position on frames that keep a right speed or make no call (`AfterP.keep` gone; new `posW`, `clampR`)
-        - ✅ 1-1-e-2-10-3-9 The clamp comes before the pushes, at most once (the number of pushes remains)
-        - ✅ 1-1-e-2-10-3-11 The screen's left edge at control (`edge₀` is gone)
-        - ✅ 1-1-e-2-10-3-12 The scroll's rule (used by the route since round 26)
-        - ✅ 1-1-e-2-10-3-13 The edge's step of a frame (`edge` is gone; new `near`)
-        - ✅ 1-1-e-2-10-3-14 The platforms' force on the scroll (`near` asks `NearX`)
-        - ✅ 1-1-e-2-10-3-15 His place at the player's routine (used by the route since round 28)
-        - ✅ 1-1-e-2-10-3-16 The byte the move stores for the scroll (`near` is gone; new `nearA`)
-        - ✅ 1-1-e-2-10-3-17 The scroll's bytes from the frame's start to the player's routine (`nearA` is gone; new `nearStep`)
-        - ✅ 1-1-e-2-10-3-18 The side of the clamp at the screen's edge (`nearStep` is gone; new `rightRel`, `endKeep`)
-        - ✅ 1-1-e-2-10-3-19 The screen's right edge in the scroll handler (`rightRel` is gone; `endKeep` narrowed)
-        - ✅ 1-1-e-2-10-3-20 A push that moves him leaves the side timer at 16 (`endKeep`'s pixel part is gone; new `sideW`)
-        - ✅ 1-1-e-2-10-3-21 A frame that stops him at the screen's left edge (`Moves.stop` narrowed)
-        - ✅ 1-1-e-2-10-3-22 A store that may reach the side timer (`sideW` asked only at such stores)
-        - ✅ 1-1-e-2-10-3-23 A frame that the clamp stops ends at the screen's left edge (`Moves.stop` only on frames with a push)
-        - ✅ 1-1-e-2-10-3-24 The stores that may reach the side timer, outside the area parser (`sideW` only in the area parser and the head's collision with a block)
-        - ✅ 1-1-e-2-10-3-25 The stores that may reach the side timer, in the area parser's loops (`sideW` only at 4 stores: through a pointer, and the castle's loop)
-        - ✅ 1-1-e-2-10-3-26 The stores that may reach the side timer, with two bytes kept across frames (`sideW` only on frames without part f's two facts; new `castleRow`)
-        - ✅ 1-1-e-2-10-3-27 Part f's facts of the two bytes on the route (`sideW` gone)
+        - ✅ 1-1-e-2-10-3-1 Each frame before the touch ends with the speed of the scroll handler or with speed 0
+        - ✅ 1-1-e-2-10-3-2 A frame that does not end with speed 0 and subspeed 0 ends with the subspeed of the scroll handler
+        - ✅ 1-1-e-2-10-3-3 One call of the collision push returns to its caller from any entry speed and stack, and keeps the position or moves it by 1 px as its branch says
+        - ✅ 1-1-e-2-10-3-4 The clamp at the screen's edge returns to its caller, with the position congruent to the chosen screen edge minus the amount the routine selects
+        - ✅ 1-1-e-2-10-3-5 If a frame's trace is cut into pieces that write no position byte, push calls and edge clamps, the position at the last cut is that at the first plus the sum of the pieces' effects
+        - ✅ 1-1-e-2-10-3-6 If `Ready` holds at every reached cut, the trace from the scroll handler to the frame's end splits into ordinary instructions, pushes and clamps, and the position changes by the sum of their effects
+        - ✅ 1-1-e-2-10-3-7 From the scroll handler to the frame's end only nine instructions write the position by its address, and four conditions on single instructions make every reached cut `Ready`
+        - ✅ 1-1-e-2-10-3-8 A frame that moves right at the scroll handler and ends with that speed, or that calls neither the push nor the clamp after it, ends at the position of the scroll handler
+        - ✅ 1-1-e-2-10-3-9 After the scroll handler every clamp at the screen's edge comes before every push, and a chain of pieces has at most one clamp
+        - ✅ 1-1-e-2-10-3-11 At control the screen's left edge is behind his position
+        - ✅ 1-1-e-2-10-3-12 The scroll handler moves the screen's left edge only when the scroll is allowed, and by at most the frame's scroll amount
+        - ✅ 1-1-e-2-10-3-13 On each counted frame above ground the screen's left edge at the end is at most the largest of his start, the edge at the start and his end position
+        - ✅ 1-1-e-2-10-3-14 At the scroll handler of each counted frame above ground the platforms' force on the scroll is 0
+        - ✅ 1-1-e-2-10-3-15 From the player's routine to the scroll handler a frame keeps the scroll's three bytes and the screen's left edge
+        - ✅ 1-1-e-2-10-3-16 At the scroll handler his pixel is that of his arrival at the player's routine plus the byte the move stores
+        - ✅ 1-1-e-2-10-3-17 From a frame's start to the player's routine the side collision's timer falls by one at most, and the place byte, the lock and the screen's left edge do not change
+        - ✅ 1-1-e-2-10-3-18 When the right edge is 255 px right of the left edge, after the clamp at the screen's edge he is at the left edge or at most 255 px right of it
+        - ✅ 1-1-e-2-10-3-19 At the end of each counted frame above ground the screen's right edge is 255 px right of the left edge (modulo 2¹⁶), and the left edge's page is not 255
+        - ✅ 1-1-e-2-10-3-20 On a counted frame that ends with the side collision's timer at most 1, his pixel and his page at the end are those of the instruction after the scroll handler's call
+        - ✅ 1-1-e-2-10-3-21 If at the scroll handler he is at or left of the screen's left edge and the frame starts at or right of it, his position at the scroll handler is less than 1 px past that of the start
+        - ✅ 1-1-e-2-10-3-22 A store through an index from a base from which no index reaches the side timer does not write the timer
+        - ✅ 1-1-e-2-10-3-23 A counted frame that moves right at the scroll handler, ends there with speed 0 and does not end with the side timer at the push's value ends at the screen's left edge and was not right of it at the scroll handler
+        - ✅ 1-1-e-2-10-3-24 After the scroll handler, a store that may reach the side timer, outside the area parser's code and the head's collision with a block, does not write the timer
+        - ✅ 1-1-e-2-10-3-25 A store that may reach the side timer in the area parser's code or in the head's collision with a block does not write the timer, unless it is a store through a pointer or the store of the castle's loop of rows
+        - ✅ 1-1-e-2-10-3-26 On a frame that starts with the block buffer's column below 32 and the block objects' offset 0 or 1, where no store through an index or a pointer writes them and the castle's loop starts at a row of at most 10, no store after the scroll handler writes the side timer
+        - ✅ 1-1-e-2-10-3-27 Every frame of part f's run up to the touch's frame starts with the block buffer's column below 32 and the block objects' offset 0 or 1, and no store through an index or a pointer writes them
 
         </details>
-        - 🚨 1-1-e-2-10-3-10 The push's bound from the screen's left edge (`collide` fixed in round 24 after it was found false, assumed; `edge₀` is a theorem since round 25 and `OnFrames.edge` since round 26)
-      - ✅ 1-1-e-2-10-4 A touch after frame 745 (`farLate` gone: the bound from the count of frames, `SurfaceLate`)
-      - ✅ 1-1-e-2-10-5 No instruction writes the collision bits through an index (`spareC` gone: a part of `keep.cleanE`, 1-1-f-6-21)
-      - ✅ 1-1-e-2-10-6 No instruction writes the speed through an index (`spareV` gone; a part of `keep.cleanE`, 1-1-f-6-21)
-- 🚨 1-1-f The flag (1085 → 1218)
-  - ✅ 1-1-f-1 The bound on the push back
-  - ✅ 1-1-f-2 The height of a jump
-  - ✅ 1-1-f-3 The condition for a fast jump
-  - ✅ 1-1-f-4 The length from the touch to the castle
-  - ✅ 1-1-f-5 Joining parts e and f
-  - 🚨 1-1-f-6 Assumptions of part f
-    - ✅ 1-1-f-6-1 The touch on real frames: one pass of the side check
-    - ✅ 1-1-f-6-2 No castle flag up to the touch (`noCastle` removed; from the change's rows and the walk)
-    - 🚨 1-1-f-6-3 The path of the jump (`path`, `atY`, `atRising`; the machine's takeoff and air steps proved under `VEnd`, `PoleJump`)
-    - 🚨 1-1-f-6-4 He comes from the left and falls below the base's top (`order`, `left`, `air`)
-    - 🚨 1-1-f-6-5 One frame of the fall (`fall`)
-    - 🚨 1-1-f-6-6 The map near the flag (the premise of `fall`)
-    - 🚨 1-1-f-6-7 Frames beside the base follow the collision (`land`, `hop`)
-    - 🚨 1-1-f-6-8 The speed after a push to the right (`mask`)
-    - 🚨 1-1-f-6-9 The frames before a fast jump (`reads`; `stopped`, `onGround`, `ground` gone)
+        - 🚨 1-1-e-2-10-3-10 On a frame before the touch that does not move right at the scroll handler, a push to the right ends at most 1 px past the larger of the frame's start and the screen's left edge (assumed: `collide`)
+      - ✅ 1-1-e-2-10-4 A run that touches the pole more than 745 frames after control does not reach 1-2 before frame 1748
+      - ✅ 1-1-e-2-10-5 On the frames before the touch no store through an index or a pointer writes the collision bits
+      - ✅ 1-1-e-2-10-6 On the frames before the touch no store through an index or a pointer writes the speed
+- 🚨 1-1-f On every run, Mario does not enter the castle before frame 366 after control above ground (frame 1218 on the TAS)
+  - ✅ 1-1-f-1 If, moving at top speed from where his feet enter the height above the flagpole's base, Mario is still more than 32/256 px short of the pole's range on some frame no earlier than 3 frames before landing, he cannot grab the pole by a jump after landing
+  - ✅ 1-1-f-2 Over all takeoff speeds and ways of pressing A, a jump rises at the height of a direct grab of the flagpole only on frame 2 if slow and frame 1 if fast, and its earliest frames on a block and on the ground are those of the page's table
+  - ✅ 1-1-f-3 Mario stopped by a hit beside the flagpole's base does not reach the pole's range by a fast jump from the stored speed
+  - ✅ 1-1-f-4 From the touch states listed on the page, Mario does not enter the castle earlier than 126 frames after touching the pole
+  - ✅ 1-1-f-5 If a run satisfies `Run`, then, with frame 0 the first controllable frame above ground, Mario does not enter the castle before frame 366
+  - 🚨 1-1-f-6 On every real run from control above ground, the frames up to the touch follow part f's models of the approach, the jump and the touch, and after the touch the castle flag comes as on the checked touches
+    - ✅ 1-1-f-6-1 On a real frame whose routine write ends one pass of the side check, the position when the page is read is at or right of the left end of the pole's range
+    - ✅ 1-1-f-6-2 On a real run of the change out of the side pipe, the machine at control above ground has the castle flag down and is the start of a frame in control, and no machine from there up to the touch has the castle flag
+    - 🚨 1-1-f-6-3 On a direct grab, the frames from the takeoff to the touch are a path of `Jump.arcSucc` from the ground that ends at the touch's height and rising state (assumed: `path`, `atY`, `atRising`)
+    - 🚨 1-1-f-6-4 Before a direct grab, Mario is left of where his feet get over the base on some frame, and from then to the landing he falls below the base's top, as on a checked case whenever his feet are over it (assumed: `order`, `left`, `air`)
+    - 🚨 1-1-f-6-5 Before a direct grab by a slow jump, the fall to the landing starts by a jump or by a step off a block (the base, if one row up), and each of its frames follows `fallNext` (assumed: `fall`)
+    - 🚨 1-1-f-6-6 Near the flagpole Mario stands only on the ground or on a block up to 8 rows up, no block above him changes a fall, the only block 1 row up that he can step off is the base, and a step off keeps a fall force left by a jump
+    - 🚨 1-1-f-6-7 From the landing up to the grab, each frame beside the flagpole's base keeps Mario left of its side or runs the collision routine as on one of the checked cases (assumed: `land`, `hop`)
+    - 🚨 1-1-f-6-8 If the frame before the landing pushes Mario 1 px to the right, the landing frame's speed is that of the movement routine in the air from speed 0 with Left blocked (assumed: `mask`)
+    - 🚨 1-1-f-6-9 Before a direct grab by a fast jump, every counted frame writes `|v₂|` into the stored speed or keeps it, and the takeoff reads a stored speed of at least the air threshold (assumed: `reads`)
       <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-f-6-9-1 The stored speed read from the machines (`stopped`, `onGround` gone)
-      - ✅ 1-1-f-6-9-2 The frames between the landing and a fast jump (`ground` gone; no new field)
+      - ✅ 1-1-f-6-9-1 A counted frame before the touch that starts with the speed 0 ends with the stored speed `|v₂|` or keeps the stored speed and the moving direction, and one that starts on the ground and reads no jump ends with `|v₂|`
+      - ✅ 1-1-f-6-9-2 Every counted frame before the touch ends with the stored speed `|v₂|` or keeps that of the frame before, so a fast jump reads a speed written after the landing or the landing's, and neither gives a direct grab
 
       </details>
-    - 🚨 1-1-f-6-10 The length after a slow jump's grab (`flagAny`, `flagTight`)
-    - 🚨 1-1-f-6-11 The length after another touch (`other`)
-    - 🚨 1-1-f-6-12 The same for every input after the touch (`GMerge`)
-    - ✅ 1-1-f-6-13 The position's fraction is a multiple of 1/16 px (from `fracStep`)
-    - 🚨 1-1-f-6-14 No enemy near the flag
-    - 🚨 1-1-f-6-15 He does not go over the flag and come back
-    - ✅ 1-1-f-6-16 Only that instruction writes the routine (`pass` removed; the walk of the whole touch frame, `PoleFrame`)
-    - 🚨 1-1-f-6-17 The pole's tiles: stores and reads (`bufAll`, `keepB`, `bKeep`, `tilesCol`, `coinBuf`, `readC`, `ctlKeep`; `tiles`, `tilesRead`, `ySide`, `tilesFar`, `yKeep`, `parWrap`, `ctlU` gone)
+    - 🚨 1-1-f-6-10 After a direct grab by a slow jump, the counted frames for 124 frames after it, up to the castle entry, have the castle flag of a checked grab with the same fraction, or for 125 frames if the frame before moved left and the fraction is below 176/256 px (assumed: `flagAny`, `flagTight`)
+    - 🚨 1-1-f-6-11 After a touch that is not a direct grab, the counted frames for 131 frames after it, up to the castle entry, have the castle flag of a checked touch at another height (assumed: `other`)
+    - 🚨 1-1-f-6-12 From the checked touch state, two states reached in the same number of frames that differ only in the bytes echoing the buttons still differ only there after the same input (assumed: `GMerge`)
+    - ✅ 1-1-f-6-13 On each counted frame up to the touch, and at `P₂(g)`, the fraction of Mario's position is a multiple of 1/16 px
+    - 🚨 1-1-f-6-14 No enemy is near the flagpole on the frames before the touch: none touches Mario and none is there for him to bounce off
+    - 🚨 1-1-f-6-15 Mario comes to the flagpole from the left without going over it and coming back
+    - ✅ 1-1-f-6-16 On a real frame that touches the pole, the position at the end of the move before the write is at or right of the left end of the pole's range
+    - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and far side reads at the pole's column come before the area parser reaches the pole (assumed: `bufAll`, `keepB`, `bKeep`, `tilesCol`, `coinBuf`, `readC`, `ctlKeep`)
       <details><summary>20 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-f-6-17-1 `TileRead` at an actual load from a frame-start tile condition (`PoleTiles`; the write checks and the read range remain)
-      - ✅ 1-1-f-6-17-2 `TileRead` from the map at control (`PoleTileWalk`; `tiles` gone; new fields `bufAll`, `tilesRead`)
-      - ✅ 1-1-f-6-17-3 The reads near the pole are in the block buffers (`PoleTileRead`; `tilesRead` gone; new fields `ySide`, `tilesFar`)
-      - ✅ 1-1-f-6-17-4 The height at the side check (`PoleTileHeight`; `ySide` gone; new field `yKeep`)
-      - ✅ 1-1-f-6-17-5 The reads far from the pole are in the block buffers (`PoleTileFar`; `tilesFar` gone; new field `tilesCol`)
-      - ✅ 1-1-f-6-17-6 The height kept inside the collision routine (`PoleTileKeep`; `yKeep` gone; new field `keepB`)
-      - ✅ 1-1-f-6-17-7 The stores that `keepB` and `bufAll` still speak of (`PoleKeepFar`; the same condition per instruction)
-      - ✅ 1-1-f-6-17-8 The area parser against the screen's left edge (`PoleParser`; the invariant at control and the first half of a frame)
-      - ✅ 1-1-f-6-17-9 The area parser, the second half of a frame (`PoleParserEnd`; the weak rule on every frame, the invariant on a run)
-      - ✅ 1-1-f-6-17-10 The area parser on the route's frames (`PoleParserRun`; `tilesCol` asks `TileSlot`, new field `parWrap`)
-      - ✅ 1-1-f-6-17-11 `TileSlot` on one page, the scroll counter under the strict rule (`PoleWrap`; `tilesCol` and `parWrap` narrowed)
-      - ✅ 1-1-f-6-17-12 The strict rule of each frame (`PoleStrict`; `parWrap` gone, new field `ctlU`)
-      - ✅ 1-1-f-6-17-13 The control byte 6 when the parser is not late (`PoleLate`; `ctlU` narrowed)
-      - ✅ 1-1-f-6-17-14 The slot of the area parser (`PoleSlot`; `tilesCol` narrowed to `TileSlotC`, `bufAll` asks more)
-      - ✅ 1-1-f-6-17-15 The parser's lag up to 157 px (`PoleLag`; `ctlU` narrowed)
-      - ✅ 1-1-f-6-17-16 The parser's ring column (`PoleRing`; `bufAll` narrowed)
-      - ✅ 1-1-f-6-17-17 No coin in the block buffers (`PoleCoin`; `ctlU` gone, new `coinBuf`, `readC`, `ctlKeep`)
-      - ✅ 1-1-f-6-17-18 The parser's store at the block buffer's column (`PoleBcol`; `bufAll` narrowed, new `bKeep`)
-      - ✅ 1-1-f-6-17-19 The stores that may reach the control byte or B (`PoleNear`; `ctlKeep`, `bKeep` narrowed)
-      - ✅ 1-1-f-6-17-20 The head's collision with the offset known (`PoleOffset`; `ctlKeep` narrowed)
+      - ✅ 1-1-f-6-17-1 A frame-start condition that puts the pole's tiles of a RAM range in the pole's column survives every instruction whose writes pass a value-aware check, and an actual load in that range then meets `TileRead`
+      - ✅ 1-1-f-6-17-2 `TileRead` on each instruction of the touch's frame up to the write follows from the map of pole tiles at control and from conditions on single stores and reads
+      - ✅ 1-1-f-6-17-3 Every side-check read near the pole up to the write is in the RAM and in the block buffers, so `TileRead` follows from a bound on the height at the start of the side check and from the reads far from the pole
+      - ✅ 1-1-f-6-17-4 On the touch's frame, if no store through an index or a pointer inside the collision routine writes the height, the height at each side check is below the bound of the routine's own check of it
+      - ✅ 1-1-f-6-17-5 Every side-check read up to the write, far from the pole too, is in the RAM and in the block buffers, so a pole's tile read far from the pole is at the pole's column
+      - ✅ 1-1-f-6-17-6 If no store through an index or a pointer on the frames up to the touch writes the block objects' offset or the player's number, no such store inside the collision routine of the touch's frame writes the height
+      - ✅ 1-1-f-6-17-7 A store through an index whose base no index brings onto the block objects' offset, the player's number or the block buffers does not write them, and an `STA` of a byte that is not a pole's tile puts no pole's tile into the block buffers
+      - ✅ 1-1-f-6-17-8 At control the area parser's sum 16·col + 16·p(N) + S is 384 px past the screen's left edge, the rule of one frame keeps this, and a real frame follows the rule up to `UpdScrollVar` when no store through an index or a pointer writes the parser's bytes
+      - ✅ 1-1-f-6-17-9 Every frame in control follows a weak rule of the area parser that keeps its invariant for every number of tasks left, so under per-frame conditions the invariant holds at every frame's start of a run
+      - ✅ 1-1-f-6-17-10 On the route's frames up to the touch the area parser's invariant holds at every frame's start, so at the touch's frame `TileCol` follows from the one-state condition `TileSlot`
+      - ✅ 1-1-f-6-17-11 `TileCol` follows from a `TileSlot` that bounds the read's column only when Mario's page is two before the pole's, and under the strict rule of each frame the scroll counter of 32 px plus the edge's move stays below 256
+      - ✅ 1-1-f-6-17-12 If the screen buffers' control byte is not 6 at `UpdScrollVar`, the area parser keeps `JV` on every frame up to the touch
+      - ✅ 1-1-f-6-17-13 A frame with the screen buffers' control byte 6 at `UpdScrollVar` keeps `JV` when the counter of 32 px plus 3 times the tasks left is below 32 there
+      - ✅ 1-1-f-6-17-14 If the area parser stores a pole's tile only once its column has come to the pole's, a far side read at the pole's column on the touch's frame reads a pole's tile only when the parser's column has come to the pole's
+      - ✅ 1-1-f-6-17-15 A frame that starts with the area parser's lag `S + 3·N` below 157 ends so when, at each `UpdScrollVar`, the control byte is not 6 or the lag is below 157, and with this bound the scroll counter does not wrap
+      - ✅ 1-1-f-6-17-16 If each store of a pole's tile is in the ring's column of the area parser's column or comes after the parser has reached the pole, every frame keeps the map that the block buffers hold no pole's tile before the parser's column comes to the pole's
+      - ✅ 1-1-f-6-17-17 On each frame before the touch the block buffers hold no coin's tile, so the screen buffers' control byte is not 6 at `UpdScrollVar`
+      - ✅ 1-1-f-6-17-18 At the start of each frame up to the touch the block buffer's column is the area parser's column mod 32, so the parser's store of a column writes in the ring's column of the parser's column
+      - ✅ 1-1-f-6-17-19 On the frames up to the touch, no store through an index or a pointer writes the screen buffers' control byte or the block buffer's column, except a few stores through a pointer and stores in two of the area parser's loops
+      - ✅ 1-1-f-6-17-20 On a frame that starts with the block objects' offset 0 or 1, no store through an index or a pointer writes the screen buffers' control byte except in the castle's loop of rows and at the store of `RenderUnderPart`
 
       </details>
-    - 🚨 1-1-f-6-18 The edge store does not bring him into the range (`edge`); `P₂(g)` is the position at the end of the move (`moved` removed: 1-1-f-6-18-2)
+    - 🚨 1-1-f-6-18 On the touch's frame, neither the edge store nor the head's collision brings Mario into the pole's range after the move, and `P₂(g)` is the position at the end of the move (assumed: `edge`)
       <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 
-      - ✅ 1-1-f-6-18-1 The walk follows the head bump with the position kept (the head is gone from `edge`; new field `posKeep`: only the player's move writes the position through an index)
-      - ✅ 1-1-f-6-18-2 A frame in control comes to the end of the move at most once (`moved` removed; two walks that do not cut the write)
+      - ✅ 1-1-f-6-18-1 On the touch's frame, if only the move routine's stores with the index 0 write the position through an index or a pointer, the head's collision routine keeps the position
+      - ✅ 1-1-f-6-18-2 A frame that starts in the idle loop in control and whose every instruction meets `CleanK` of `guardK` comes to the end of the move at one instruction at most
 
       </details>
-    - ✅ 1-1-f-6-19 Each frame moves the position by a multiple of 1/16 px (one whole frame by the walk, from `keep`)
-    - 🚨 1-1-f-6-20 The frames up to the touch are real frames in control
-      - ✅ 1-1-f-6-20-1 Each frame starts in control (`start` removed; from the walk and `ctl`)
-      - 🚨 1-1-f-6-20-2 The frames before the touch write no routine, mode or task byte by its address (`noStore`, the `lag` frames too; ending in control is the theorem `Frames.ctlAll`)
-      - ✅ 1-1-f-6-20-3 The link of the frames, and the `lag` frames (`ends`, `lag`, `lagStart` removed; from the list of all frames and the walk)
-    - 🚨 1-1-f-6-21 Each instruction of those frames (`keep.cleanE`, `CleanK` with 18 more bytes, the `lag` frames too)
-    - ✅ 1-1-f-6-22 The frames from the touch to the castle are real frames too (`seq`, `seqAt` removed; `c` is a counted frame: `toCastle`)
-- 🚨 1-1-g From the castle to 1-2 (1218 → 1748)
-  - ✅ 1-1-g-1 The timer and the grid
-  - 🚨 1-1-g-2 Assumptions of part g
-    - ✅ 1-1-g-2-1 Each frame follows the star flag's rule (`step`)
-    - 🚨 1-1-g-2-2 The condition at the entry (`Good` at the frame `G` where the area parser is done, task 2, flag height)
-      - ✅ 1-1-g-2-2-1 Runs touching at other heights are in `Good` too (the floating number, the score, Mario's x and the screen's x widened)
-      - 🚨 1-1-g-2-2-2 Rows from the touch's end to the castle (measured only; 295 s with Start)
-      - 🚨 1-1-g-2-2-3 The castle entry with the parser at work (`G`, `pre`; `pre` is a hypothesis)
-    - 🚨 1-1-g-2-3 The same for every input (`GMerge`)
-    - ✅ 1-1-g-2-4 The level changes on a frame with task 5 (`task_L`)
-    - ✅ 1-1-g-2-5 The pause after the castle entry (`flag.noStart` is gone: a frame that ends paused keeps the counters)
-- 🚨 0-0-0 Common
-  - ✅ 0-0-0-1 The top speed bound
-  - ✅ 0-0-0-2 Reach
-  - 🚨 0-0-0-3 Common assumptions
-    - 🚨 0-0-0-3-1 Real frames have the form of `Frame`: `frame_read` (`ReadFrame` remains)
-    - ✅ 0-0-0-3-2 `hstep` and `vstep` are the horizontal and vertical parts of one frame (`move_model`, `vert_model`)
-    - 🚨 0-0-0-3-3 Only the 5 checked routines write the speed and position: proved in the movement (`before`, `after`, `collide` remain)
-    - 🚨 0-0-0-3-4 Each routine depends only on the checked bytes: proved in the movement; for `ImpedePlayerMove` from the call to the return (1-1-e-2-10-3-3), the link to the whole frame remains
-    - 🚨 0-0-0-3-5 Runs that press Start or Select
-    - 🚨 0-0-0-3-6 The emulator is the same as the real machine
+    - ✅ 1-1-f-6-19 A whole frame in control that starts with the castle flag down and the fraction a multiple of 1/16 px, with every instruction meeting a condition on one machine, ends so, and ends at the start of a frame in control if no instruction writes the routine, the mode or the task by its address
+    - 🚨 1-1-f-6-20 The frames from control up to the touch are consecutive frames of the real run that each start in control, and those before the touch's frame end in control
+      - ✅ 1-1-f-6-20-1 Each frame from control up to the touch, counted or not, starts in the idle loop in control
+      - 🚨 1-1-f-6-20-2 No instruction of a frame before the touch's frame, counted or not, writes the routine, the mode or the task byte by its address (assumed: `noStore`)
+      - ✅ 1-1-f-6-20-3 Each counted frame up to the touch is the real frame from the machine where it starts, and the `lag` frames between counted frames keep the castle flag down, the fraction a multiple of 1/16 px and the start of a frame in control
+    - 🚨 1-1-f-6-21 Each instruction of each frame from control up to the touch, the `lag` frames too, meets `CleanK` of `guardE`: no store through an index or a pointer writes a protected byte (assumed: `keep.cleanE`)
+    - ✅ 1-1-f-6-22 The machines from the touch up to the castle entry `c` are the ends of counted frames of the same real run
+- 🚨 1-1-g On a real run, 1-2 does not start before the first point of the 21-frame grid at or after `E + T + D + 107`, where `D ≥ 33`
+  - ✅ 1-1-g-1 If the parts' lower bounds hold and each frame follows the rules of the timer, the grid and the star flag, 1-2 does not start before frame 1748
+  - 🚨 1-1-g-2 On a real run, the castle entry leaves the counters `flag` asks, each frame up to the level change follows the star flag's rule with any input, and the level changes on task 5
+    - ✅ 1-1-g-2-1 If the machine just after the castle entry meets `Good`, then with any input each frame up to the level change follows the star flag's rule
+    - 🚨 1-1-g-2-2 On a real run, the machine on the first frame `G` after the castle entry where the area parser is done meets `Good`, and the entry leaves task 2 and the flag's height (assumed: `Good`)
+      - ✅ 1-1-g-2-2-1 Under `Good`, the star flag's rule holds also when the floating number's height, the flagpole score's number, Mario's x by one pixel and the screen's left and right x vary
+      - 🚨 1-1-g-2-2-2 From the movie's touch's end, rows of abstract states reach the castle entry with any input, Start included
+      - 🚨 1-1-g-2-2-3 On the frames from the castle entry to the first frame `G` where the area parser is done, the star flag's counters follow the rule (assumed: `pre`)
+    - 🚨 1-1-g-2-3 After the castle entry, two states reached in the same number of frames that differ only in the pad's bytes differ only there after the same input (assumed: `GMerge`)
+    - ✅ 1-1-g-2-4 Under `Good`, the level changes on a frame that begins with the star flag's task 5
+    - ✅ 1-1-g-2-5 After the castle entry, with any input, a frame that ends paused keeps the star flag's counters and the condition `Good`
+- 🚨 0-0-0 Away from platforms, vines, pipes and similar objects, each real frame follows `Frame`, `hstep` and `vstep`, and Mario moves right at most 2.5 px per frame
+  - ✅ 0-0-0-1 Away from platforms, vines, pipes and similar objects, Mario never moves right by more than 2.5 px per frame
+  - ✅ 0-0-0-2 From the start of 1-1, in the open area, Mario moves right at most 2.5·n − 38.375 px in n ≥ 28 frames
+  - 🚨 0-0-0-3 On the real console, with any buttons, each frame changes Mario's speed and position only as `Frame`, `hstep` and `vstep` say
+    - 🚨 0-0-0-3-1 Each real frame has the form of `Frame`: the speeds, subspeeds and positions at its start and end are those of a `Frame` (assumed: `ReadFrame`)
+    - ✅ 0-0-0-3-2 From the player's routine to the scroll handler, a real frame changes the horizontal state as `hstep` says, moves the position by 16·v', and changes the vertical state as `vstep` says
+    - 🚨 0-0-0-3-3 In a frame, only the 5 checked routines write Mario's speed, subspeed and position (assumed: `before`, `after`, `collide`)
+    - 🚨 0-0-0-3-4 Each of the 5 routines changes the speed and the position only by the bytes it was checked on
+    - 🚨 0-0-0-3-5 A run that presses Start or Select still meets the top speed bound and the reach
+    - 🚨 0-0-0-3-6 The NES written in Lean runs the game's code on each frame as the real console does
