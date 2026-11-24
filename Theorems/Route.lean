@@ -347,14 +347,10 @@ structure ChangesBase (sy : Syms) (m0 : Machine) (nm₁ : Names) (d₁ : PipeCha
   know the row's offset at every coin's erase, from the collision routine's tests of the height). The handler is done before the frame's end
   on every frame of the room: the walks bound the time of each path (`RoomLate`, round 29; `LoopTime.recCheckB`, round 30), and need a bound only at the loops'
   back jumps whose counts they do not know: `roomLateU` on the room's first frame and on the frames after a frame that starts with the control of the screen's
-  buffers at 6 (`BufferRecords.U`), `roomLateS` on the other frames -/
+  buffers at 6 (`BufferRecords.U`). Until round 37 the field `roomLateS` asked the back jumps of the sound routine's code on the other frames; round 38: there
+  the walks split the music handler's state where its loops need it and bound the time themselves (`SoundLoops`, `LoopTime.walkChkS`) -/
   roomLateU : ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → (n = B.b₁ sy ∨ (B.b₁ sy < n ∧ (B.seq (n - 1)).ram.get! (EntryBuffer.ctlI nmS) = 6)) →
     ∀ j, RoomLate.LateS (LoopTime.scrQ sy m0) RoomLate.sndDot (PipeEntryRule.trace (B.seq n) (B.inp n) j)
-  /-- round 29: on the frames that are not `BufferRecords.U`, each instruction of the sound routine's code (from `SoundEngine` on in the ROM) runs at dot
-  `RoomLate.sndDot` (9,000) or earlier; round 30: only each back jump of the sound routine's code (`LoopTime.sndQ`: a branch with a negative offset, or a `JMP`
-  back). The walk does not know the counts of the sound routine's loops (`RoomLate`, `LoopTime`) -/
-  roomLateS : ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → ¬ (n = B.b₁ sy ∨ (B.b₁ sy < n ∧ (B.seq (n - 1)).ram.get! (EntryBuffer.ctlI nmS) = 6)) →
-    ∀ j, RoomLate.LateS (LoopTime.sndQ sy m0) RoomLate.sndDot (PipeEntryRule.trace (B.seq n) (B.inp n) j)
   /-- an `LDA (zp),Y` through the screen update's pointer into the screen's buffer (`SiteParts.ptrS`) reads RAM or ROM, only on the room's first frame and on
   the frames after a frame that starts with the control of the screen's buffers at 6 (`BufferRecords.U`); through any other pointer, and through this one on
   the other frames, it is proved (`SiteParts.musicCheck`, round 27; `BufferRecords.recCheck`, round 28: the frame before wrote records that the walk knows) -/
@@ -430,7 +426,7 @@ theorem ChangesBase.roomStay (_C : ChangesBase sy m0 nm₁ d₁ nm₂ nx₂ nmS 
   have h := firstWith_first _ (B.b₁ sy) B.dR n h1 h2
   simpa using h
 
-/-- what the field `roomRead` asks on each instruction of the room's frames (`roomLateU`, `roomLateS` and `roomReads` are taken apart: they are asked on
+/-- what the field `roomRead` asks on each instruction of the room's frames (`roomLateU` and `roomReads` are taken apart: they are asked on
 some frames only; round 35: the field `roomXbit` is gone, `HeadSide`: `Xbit` on the entering frame follows from this field) -/
 theorem ChangesBase.roomRest (C : ChangesBase sy m0 nm₁ d₁ nm₂ nx₂ nmS B kind e₁ c₂ e₂ c₃ L) : ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 →
     ∀ j, ReadTiles.HeadFree (ScreenPage.placesR sy nmS m0) (RoomMap.mapRef m0) (PipeEntryRule.trace (B.seq n) (B.inp n) j) :=
@@ -592,7 +588,7 @@ theorem ChangesK.roomSites (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (C
     ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → ∀ j, ScreenPage.SiteOK (ScreenPage.placesR sy nmS m0) (PipeEntryRule.trace (B.seq n) (B.inp n) j) := by
   obtain ⟨_, _, _, hM, hO⟩ := hR.buffer.music
   exact LoopTime.loop_sites_of_rows hR.map hR.mapStart hR.buffer.ctl.keep hR.buffer.ctl.start hM hO B.next ((C.run₁ he).inRowsT hR.pipe C.ctlFirst₁)
-    C.ctl₁ (C.roomAt hR he) C.toChangesBase.roomRest C.roomLateU C.roomLateS C.roomReads C.roomOff₆ C.roomStay hR.height.keepR hR.height.keep0
+    C.ctl₁ (C.roomAt hR he) C.toChangesBase.roomRest C.roomLateU C.roomReads C.roomOff₆ C.roomStay hR.height.keepR hR.height.keep0
     (SizeKeep.size_of_rows hR.height.rowsS ((C.run₁ he).inRowsT hR.pipe C.ctlFirst₁) C.ctl₁)
 
 /-- **The routine at the side pipe's entry is the side pipe's**: `entry₂` with the default 11 bytes and the check `RoomChecks.rt`. In `Run`, `chg` asks 10 bytes and
@@ -1642,7 +1638,7 @@ theorem Run.roomCut {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement s
     exact hq.size
 
 /-- **Each instruction of each frame of `room` before the entry that is not at the idle loop runs at least 64 dots before the frame's end**: `Run.roomSites`
-(round 29: `roomLate` is asked on some frames only; round 30: `roomLate` is gone, `roomLateU` and `roomLateS` ask the loops' back jumps) and `lateL_of` -/
+(round 29: `roomLate` is asked on some frames only; round 30: `roomLate` is gone, `roomLateU` and `roomLateS` ask the loops' back jumps; round 38: `roomLateS` is gone) and `lateL_of` -/
 theorem Run.roomTime (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (hB : TitleStart.check sy tc t0 = true) (hK : EntryKeep.Checks sy m0 d₁ tc)
     (R : Run sy m0 N D rN b vs PA Ts J Nc F q t0 nm₁ d₁ nm₂ nx₂ nmS fc tc) :
     ∀ n, R.room.C ≤ n → n < R.room.E → ∀ j, (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j).pc ≠ (ScreenPage.placesR sy nmS m0).idle →

@@ -231,3 +231,17 @@ SpriteShuffler
 RenderUnderPart
 # the area parser's staircase object: its counter of steps, its read of the row table and its call of RenderUnderPart (round 38, part f)
 StaircaseObject
+# the area parser's bytes: the area data's pointer, the area data's offset, the three objects' offsets and lengths, the object's slot (round 38, part e)
+AreaData
+AreaDataOffset
+AreaObjOffsetBuffer
+AreaObjectLength
+ObjectOffset
+# the area parser's loop and decoder, the castle's routine and the routine after it, the large objects' length and attribute routines and the routine
+# after them (round 38, part e)
+ProcessAreaData
+DecodeAreaData
+CastleObject
+WaterPipe
+ChkLrgObjLength
+GetAreaObjXPosition

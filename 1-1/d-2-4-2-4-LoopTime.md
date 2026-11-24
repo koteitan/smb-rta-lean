@@ -7,7 +7,7 @@
 This is proved, with one check on the ROM. Until round 29 the route asked `Late` (the dot at most `L` = 83,342 away from the idle loop) on every instruction of the frames `U` (the field `roomLate`), and on the other frames that every instruction of the sound routine's code runs at dot 9,000 or earlier (`roomLateS`). Now:
 
 * `roomLate` is gone. In its place `roomLateU` asks, on the frames `U`, only the back jumps of the screen update's loop (2 instructions) and of the sound routine's code (89 instructions).
-* `roomLateS` asks, on the other frames, only the back jumps of the sound routine's code, not every instruction of it.
+* `roomLateS` asks, on the other frames, only the back jumps of the sound routine's code, not every instruction of it (round 38: `roomLateS` is gone, [The sound routine's loops in the room's walks](d-2-4-2-12-SoundLoops.md)).
 
 At those few instructions the bound is 9,000, not `L`. So `roomLateU` asks more than `roomLate` there (a smaller dot), and nothing anywhere else.
 
@@ -98,7 +98,7 @@ The same runs measure the three parts of `SiteOK` that stay fields. Every erase 
 ## Assumptions (not proved in Lean)
 
 * **`roomLateU`** on the frames `U`: the back jumps of the screen update's loop over the records and of the sound routine run at dot 9,000 or earlier. The screen update's loop runs once per record and once per byte of a record; from buffers that the walk does not know it has no count. A proof needs the records the frame before wrote (round 28 tried an end class for the frames from the control at 6: the walk did not finish).
-* **`roomLateS`** on the other frames: the back jumps of the sound routine run at dot 9,000 or earlier. A proof needs the song's state at each frame's start (round 6 measured 207 song states on real runs; a summary of the sound routine for any values of its bytes is false).
+* **`roomLateS`** on the other frames: the back jumps of the sound routine run at dot 9,000 or earlier. A proof needs the song's state at each frame's start (round 6 measured 207 song states on real runs; a summary of the sound routine for any values of its bytes is false). **Round 38: proved, the field is gone.** The walks (ii) and (iii) split the music handler's state at three places and clamp nowhere: [The sound routine's loops in the room's walks](d-2-4-2-12-SoundLoops.md).
 
 ## Reproduce
 

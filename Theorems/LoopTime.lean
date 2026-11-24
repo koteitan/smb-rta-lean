@@ -2,6 +2,7 @@ import Theorems.ReadTiles
 import Theorems.SideRead
 import Theorems.SizeKeep
 import Theorems.HeadSide
+import Theorems.SoundLoops
 
 /-!
 # The time of the room's frames from the loops' back jumps
@@ -43,6 +44,12 @@ through every instruction (`ReadTiles.frameVI`): the route asks only the head's 
 fifth piece at the side pipe's read of the position (`EraseRange.pstepX`), and two more checks (`SideRead.xChk`): a frame that reads the position ends with
 another routine than the player's (`SideRead.no_xAt`), so the route asks `Xbit` only on the entering frame.
 
+Round 38: the walks (ii) and (iii), from the buffers' patterns, split the music handler's state where its loops need it (`SoundLoops`: the music queue by its
+lowest set bit, the victory bit of the event music's buffer, square 1's offset by its values) and clamp nowhere (`walkChkS`, `noQ`). So on the frames that are
+not `U` the route asks no time at all (the field `roomLateS` is gone). Walks (i) and (iv) keep the clamp at `scrQ`: with the clamp only at the screen update's
+loop, the walk's bound after the sound routine and the timers passes the dot where the sprite-0 flag is set, and the walk waits a frame. Walk (iii) is checked
+in two halves of the patterns (`walk3H`), so that the private proof builds them at the same time. Page: `1-1/d-2-4-2-12-SoundLoops.md`.
+
 There is no game data in this file. Page: `1-1/d-2-4-2-4-LoopTime.md`.
 -/
 
@@ -78,6 +85,13 @@ theorem lateS_snd {sy : Syms} {m0 m : Machine} {D : Nat} (h : LateS (scrQ sy m0)
   intro hq
   apply h
   simp only [scrQ, hq, Bool.true_or]
+
+/-- round 38: no program counter. The walks (ii) and (iii), from the buffers' patterns, clamp nowhere: with the splits of `SoundLoops` they know the counts of
+the sound routine's loops -/
+def noQ (_ : UInt16) : Bool := false
+
+/-- with `noQ`, `LateS` asks nothing -/
+theorem lateS_noQ (D : Nat) (m : Machine) : LateS noQ D m := fun h => absurd h (by simp [noQ])
 
 /-! ## The coin's erase: the walk knows the pointer's page -/
 
@@ -491,6 +505,20 @@ def walkChk (sy : Syms) (nm : Names) (m0 : Machine) (Z : Aids) (G : Reg) (pre : 
     (EraseRange.forgetV sy m0 Z (placesR sy nm m0)) (EraseRange.advAt sy m0 (placesR sy nm m0))
     (envR sy nm m0) (EraseRange.keyL (EraseRange.keyData sy m0 (placesR sy nm m0))) G pre fz RK fin chk sq sndDot
 
+/-- **The walk's check with the sound's pieces** (round 38): `walkChk` with the split of `SoundLoops` (`SoundLoops.splitR`: the music queue by its lowest set
+bit, the victory bit of the event music's buffer, square 1's offset by its values), and the offset and the registers forgotten after square 1's fetch
+(`SoundLoops.aidsS`, `SoundLoops.forgetS`). The walks (ii) and (iii) use it with no clamp -/
+def walkChkS (sy : Syms) (nm : Names) (m0 : Machine) (Z : Aids) (G : Reg) (pre : Option UInt16) (fz : List Nat) (RK : List (Machine × List (Nat × UInt8)))
+    (fin chk : AS → Bool) (sq : UInt16 → Bool) : Bool :=
+  -- the split's data are computed once: the split is `SoundLoops.splitR` (`splitS` of them)
+  let d := EraseRange.splitData sy m0 (placesR sy nm m0)
+  let D := SoundLoops.sndData sy nm m0
+  EraseRange.walkCheckV (SoundLoops.splitS d D)
+    (EraseRange.rulesOf sy m0 (placesR sy nm m0) (SoundLoops.aidsS sy nm m0 (EraseRange.aidsV sy m0 (placesR sy nm m0) Z))) (placesR sy nm m0)
+    (SoundLoops.aidsS sy nm m0 (EraseRange.aidsV sy m0 (placesR sy nm m0) Z))
+    (SoundLoops.forgetS sy nm m0 Z) (SoundLoops.advS sy nm m0)
+    (envR sy nm m0) (EraseRange.keyL (EraseRange.keyData sy m0 (placesR sy nm m0))) G pre fz RK fin chk sq sndDot
+
 /-- round 32: the bits that the room's walks know at a frame's start: those of `SiteParts.knownMC`, and bits 1 to 7 of the player's size (`SizeKeep`) -/
 def knownS (sy : Syms) (nm : Names) : List (Nat × UInt8) := SiteParts.knownMC nm ++ [(SizeKeep.sizeI sy, 0xFE)]
 
@@ -542,15 +570,15 @@ def walk1B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) 
 
 /-- (ii) with the time: from the patterns of `L`, the control at 0 -/
 def walk2B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (L L6 : List (List (Nat × UInt8))) : Bool :=
-  walkChk sy nm m0 (fixCuts m0 (noRegs (zO sy nm m0))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
+  walkChkS sy nm m0 (fixCuts m0 (noRegs (zO sy nm m0))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
     (starts0S sy nm m0 L) (finAnd (fin0 (ctlI nm) L L6) (finX (placesR sy nm m0) (stR sy nm m0)))
-    (chk2X (placesR sy nm m0) (envR sy nm m0) (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) (sndQ sy m0)
+    (chk2X (placesR sy nm m0) (envR sy nm m0) (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) noQ
 
 /-- (iii) with the time: from the patterns of `L6`, the control at 6 -/
 def walk3B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (L6 : List (List (Nat × UInt8))) : Bool :=
-  walkChk sy nm m0 (fixCuts m0 (noRegs (zOC sy nm m0))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
+  walkChkS sy nm m0 (fixCuts m0 (noRegs (zOC sy nm m0))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
     (starts6S sy nm m0 L6) (finX (placesR sy nm m0) (stR sy nm m0))
-    (chk2X (placesR sy nm m0) (envR sy nm m0) (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) (sndQ sy m0)
+    (chk2X (placesR sy nm m0) (envR sy nm m0) (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) noQ
 
 /-- (iv) with the time: from the control at 6, nothing known of the buffers -/
 def walk4B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) : Bool :=
@@ -558,11 +586,28 @@ def walk4B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) 
     (finX (placesR sy nm m0) (stR sy nm m0))
     (chk4X (placesR sy nm m0) (envR sy nm m0) (SiteParts.ptrS sy m0) (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) (scrQ sy m0)
 
+/-- round 38: walk (iii) in two halves, from the first three patterns of `L6` and from the rest, so that the private proof checks them at the same time -/
+def walk3H (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (L6 : List (List (Nat × UInt8))) : Bool :=
+  walk3B sy nm m0 T (L6.take 3) && walk3B sy nm m0 T (L6.drop 3)
+
+theorem walk3H_of {nm : Names} {L6 : List (List (Nat × UInt8))} (ha : walk3B sy nm m0 T (L6.take 3) = true) (hb : walk3B sy nm m0 T (L6.drop 3) = true) :
+    walk3H sy nm m0 T L6 = true := by
+  simp only [walk3H, ha, hb, Bool.and_self]
+
+/-- a pattern of `L6` is a start of one of the two halves -/
+theorem walk3H_mem {nm : Names} {L6 : List (List (Nat × UInt8))} (h : walk3H sy nm m0 T L6 = true) {s : List (Nat × UInt8)} (hs : s ∈ L6) :
+    ∃ L6', walk3B sy nm m0 T L6' = true ∧ s ∈ L6' := by
+  simp only [walk3H, Bool.and_eq_true] at h
+  have hs' : s ∈ L6.take 3 ++ L6.drop 3 := by rw [List.take_append_drop]; exact hs
+  rcases List.mem_append.1 hs' with e | e
+  · exact ⟨_, h.1, e⟩
+  · exact ⟨_, h.2, e⟩
+
 /-- **The check on the ROM**: `BufferRecords.recCheck` with all four walks with the time, clamped only at the loops' back jumps; round 31: each walk with the split
-of `EraseSplit` and the check `eraseOK2` at the erase -/
+of `EraseSplit` and the check `eraseOK2` at the erase; round 38: walk (iii) in two halves (`walk3H`) -/
 def recCheckB (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (L L6 : List (List (Nat × UInt8))) : Bool :=
   (RoomMusic.knownM nm).all (fun p => p.1 != ctlI nm) && decide (ctlI nm < 2048) && L.all (patOK (SiteParts.knownMC nm)) &&
-    L6.all (patOK (SiteParts.knownMC nm)) && walk1B sy nm m0 T L L6 && walk2B sy nm m0 T L L6 && walk3B sy nm m0 T L6 && walk4B sy nm m0 T
+    L6.all (patOK (SiteParts.knownMC nm)) && walk1B sy nm m0 T L L6 && walk2B sy nm m0 T L L6 && walk3H sy nm m0 T L6 && walk4B sy nm m0 T
 
 /-- the parts of `recCheckB` that are not walks -/
 def recSmall (nm : Names) (L L6 : List (List (Nat × UInt8))) : Bool :=
@@ -571,14 +616,14 @@ def recSmall (nm : Names) (L L6 : List (List (Nat × UInt8))) : Bool :=
 
 /-- `recCheckB` from its parts: the private proof checks the four walks apart, so that they are built at the same time -/
 theorem recCheckB_of {nm : Names} {L L6 : List (List (Nat × UInt8))} (h0 : recSmall nm L L6 = true) (h1 : walk1B sy nm m0 T L L6 = true)
-    (h2 : walk2B sy nm m0 T L L6 = true) (h3 : walk3B sy nm m0 T L6 = true) (h4 : walk4B sy nm m0 T = true) : recCheckB sy nm m0 T L L6 = true := by
-  show (recSmall nm L L6 && walk1B sy nm m0 T L L6 && walk2B sy nm m0 T L L6 && walk3B sy nm m0 T L6 && walk4B sy nm m0 T) = true
+    (h2 : walk2B sy nm m0 T L L6 = true) (h3 : walk3H sy nm m0 T L6 = true) (h4 : walk4B sy nm m0 T = true) : recCheckB sy nm m0 T L L6 = true := by
+  show (recSmall nm L L6 && walk1B sy nm m0 T L L6 && walk2B sy nm m0 T L L6 && walk3H sy nm m0 T L6 && walk4B sy nm m0 T) = true
   rw [h0, h1, h2, h3, h4]
   rfl
 
 theorem recB_parts {L L6 : List (List (Nat × UInt8))} (h : recCheckB sy nmS m0 T L L6 = true) :
     (RoomMusic.knownM nmS).all (fun p => p.1 != ctlI nmS) = true ∧ ctlI nmS < 2048 ∧ (∀ s ∈ L, patOK (SiteParts.knownMC nmS) s = true) ∧
-    (∀ s ∈ L6, patOK (SiteParts.knownMC nmS) s = true) ∧ walk1B sy nmS m0 T L L6 = true ∧ walk2B sy nmS m0 T L L6 = true ∧ walk3B sy nmS m0 T L6 = true ∧
+    (∀ s ∈ L6, patOK (SiteParts.knownMC nmS) s = true) ∧ walk1B sy nmS m0 T L L6 = true ∧ walk2B sy nmS m0 T L L6 = true ∧ walk3H sy nmS m0 T L6 = true ∧
     walk4B sy nmS m0 T = true := by
   simp only [recCheckB, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h
@@ -686,8 +731,8 @@ abbrev XInvR (sy : Syms) (nmS : Names) (m0 : Machine) (m : Machine) (i : UInt8) 
   XInv (placesR sy nmS m0) (stAtOf sy m0 (placesR sy nmS m0)) ((refR m0).ram.get! (placesR sy nmS m0).rtI) m i j
 
 /-- the step of `XInvR` for the walks: the check `chk` includes `xChk` -/
-theorem xJ_of {Ru : EraseRange.Rules} {RK : List (Machine × List (Nat × UInt8))} {C : CfgS} {fin chk : AS → Bool} {sq : UInt16 → Bool} {D : Nat}
-    (w : EraseRange.VOK (EraseRange.splitD (EraseRange.splitData sy m0 (placesR sy nmS m0))) Ru (envR sy nmS m0) (placesR sy nmS m0)
+theorem xJ_of {sp : AS → List AS} {Ru : EraseRange.Rules} {RK : List (Machine × List (Nat × UInt8))} {C : CfgS} {fin chk : AS → Bool} {sq : UInt16 → Bool} {D : Nat}
+    (w : EraseRange.VOK sp Ru (envR sy nmS m0) (placesR sy nmS m0)
       (RoomMusic.regM sy m0 nmS T) RK C fin chk sq D)
     (hx : xFacts sy nmS m0 = true)
     (hc : ∀ A, chk A = true → xChk (placesR sy nmS m0) (envR sy nmS m0) (RoomMusic.regM sy m0 nmS T) (spR sy nmS m0) (stR sy nmS m0) (rtR sy nmS m0) A = true) {R I : Machine → Prop} {m : Machine} {i : UInt8} :
@@ -730,11 +775,11 @@ theorem pcOut_of {F : Nat × UInt8} {B : AS} {m : Machine} (hs : Sim (envR sy nm
   · exact h h1
   · exact h h2
 
-/-- **(ii) with the time at the back jumps: a frame from the control at 0 in a pattern of `L`**: from `RestB` with `sndQ`, `FrameOut`, and the frame ends in the
+/-- **(ii) with the time: a frame from the control at 0 in a pattern of `L`**: from `RestB` with `noQ` (round 38; it was `sndQ`), `FrameOut`, and the frame ends in the
 class of `L` or of `L6`; round 34: the block buffers' tiles and `XInvR` -/
 theorem rec_frame2B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L L6 = true)
     {m : Machine} {i : UInt8} (hm : RoomCond (envR sy nmS m0) (refR m0) (RoomMusic.knownM nmS) m) (hc : InCls (RoomMusic.regM sy m0 nmS T) m)
-    (hp : InPat (ctlI nmS) 0 L m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) (sndQ sy m0) sndDot (trace m i j))
+    (hp : InPat (ctlI nmS) 0 L m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace m i j))
     (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0) (hV : MapIn sy nmS m0 m) :
     FrameOut sy nmS m0 m i ∧ (InPat (ctlI nmS) 0 L (frame m i) ∨ InPat (ctlI nmS) 6 L6 (frame m i)) := by
   obtain ⟨_, h2, _, _, _⟩ := BufferControl.keep_parts hK
@@ -749,9 +794,9 @@ theorem rec_frame2B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 : List
   obtain ⟨hv, s, hs1, hs2⟩ := hp
   have hm1 := cond_size (BufferControl.cond0 hm (hv.trans h2.symm)) hr0 hz
   have hm2 := cond_pat s hm1 hsz (hLS s hs1) hs2
-  obtain ⟨h1, ⟨B, hf, hs⟩, h3, h4, h5, h6⟩ := ReadTiles.frameVI (R := RestB (placesR sy nmS m0) (RoomMap.mapRef m0) (sndQ sy m0) sndDot)
+  obtain ⟨h1, ⟨B, hf, hs⟩, h3, h4, h5, h6⟩ := ReadTiles.frameVI (R := RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot)
     (I := MapIn sy nmS m0)
-    (J := XInvR sy nmS m0 m i) (EraseRange.covF_splitRom sy m0 _ _) (EraseRange.spent_splitRom sy m0 _) w
+    (J := XInvR sy nmS m0 m i) (SoundLoops.covF_splitR sy nmS m0 _) (SoundLoops.spent_splitR sy nmS m0) w
     (fun hs hf hc2 hr ht => siteX_of_B hI hs hf (by simp only [chk2X, Bool.and_eq_true] at hc2; exact hc2.1) hh hr ht)
     (mapI_of w.places (fun A hA => by simp only [chk2X, chk2T, Bool.and_eq_true] at hA; exact hA.1.2)) (fun hr => hr.lateS)
     (List.mem_map_of_mem (f := fun s => (BufferRecords.refPat (refR m0) s, BufferRecords.knownPat (knownS sy nmS) s)) hs1) hm2 hc hk hV
@@ -763,29 +808,32 @@ theorem rec_frame2B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 : List
   simp only [finAnd, Bool.and_eq_true] at hf
   exact ⟨⟨h1, h3, h4, h5, pcOut_of hs hf.2, h7⟩, end0 hc6 (idx_of_all hL) (idx_of_all hL6) hf.1 hs⟩
 
-/-- **(iii) with the time at the back jumps: a frame from the control at 6 in a pattern of `L6`**: from `RestB` with `sndQ`, `FrameOut` -/
+/-- **(iii) with the time: a frame from the control at 6 in a pattern of `L6`**: from `RestB` with `noQ` (round 38; it was `sndQ`), `FrameOut`; the half of
+`walk3H` that starts from the frame's pattern -/
 theorem rec_frame3B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L L6 = true)
     {m : Machine} {i : UInt8} (hm : RoomCond (envR sy nmS m0) (refR m0) (RoomMusic.knownM nmS) m) (hc : InCls (RoomMusic.regM sy m0 nmS T) m)
-    (hp : InPat (ctlI nmS) 6 L6 m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) (sndQ sy m0) sndDot (trace m i j))
+    (hp : InPat (ctlI nmS) 6 L6 m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace m i j))
     (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0) (hV : MapIn sy nmS m0 m) : FrameOut sy nmS m0 m i := by
   obtain ⟨_, _, h3, _, _⟩ := BufferControl.keep_parts hK
-  obtain ⟨hk1, _, _, _, w1, _, w3, _⟩ := recB_parts hO
+  obtain ⟨hk1, _, _, _, w1, _, w3h, _⟩ := recB_parts hO
   obtain ⟨hsc, w1'⟩ := walk1B_parts w1
   have hx := walk1B_x w1
   have hh := walk1B_h w1
   obtain ⟨_, hr6, _, hL6S⟩ := size_parts hsc
+  obtain ⟨hv, s, hs0, hs2⟩ := hp
+  -- round 38: the half of walk (iii) that starts from the frame's pattern
+  obtain ⟨L6', w3, hs1⟩ := walk3H_mem w3h hs0
   have w := EraseRange.vok_of_check w3
   have hsz0 : (refR m0).ram.size = 2048 := ((EraseRange.vok_of_check w1').starts _ (List.mem_singleton_self _)).1.szR
   have hI : (placesR sy nmS m0).offI < 2048 := w.places.offI
-  obtain ⟨hv, s, hs1, hs2⟩ := hp
   have hm1 := cond_size (r := ref6 nmS m0) (BufferControl.cond6 hm hk1 (by rw [hsz0]; exact h3) hv) hr6 hz
   have hsz : (ref6 nmS m0).ram.size = 2048 := by
     show ((refR m0).ram.set! (ctlI nmS) 6).size = 2048
     rw [PipeTransitionAll.ba_size_set, hsz0]
-  have hm2 := cond_pat s hm1 hsz (hL6S s hs1) hs2
-  obtain ⟨h1, ⟨B, hf, hs⟩, h3, h4, h5, h6⟩ := ReadTiles.frameVI (R := RestB (placesR sy nmS m0) (RoomMap.mapRef m0) (sndQ sy m0) sndDot)
+  have hm2 := cond_pat s hm1 hsz (hL6S s hs0) hs2
+  obtain ⟨h1, ⟨B, hf, hs⟩, h3, h4, h5, h6⟩ := ReadTiles.frameVI (R := RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot)
     (I := MapIn sy nmS m0)
-    (J := XInvR sy nmS m0 m i) (EraseRange.covF_splitRom sy m0 _ _) (EraseRange.spent_splitRom sy m0 _) w
+    (J := XInvR sy nmS m0 m i) (SoundLoops.covF_splitR sy nmS m0 _) (SoundLoops.spent_splitR sy nmS m0) w
     (fun hs hf hc2 hr ht => siteX_of_B hI hs hf (by simp only [chk2X, Bool.and_eq_true] at hc2; exact hc2.1) hh hr ht)
     (mapI_of w.places (fun A hA => by simp only [chk2X, chk2T, Bool.and_eq_true] at hA; exact hA.1.2)) (fun hr => hr.lateS)
     (List.mem_map_of_mem (f := fun s => (BufferRecords.refPat (ref6 nmS m0) s, BufferRecords.knownPat (knownS sy nmS) s)) hs1) hm2 hc hk hV
@@ -883,7 +931,8 @@ variable {sy : Syms} {nm nmS : Names} {d : Data} {m0 : Machine}
 
 /-- **`SiteOK` on every instruction of every frame of the room, with the time from the walks at the loops' back jumps**: as `RoomLate.late_sites_of_rows`, but
 no `Late` is asked. On the frames `U` (the room's first frame and the frames after a frame that starts with the control at 6) the back jumps of the screen update's
-loop and of the sound routine run at dot `sndDot` or earlier (`LateS scrQ`); on the other frames the back jumps of the sound routine (`LateS sndQ`). Round 34:
+loop and of the sound routine run at dot `sndDot` or earlier (`LateS scrQ`); on the other frames, until round 37, the back jumps of the sound routine
+(`LateS sndQ`), and from round 38 nothing (`SoundLoops`, `noQ`). Round 34:
 of `Read` only the head's half is asked (`ReadTiles.ReadH`): the block buffers hold tiles of the list at the room's first control (`RoomMap.tiles_of_rows`)
 and the walks carry it through every instruction of every frame. Round 35: in place of the head's half, the head's cell free in the map (`ReadTiles.HeadFree`;
 the walks carry the map's bits too, `ReadTiles.ZeroIn`, `MapIn`), and no `Xbit`: before the entering frame the side pipe's read is not run (`SideRead.no_xAt`),
@@ -896,7 +945,6 @@ theorem loop_sites_of_rows {V : List (Machine × List Nat)} {T : List StepWrites
     (hin : InRowsT sy nm d (PipeTransition.entry m0) (seq b)) (hctl : controllable sy (seq b) = true) (h0 : ScreenPage.Room sy nmS m0 (seq b))
     (rest : ∀ n, b ≤ n → n < a → ∀ j, ReadTiles.HeadFree (placesR sy nmS m0) (RoomMap.mapRef m0) (trace (seq n) (inp n) j))
     (lateU : ∀ n, b ≤ n → n < a → U (ctlI nmS) seq b n → ∀ j, LateS (scrQ sy m0) sndDot (trace (seq n) (inp n) j))
-    (lateS : ∀ n, b ≤ n → n < a → ¬ U (ctlI nmS) seq b n → ∀ j, LateS (sndQ sy m0) sndDot (trace (seq n) (inp n) j))
     (reads : ∀ n, b ≤ n → n < a → U (ctlI nmS) seq b n → ∀ j, SiteParts.ReadsAt (SiteParts.ptrS sy m0) (trace (seq n) (inp n) j))
     (off6 : ∀ n, b < n → n < a → (seq n).ram.get! (ctlI nmS) = 6 → (seq (n - 1)).ram.get! (ctlI nmS) = 6 → ∀ j, Off (placesR sy nmS m0) (trace (seq n) (inp n) j))
     (stay : ∀ n, b ≤ n → n < a → (seq n).ram.get! (placesR sy nmS m0).rtI = (refR m0).ram.get! (placesR sy nmS m0).rtI)
@@ -932,8 +980,8 @@ theorem loop_sites_of_rows {V : List (Machine × List Nat)} {T : List StepWrites
           rfl
       have hRS : U (ctlI nmS) seq b (b + k) → ∀ j, RestU (placesR sy nmS m0) (RoomMap.mapRef m0) (SiteParts.ptrS sy m0) (scrQ sy m0) sndDot (trace (seq (b + k)) (inp (b + k)) j) :=
         fun hu j => ⟨reads (b + k) (by omega) (by omega) hu j, hR j, lateU (b + k) (by omega) (by omega) hu j⟩
-      have hRT : ¬ U (ctlI nmS) seq b (b + k) → ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) (sndQ sy m0) sndDot (trace (seq (b + k)) (inp (b + k)) j) := fun hu j =>
-        ⟨lateS (b + k) (by omega) (by omega) hu j, hR j⟩
+      have hRT : ¬ U (ctlI nmS) seq b (b + k) → ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace (seq (b + k)) (inp (b + k)) j) := fun _ j =>
+        ⟨lateS_noQ sndDot _, hR j⟩
       -- the frame `b + k`: `FrameOut`, and, if it starts with the control at 0, the class of the next frame; the block buffers' tiles at its end
       have hnow0 : FrameOut sy nmS m0 (seq (b + k)) (inp (b + k)) ∧
           ((seq (b + k)).ram.get! (ctlI nmS) = 0 →

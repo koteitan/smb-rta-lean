@@ -88,7 +88,7 @@ So `LateS` (9,000) holds on every measured frame; the margin is 1,841 dots on th
 ## Assumptions (not proved in Lean)
 
 * **`roomLate`** on the frames `U`: walks (i) and (iv) start from buffers that the walk does not know, and the screen update's loop over the records then has no count the walk knows. Measured with the time (`timecheck 3`): walk (i) has 11 failing states of 91,263, walk (iv) 26 of 222,570, all in the screen update.
-* **`roomLateS`** on the other frames: the sound routine's instructions run at dot 9,000 or earlier. A proof needs the song's state at each frame's start (round 6 measured 207 song states on real runs; a summary of the sound routine for any values of its bytes is false).
+* **`roomLateS`** on the other frames: the sound routine's instructions run at dot 9,000 or earlier. A proof needs the song's state at each frame's start (round 6 measured 207 song states on real runs; a summary of the sound routine for any values of its bytes is false). Round 38: proved, the field is gone ([The sound routine's loops in the room's walks](d-2-4-2-12-SoundLoops.md)).
 
 ## Reproduce
 

@@ -212,6 +212,17 @@ structure Syms where
   SpriteShuffler : UInt16
   RenderUnderPart : UInt16
   StaircaseObject : UInt16
+  AreaData : UInt16
+  AreaDataOffset : UInt16
+  AreaObjOffsetBuffer : UInt16
+  AreaObjectLength : UInt16
+  ObjectOffset : UInt16
+  ProcessAreaData : UInt16
+  DecodeAreaData : UInt16
+  CastleObject : UInt16
+  WaterPipe : UInt16
+  ChkLrgObjLength : UInt16
+  GetAreaObjXPosition : UInt16
   deriving Repr, Inhabited
 
 /-- every field with its name, in the order of `tools/smb-symbols.txt` -/
@@ -416,7 +427,18 @@ def Syms.fields : List (String × (Syms → UInt16)) := [
   ("ExecGameLoopback", fun s => s.ExecGameLoopback),
   ("SpriteShuffler", fun s => s.SpriteShuffler),
   ("RenderUnderPart", fun s => s.RenderUnderPart),
-  ("StaircaseObject", fun s => s.StaircaseObject)]
+  ("StaircaseObject", fun s => s.StaircaseObject),
+  ("AreaData", fun s => s.AreaData),
+  ("AreaDataOffset", fun s => s.AreaDataOffset),
+  ("AreaObjOffsetBuffer", fun s => s.AreaObjOffsetBuffer),
+  ("AreaObjectLength", fun s => s.AreaObjectLength),
+  ("ObjectOffset", fun s => s.ObjectOffset),
+  ("ProcessAreaData", fun s => s.ProcessAreaData),
+  ("DecodeAreaData", fun s => s.DecodeAreaData),
+  ("CastleObject", fun s => s.CastleObject),
+  ("WaterPipe", fun s => s.WaterPipe),
+  ("ChkLrgObjLength", fun s => s.ChkLrgObjLength),
+  ("GetAreaObjXPosition", fun s => s.GetAreaObjXPosition)]
 
 set_option maxRecDepth 100000 in
 /-- Parse a symbol file (`key value` per line, decimal). -/
@@ -631,6 +653,17 @@ def Syms.parse (text : String) : Except String Syms := do
     SpriteShuffler := ← get "SpriteShuffler"
     RenderUnderPart := ← get "RenderUnderPart"
     StaircaseObject := ← get "StaircaseObject"
+    AreaData := ← get "AreaData"
+    AreaDataOffset := ← get "AreaDataOffset"
+    AreaObjOffsetBuffer := ← get "AreaObjOffsetBuffer"
+    AreaObjectLength := ← get "AreaObjectLength"
+    ObjectOffset := ← get "ObjectOffset"
+    ProcessAreaData := ← get "ProcessAreaData"
+    DecodeAreaData := ← get "DecodeAreaData"
+    CastleObject := ← get "CastleObject"
+    WaterPipe := ← get "WaterPipe"
+    ChkLrgObjLength := ← get "ChkLrgObjLength"
+    GetAreaObjXPosition := ← get "GetAreaObjXPosition"
   }
 
 def Syms.load (path : String) : IO Syms := do

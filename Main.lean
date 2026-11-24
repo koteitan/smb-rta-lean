@@ -5975,9 +5975,10 @@ theorem buffer_coin_check : BufferCoin.coinCheck sy screenNames ctx = true := by
 /-- round 27: the private file of `SiteParts` (1-1-d-2-4-2-1): the walk of `RoomMusic` with its table `musicTab` (of `Proof.RoomPause`), the control of the
 screen's buffers known at 0 and at 6, and the checks of `SiteParts` at each state -/
 def genSiteMusic (dir : String) : IO Unit := do
-  -- round 30: the four walks of `LoopTime.recCheckB` in four files, which lake builds at the same time
+  -- round 30: the four walks of `LoopTime.recCheckB` in four files, which lake builds at the same time; round 38: walk (iii) in two halves (3 and 5)
   for (k, c) in [("1", "LoopTime.walk1B sy screenNames ctx musicTab recL0 recL6"), ("2", "LoopTime.walk2B sy screenNames ctx musicTab recL0 recL6"),
-      ("3", "LoopTime.walk3B sy screenNames ctx musicTab recL6"), ("4", "LoopTime.walk4B sy screenNames ctx musicTab")] do
+      ("3", "LoopTime.walk3B sy screenNames ctx musicTab (recL6.take 3)"), ("5", "LoopTime.walk3B sy screenNames ctx musicTab (recL6.drop 3)"),
+      ("4", "LoopTime.walk4B sy screenNames ctx musicTab")] do
     IO.FS.writeFile s!"{dir}/SiteMusic{k}.lean" ("import Proof.RoomPause\nimport Theorems.LoopTime\n" ++ s!"/-! {privateNote} -/\n" ++ "
 open Smbrta Smbrta.Rom
 set_option maxHeartbeats 0
@@ -5985,7 +5986,7 @@ set_option maxHeartbeats 0
 /-- round 30: one of the four walks of `LoopTime.recCheckB`, with the time clamped only at the loops' back jumps -/
 theorem buffer_walk" ++ k ++ " : " ++ c ++ " = true := by native_decide
 ")
-  IO.FS.writeFile s!"{dir}/SiteMusic.lean" ("import Proof.RoomPause\nimport Proof.SiteMusic1\nimport Proof.SiteMusic2\nimport Proof.SiteMusic3\nimport Proof.SiteMusic4\nimport Theorems.LoopTime\n" ++ s!"/-! {privateNote} -/\n" ++ "
+  IO.FS.writeFile s!"{dir}/SiteMusic.lean" ("import Proof.RoomPause\nimport Proof.SiteMusic1\nimport Proof.SiteMusic2\nimport Proof.SiteMusic3\nimport Proof.SiteMusic4\nimport Proof.SiteMusic5\nimport Theorems.LoopTime\n" ++ s!"/-! {privateNote} -/\n" ++ "
 open Smbrta Smbrta.Rom
 set_option maxHeartbeats 0
 
@@ -5997,7 +5998,7 @@ high byte of each pointer of an `LDA (zp),Y`, at the screen update's pointer onl
 pattern. Round 29: the walks from the patterns with the time (`RoomLate.recCheckT`). Round 30: all four walks with the time, clamped only at the loops' back
 jumps (`LoopTime.recCheckB`) -/
 theorem buffer_records_check : LoopTime.recCheckB sy screenNames ctx musicTab recL0 recL6 = true :=
-  LoopTime.recCheckB_of buffer_records_small buffer_walk1 buffer_walk2 buffer_walk3 buffer_walk4
+  LoopTime.recCheckB_of buffer_records_small buffer_walk1 buffer_walk2 (LoopTime.walk3H_of buffer_walk3 buffer_walk5) buffer_walk4
 
 /-- the facts of `RoomMusic` and the check, with the same table -/
 theorem buffer_music : ∃ T L₀ L₆, RoomMusic.Facts sy ctx pipeBoundNames pipeEndData (SideChangeEnd.refs2 sideBoundNames sideEndNames (SideTransition.entry ctx)) screenNames T ∧
@@ -17417,6 +17418,7 @@ structure FramesCount where
   /-- round 37 (measured): frames that start with the scroll lock not 0, with the timers' control not 0 -/
   lockN : Nat := 0
   timerN : Nat := 0
+  goodN : Nat := 0
 
 def FramesCount.bad (c : FramesCount) : Nat := c.lagMoved + c.one + c.mid + c.move + c.gain + c.impV + c.impF + c.impP + c.boxBad + c.ends + c.movesBad + c.boxM +
   c.lagArr + c.endPaused + c.spare + c.lagUnpaused + c.areaMoved
@@ -17433,7 +17435,7 @@ def spareHits (sy : Syms) (m0 m : Machine) (pad : UInt8) : Nat := Id.run do
   return n
 
 def FramesCount.str (c : FramesCount) : String :=
-  s!"frames {c.frames} (not in control {c.noCtl}, lag {c.lag}, moved on a lag frame {c.lagMoved}, not clean {c.unclean}); FAILS: OneFrame {c.one}, mid {c.mid}, `Frame` move {c.move} gain {c.gain} impedeV {c.impV} impedeF {c.impF} impedeP {c.impP}; kinds: quiet {c.quiet}, block of Left {c.blockL}, hit {c.hit}, mask stop {c.maskStop}; P' held at the edge {c.clamp}; a hit moving right with no push: largest v₂ {c.edgeV}; frames before J {c.boxN}, FAILS {c.boxBad}; OnFrames: Moves {c.moves}, masked {c.masked}, FAILS: end {c.ends}, Moves {c.movesBad} {c.why}, box from the scroll handler {c.boxM}; input at the routine not that of the two ends {c.inDiff}; masked at the mover: the model's speed {c.maskSame}, the speed 0 {c.maskZero}, not Pre ∧ Coll (so MaskStop) {c.maskStopNeed}; frames before J where a vertical byte changes after the scroll handler {c.vMid}; FAILS: lag frames at the player's routine {c.lagArr}, counted frames that end paused {c.endPaused}, frames with a store through an index to a byte of `spareI` {c.spare}, lag frames that end not paused {c.lagUnpaused}, frames that change the area's type, the swimming flag or the change of size {c.areaMoved}; round 28 (measured, not failures): frame starts against `NearM` {c.nearM}, frame starts with the side timer at most 1 and the place byte not pixel − left in [0, 256) {c.placeEq}; round 29 (measured): frames where `nearM` asks more than `NearA` {c.nearMore}; round 35 (measured): frames that come to a store of `SideLoop.Resid` {c.residN}; round 36 (measured): frames without `SideAcross.FactsAt` {c.factsN}; round 37 (measured): frames that start with the scroll lock not 0 {c.lockN}, with the timers' control not 0 {c.timerN}"
+  s!"frames {c.frames} (not in control {c.noCtl}, lag {c.lag}, moved on a lag frame {c.lagMoved}, not clean {c.unclean}); FAILS: OneFrame {c.one}, mid {c.mid}, `Frame` move {c.move} gain {c.gain} impedeV {c.impV} impedeF {c.impF} impedeP {c.impP}; kinds: quiet {c.quiet}, block of Left {c.blockL}, hit {c.hit}, mask stop {c.maskStop}; P' held at the edge {c.clamp}; a hit moving right with no push: largest v₂ {c.edgeV}; frames before J {c.boxN}, FAILS {c.boxBad}; OnFrames: Moves {c.moves}, masked {c.masked}, FAILS: end {c.ends}, Moves {c.movesBad} {c.why}, box from the scroll handler {c.boxM}; input at the routine not that of the two ends {c.inDiff}; masked at the mover: the model's speed {c.maskSame}, the speed 0 {c.maskZero}, not Pre ∧ Coll (so MaskStop) {c.maskStopNeed}; frames before J where a vertical byte changes after the scroll handler {c.vMid}; FAILS: lag frames at the player's routine {c.lagArr}, counted frames that end paused {c.endPaused}, frames with a store through an index to a byte of `spareI` {c.spare}, lag frames that end not paused {c.lagUnpaused}, frames that change the area's type, the swimming flag or the change of size {c.areaMoved}; round 28 (measured, not failures): frame starts against `NearM` {c.nearM}, frame starts with the side timer at most 1 and the place byte not pixel − left in [0, 256) {c.placeEq}; round 29 (measured): frames where `nearM` asks more than `NearA` {c.nearMore}; round 35 (measured): frames that come to a store of `SideLoop.Resid` {c.residN}; round 36 (measured): frames without `SideAcross.FactsAt` {c.factsN}; round 37 (measured): frames that start with the scroll lock not 0 {c.lockN}, with the timers' control not 0 {c.timerN}; round 38 (measured): frames with an instruction after the scroll handler's call that is not `AreaCastle.Good` {c.goodN}"
 
 /-- One frame from `cur` to `b`, as `SurfaceFrames` states it, where `a` is the machine when the routine of the frame before it ended: `cur` is `a`, or later by `lag` frames. `j` is the frame's number from control, or 0 -/
 def framesOne (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (B : PoleJoin.Box) (a cur b : Machine) (pad : UInt8) (j : Nat) (c0 : FramesCount) : FramesCount := Id.run do
@@ -17495,6 +17497,7 @@ def framesOne (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (B : Pol
   if ms.factsBad then c := { c with factsN := c.factsN + 1 }
   if ms.lockBad then c := { c with lockN := c.lockN + 1 }
   if ms.timerBad then c := { c with timerN := c.timerN + 1 }
+  if ms.goodBad then c := { c with goodN := c.goodN + 1 }
   if !ms.boxFails.isEmpty then
     c := { c with boxM := c.boxM + 1 }
     for w in ms.boxFails do
@@ -24876,6 +24879,304 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
       IO.println s!"    the crouch and size classes (crouch * 4 + size): {ccl}"
       let all := count (st.map fun A => RoomPause.keyP Zk E A)
       IO.println s!"    base keys of the whole table {all.length}"
+      flush
+    return 0
+  if mode == "d20real" then
+    -- round 38 (measured only): the four fields `roomOff₆`, `roomReads`, `roomLateU`, `roomLateS` on real frames of the room (the movie's, and own runs from
+    -- them, small and big, `runs` each, as in `recreal`): the frames each is asked on, what it depends on, and the largest values
+    let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
+    let mut t := powerOn cart 0
+    let mut seen := false
+    let mut k := 0
+    while k < inputs.size && (!seen || (peek t sy.GameEngineSubroutine).toUInt16 != sy.EngVerticalPipe) do
+      t := runFrame t inputs[k]!
+      seen := seen || controllable sy t
+      k := k + 1
+    while k < inputs.size && !controllable sy t do
+      t := runFrame t inputs[k]!
+      k := k + 1
+    let mut hist : Array Machine := #[t]
+    let mut hin : Array UInt8 := #[]
+    while k < inputs.size && peek t sy.GameEngineSubroutine != ev do
+      hin := hin.push inputs[k]!
+      t := runFrame t inputs[k]!
+      hist := hist.push t
+      k := k + 1
+    let kE := hist.size - 1
+    let q1 := LoopTime.sndQ sy m0
+    let q2 := fun pc => LoopTime.scrQ sy m0 pc && !LoopTime.sndQ sy m0 pc
+    let zS := SiteParts.ptrS sy m0
+    let lsT := txt.splitOn "\n"
+    let mI := fun (n : String) => ((ScreenPage.asmValue2 lsT n).getD 0) &&& 0x7FF
+    let musI := [mI "EventMusicBuffer", mI "EventMusicQueue", mI "AreaMusicBuffer", mI "AreaMusicQueue", mI "MusicOffset_Square1", mI "MusicOffset_Square2",
+      mI "MusicData", mI "MusicData" + 1, mI "Square1SoundBuffer", mI "Square2SoundBuffer"]
+    -- one frame: (largest offset at a use, uses, reads through the pointer, largest read address, records' loop back jumps, sound back jumps' largest dot,
+    -- sound back jumps run, screen loop back jumps' largest dot)
+    let frameM := fun (m : Machine) (i : UInt8) => Id.run do
+      let tt := m.frame + 1
+      let mut c : Machine := { m with pad := smbToPad i }
+      let mut r : Array Nat := #[0, 0, 0, 0, 0, 0, 0, 0]
+      let mut n := 0
+      while n < fuelPerFrame && !(c.frame ≥ tt || c.halted) do
+        if P.offAt.contains c.pc then
+          r := (r.set! 0 (Nat.max r[0]! (c.ram.get! P.offI).toNat)).set! 1 (r[1]! + 1)
+        if 0x8000 ≤ c.pc && c.prg.get! (c.pc &&& c.prgMask).toNat == 0xB1 && zS.contains (RoomBlocks.operand c) then
+          r := (r.set! 2 (r[2]! + 1)).set! 3 (Nat.max r[3]! (ScreenPage.readAddr c).toNat)
+        if q2 c.pc then r := (r.set! 4 (r[4]! + 1)).set! 7 (Nat.max r[7]! c.fdot)
+        if q1 c.pc then r := (r.set! 5 (Nat.max r[5]! c.fdot)).set! 6 (r[6]! + 1)
+        c := PipeEntryRule.nxt tt c
+        n := n + 1
+      return r
+    -- the classes: 0 the room's first frame, 1 U at 0 (after a frame from 6), 2 U at 6 (after a frame from 6: `roomOff₆`), 3 not U
+    let statusA := nmS.ad "PlayerStatus"
+    let big := fun (c : Machine) => poke (poke c sy.PlayerSize 0) statusA 1
+    let mut z : UInt64 := 71993
+    let mut okR := true
+    for (label, mk, nr) in [("movie", fun (c : Machine) => c, 1), ("small", fun (c : Machine) => c, runs), ("big", big, runs)] do
+      let mut cnt : Array Nat := #[0, 0, 0, 0]
+      let mut mx : Array (Array Nat) := #[#[0, 0, 0, 0, 0, 0, 0, 0], #[0, 0, 0, 0, 0, 0, 0, 0], #[0, 0, 0, 0, 0, 0, 0, 0], #[0, 0, 0, 0, 0, 0, 0, 0]]
+      let mut chains : Std.HashMap Nat Nat := {}
+      let mut offStart : Std.HashMap Nat Nat := {}
+      let mut mus : Std.HashMap String Nat := {}
+      let mut frames := 0
+      for q in List.range nr do
+        let a := if label == "movie" then 0 else 1 + (q * 7) % (kE - 2)
+        let mut c := mk hist[a]!
+        let mut prevC : Option UInt8 := if a == 0 then none else some (hist[a - 1]!.ram.get! cI)
+        let mut chain := 0
+        let mut f := 0
+        while f < (if label == "movie" then kE else 600) && (peek c sy.GameEngineSubroutine).toUInt16 == sy.Eng_PlayerCtrl do
+          z := z ^^^ (z <<< 13)
+          z := z ^^^ (z >>> 7)
+          z := z ^^^ (z <<< 17)
+          let w := ((z >>> 11) &&& 15).toNat
+          let ir : UInt8 := match w with
+              | 0 | 1 | 2 | 3 | 4 | 5 => 0x01
+              | 6 | 7 | 8 => 0x81
+              | 9 | 10 => 0x41
+              | 11 => 0xC1
+              | 12 => 0x02
+              | 13 => 0x82
+              | 14 => 0x00
+              | _ => ((z >>> 20) &&& 0xCF).toUInt8
+          let i : UInt8 := if label == "movie" then hin[f]! else ir
+          let cc := c.ram.get! cI
+          chain := if cc == 6 then chain + 1 else 0
+          let cls := match prevC with
+            | none => 0
+            | some 6 => if cc == 6 then 2 else 1
+            | some _ => 3
+          let r := frameM c i
+          cnt := cnt.set! cls (cnt[cls]! + 1)
+          mx := mx.set! cls ((List.range 8).foldl (fun (acc : Array Nat) j => acc.set! j (Nat.max acc[j]! (if j == 1 || j == 2 || j == 4 || j == 6 then r[j]! else r[j]!))) mx[cls]!)
+          if cls == 2 then
+            chains := chains.insert chain (chains.getD chain 0 + 1)
+            offStart := offStart.insert (c.ram.get! P.offI).toNat (offStart.getD (c.ram.get! P.offI).toNat 0 + 1)
+          let ms := toString (musI.map fun j => hex2 (c.ram.get! j))
+          mus := mus.insert ms (mus.getD ms 0 + 1)
+          prevC := some cc
+          c := runFrame c i
+          f := f + 1
+          frames := frames + 1
+      IO.println s!"{label} ({nr} runs, {frames} frames): the room's first {cnt[0]!}, U at 0 {cnt[1]!}, U at 6 (roomOff₆) {cnt[2]!}, not U {cnt[3]!}"
+      for (cn, j) in [("first", 0), ("U at 0", 1), ("U at 6", 2), ("not U", 3)] do
+        let v := mx[j]!
+        IO.println s!"  {cn}: largest offset at a use {v[0]!} (uses per frame up to {v[1]!}); reads through the pointer up to {v[2]!}, largest address {hex4 v[3]!.toUInt16}; screen loop back jumps up to {v[4]!} (largest dot {v[7]!}); sound back jumps up to {v[6]!} (largest dot {v[5]!})"
+      IO.println s!"  roomOff₆ frames: the chain of frames from 6 (length: frames) {(chains.toList.toArray.qsort (fun a b => a.1 < b.1)).toList}; the offset at the start {(offStart.toList.toArray.qsort (fun a b => a.1 < b.1)).toList}"
+      -- the frames that start with an event song or a queued song, or another song than the room's (the movie's first frame's pointer)
+      let r0 := hist[0]!
+      let ambS := hex2 (r0.ram.get! (mI "AreaMusicBuffer"))
+      let pre0 := "[00, 00, " ++ ambS ++ ", 00, "
+      let pLo := hex2 (r0.ram.get! (mI "MusicData"))
+      let pHi := hex2 (r0.ram.get! (mI "MusicData" + 1))
+      let other := mus.toList.filter fun q => !(q.1.startsWith pre0) || !((q.1.splitOn ", ").getD 6 "" == pLo && (q.1.splitOn ", ").getD 7 "" == pHi)
+      IO.println s!"  frames that start with an event song, a queued song or another song than the room's: {other.foldl (fun a q => a + q.2) 0} ({other.length} kinds)"
+      IO.println s!"  music bytes at the frames' starts (event buffer, event queue, area buffer, area queue, sq1 offset, sq2 offset, pointer lo, hi, sq1 sfx, sq2 sfx): {mus.size} kinds"
+      for (s, n) in ((mus.toList.toArray.qsort (fun a b => a.2 > b.2)).toList.take 12) do
+        IO.println s!"    {s}: {n}"
+      flush
+      if frames == 0 then okR := false
+    return (if okR then 0 else 1)
+  if mode.startsWith "d20walks" then
+    -- round 38 (measured only; the proof's checks are `LoopTime.walk1B` .. `walk4B`, natively in `Proof.SiteMusic1` .. `4`): the walks `d20walks:K..`, one
+    -- digit per walk, natively, with their times
+    let ks := ((mode.splitOn ":").getD 1 "1234").toList
+    let nm := PipeChangeBound.namesOf txt
+    let nx := PipeChangeEnd.namesOf txt
+    let e := PipeTransition.entry m0
+    let T0 ← IO.lazyPure fun _ => PipeChangeEnd.tablesOf sy nx m0
+    let song ← IO.lazyPure fun _ => PipeChangeEnd.songTable nx m0 5327
+    let d0 := PipeChangeEnd.assemble sy nx m0 song T0.2.1 T0.1 T0.2.2.1 T0.2.2.2 0 0
+    let dd ← IO.lazyPure fun _ => PipeChangeEnd.dotsOf d0 e
+    let d : PipeChangeEnd.Data := { d0 with dl := dd.1, dh := dd.2 }
+    let rT ← IO.lazyPure fun _ => PipeChangeEnd.timeRows (PipeChangeEnd.timeCtx sy nm d e) d e
+    let cs := RoomStart.ctlStates sy rT
+    let t0 : StepWrites.SState := (RoomMusic.tabIdx nmS).filterMap fun i =>
+      match cs.map (·.getK i) with
+      | a :: l => some (i, l.foldl TaintRun.AB.join a)
+      | [] => none
+    let T ← musicTable sy m0 nmS t0 false
+    let (L, L6) ← recPatterns sy nmS m0 T false
+    let mut okW := true
+    for k in ks do
+      let t1 ← IO.monoMsNow
+      let ok ← IO.lazyPure fun _ => match k with
+        | '1' => LoopTime.walk1B sy nmS m0 T L L6
+        | '2' => LoopTime.walk2B sy nmS m0 T L L6
+        | '3' => LoopTime.walk3B sy nmS m0 T L6
+        | 'a' => -- round 37's walk (ii): the old walk's check with the clamp at the sound routine's back jumps
+          LoopTime.walkChk sy nmS m0 (RoomLate.fixCuts m0 (BufferRecords.noRegs (BufferRecords.zO sy nmS m0))) (RoomMusic.regM sy m0 nmS T)
+            (some (BufferRecords.fpcOf sy m0)) (BufferRecords.ptrBytes sy m0) (LoopTime.starts0S sy nmS m0 L)
+            (LoopTime.finAnd (BufferRecords.fin0 (EntryBuffer.ctlI nmS) L L6) (SideRead.finX (ScreenPage.placesR sy nmS m0) (LoopTime.stR sy nmS m0)))
+            (LoopTime.chk2X (ScreenPage.placesR sy nmS m0) (ScreenPage.envR sy nmS m0) (RoomMusic.regM sy m0 nmS T) (LoopTime.spR sy nmS m0) (LoopTime.stR sy nmS m0)
+              (LoopTime.rtR sy nmS m0)) (LoopTime.sndQ sy m0)
+        | 'x' => LoopTime.walk3B sy nmS m0 T (L6.take 3)
+        | 'y' => LoopTime.walk3B sy nmS m0 T (L6.drop 3)
+        | 'b' => -- round 37's walk (iii)
+          LoopTime.walkChk sy nmS m0 (RoomLate.fixCuts m0 (BufferRecords.noRegs (BufferRecords.zOC sy nmS m0))) (RoomMusic.regM sy m0 nmS T)
+            (some (BufferRecords.fpcOf sy m0)) (BufferRecords.ptrBytes sy m0) (LoopTime.starts6S sy nmS m0 L6)
+            (SideRead.finX (ScreenPage.placesR sy nmS m0) (LoopTime.stR sy nmS m0))
+            (LoopTime.chk2X (ScreenPage.placesR sy nmS m0) (ScreenPage.envR sy nmS m0) (RoomMusic.regM sy m0 nmS T) (LoopTime.spR sy nmS m0) (LoopTime.stR sy nmS m0)
+              (LoopTime.rtR sy nmS m0)) (LoopTime.sndQ sy m0)
+        | _ => LoopTime.walk4B sy nmS m0 T
+      IO.println s!"  LoopTime.walk{k}B {ok} ({(← IO.monoMsNow) - t1} ms)"
+      flush
+      if !ok then okW := false
+    return (if okW then 0 else 1)
+  if mode.startsWith "d20snd" then
+    -- round 38 (measured only): one walk of `LoopTime.recCheckB` (`d20snd:W:Q`, W = i, ii, iii, iv) searched with the clamp at Q: `cur` (the walk's own),
+    -- `none` (no clamp), `scr` (only the screen update's loop's back jumps); where the last dot grows in the sound routine, and the music bytes there
+    let ps := (mode.splitOn ":").drop 1
+    let wSel := ps.getD 0 "ii"
+    let qSel := ps.getD 1 "none"
+    let nm := PipeChangeBound.namesOf txt
+    let nx := PipeChangeEnd.namesOf txt
+    let e := PipeTransition.entry m0
+    let T0 ← IO.lazyPure fun _ => PipeChangeEnd.tablesOf sy nx m0
+    let song ← IO.lazyPure fun _ => PipeChangeEnd.songTable nx m0 5327
+    let d0 := PipeChangeEnd.assemble sy nx m0 song T0.2.1 T0.1 T0.2.2.1 T0.2.2.2 0 0
+    let dd ← IO.lazyPure fun _ => PipeChangeEnd.dotsOf d0 e
+    let d : PipeChangeEnd.Data := { d0 with dl := dd.1, dh := dd.2 }
+    let rT ← IO.lazyPure fun _ => PipeChangeEnd.timeRows (PipeChangeEnd.timeCtx sy nm d e) d e
+    let cs := RoomStart.ctlStates sy rT
+    let t0 : StepWrites.SState := (RoomMusic.tabIdx nmS).filterMap fun i =>
+      match cs.map (·.getK i) with
+      | a :: l => some (i, l.foldl TaintRun.AB.join a)
+      | [] => none
+    let T ← musicTable sy m0 nmS t0 false
+    let G := RoomMusic.regM sy m0 nmS T
+    let (L, L6) ← recPatterns sy nmS m0 T false
+    let Z := BufferRecords.zO sy nmS m0
+    let fpc := BufferRecords.fpcOf sy m0
+    let fz0 := BufferRecords.ptrBytes sy m0
+    let D := RoomLate.sndDot
+    let K := LoopTime.knownS sy nmS
+    let qS := fun (pc : UInt16) => LoopTime.scrQ sy m0 pc && !LoopTime.sndQ sy m0 pc
+    let sp := EraseRange.splitD (EraseRange.splitData sy m0 P)
+    let kb := EraseRange.keyL (EraseRange.keyData sy m0 P)
+    let ad := EraseRange.advAt sy m0 P
+    IO.println s!"the music table: {T.length} states; the region {hex4 G.call} .. {hex4 G.ret}; the sound routine {hex4 sy.SoundEngine}"
+    let tix := RoomMusic.tabIdx nmS
+    let tS := fun (A : TaintRun.AS) => tix.map fun i => abS (A.getK i)
+    let ws := [("i", RoomLate.fixCuts m0 Z, [(r, K)], none, LoopTime.scrQ sy m0),
+        ("ii", RoomLate.fixCuts m0 (BufferRecords.noRegs Z), LoopTime.starts0S sy nmS m0 L, some fpc, LoopTime.sndQ sy m0),
+        ("iii", RoomLate.fixCuts m0 (BufferRecords.noRegs (BufferRecords.zOC sy nmS m0)), LoopTime.starts6S sy nmS m0 L6, some fpc, LoopTime.sndQ sy m0),
+        ("iv", RoomLate.fixCuts m0 (ScreenPage.aidsOf sy nmS m0), [(BufferRecords.ref6 nmS m0, K)], none, LoopTime.scrQ sy m0)]
+    for (nmw, Zw, RK, pre, sqC) in ws do
+      if nmw != wSel then continue
+      let sq : UInt16 → Bool := if qSel == "cur" then sqC else if qSel == "scr" then qS else fun _ => false
+      -- round 38: the dot of the clamp, `d20snd:W:Q:split:cap:D` (default `RoomLate.sndDot`)
+      let D := if (ps.getD 4 "").toNat! == 0 then D else (ps.getD 4 "").toNat!
+      let fz := if pre.isSome then fz0 else []
+      let withS := ps.getD 2 "" == "split"
+      let Zr := if withS then SoundLoops.aidsS sy nmS m0 (EraseRange.aidsV sy m0 P Zw) else EraseRange.aidsV sy m0 P Zw
+      let Ru := EraseRange.rulesOf sy m0 P Zr
+      let fy := if withS then SoundLoops.forgetS sy nmS m0 Zw else EraseRange.forgetV sy m0 Zw P
+      let sp := if withS then SoundLoops.splitS (EraseRange.splitData sy m0 P) (SoundLoops.sndData sy nmS m0) else sp
+      let ad := if withS then SoundLoops.advS sy nmS m0 else ad
+      if withS then
+        let Ds := SoundLoops.sndData sy nmS m0
+        IO.println s!"  the sound's split: queue's load {hex4 Ds.mq} (byte {Ds.qI}), buffer's load {hex4 Ds.eb} (byte {Ds.bI}, bit {hex2 Ds.vb}), square 1's fetch {hex4 Ds.fs} (byte {Ds.sI}), after its loop {hex4 Ds.fe}"
+      let t1 ← IO.monoMsNow
+      flush
+      let cap := (ps.getD 3 "0").toNat!
+      let X ← if cap == 0 then IO.lazyPure fun _ => EraseRange.searchBV sp Ru P Zr fy ad E kb G pre fz RK sq D else do
+        -- the same search, run here with a cap on the states taken and the progress printed
+        let Zp := RoomPause.aidsP Zr G
+        let ops := (TaintRun.aRows E).toArray
+        let S0 := (RK.flatMap fun q => ScreenPage.startsR q.1 q.2).map fun S => { S with log := [] }
+        let S := match pre with
+          | some fpc => (S0.flatMap (BufferRecords.preWalk P E ops G fpc)).map fun S => { BufferRecords.forgetL fz S with log := [] }
+          | none => S0
+        let C0 := EraseRange.cfg0 P E
+        let mut X : ScreenPage.SearchS := S.foldl (EraseRange.routeV P Zp fy E kb sq D) {}
+        let mut it := 0
+        let mut hp : Std.HashMap Nat Nat := {}
+        while it < cap do
+          match X.pending.minEntry? with
+          | none => break
+          | some (q, A) =>
+            let K := EraseRow.keyR Zp E kb A
+            X := { X with pending := X.pending.erase q, pendKey := X.pendKey.erase K }
+            hp := hp.insert A.pc.toNat (hp.getD A.pc.toNat 0 + 1)
+            X := EraseRange.runV sp Ru Zp fy ad kb G C0 sq D X A
+            it := it + 1
+            if it % 50000 == 0 then
+              IO.println s!"    taken {it}: {X.done.size} keys, {X.steps} steps, {X.joins} joins, pending {X.pending.size}, lo {A.lo} hi {A.hi} at {hex4 A.pc} ({(← IO.monoMsNow) - t1} ms)"
+              IO.println s!"      most taken places: {((hp.toList.toArray.qsort (fun a b => a.2 > b.2)).toList.take 16).map fun q => (hex4 q.1.toUInt16, q.2)}"
+              flush
+              hp := {}
+        IO.println s!"    stopped after {it} taken states (pending {X.pending.size})"
+        pure X
+      IO.println s!"  ({nmw}, clamp {qSel}): search {X.done.size} keys, {X.steps} steps, {X.joins} joins, {X.fails} failures ({(← IO.monoMsNow) - t1} ms)"
+      flush
+      let sts := X.done.toList.map (·.2)
+      let inS := fun (A : TaintRun.AS) => decide (sy.SoundEngine ≤ A.pc) && A.pc != P.idle
+      let busy := sts.filter fun A => A.pc != P.idle
+      IO.println s!"    largest last dot away from the idle loop {busy.foldl (fun a A => Nat.max a A.hi) 0}; at the region's end {(sts.filter (·.pc == G.ret)).foldl (fun a A => Nat.max a A.hi) 0} ({(sts.filter (·.pc == G.ret)).length} states)"
+      for th in [10000, 15000, 20000, 40000, P.late] do
+        let o := sts.filter fun A => A.pc != P.idle && th ≤ A.hi
+        let oS := o.filter inS
+        IO.println s!"    last dot ≥ {th}: {o.length} states ({oS.length} in the sound routine's code)"
+      let topS := ((sts.filter fun A => A.pc != P.idle && 60000 ≤ A.hi).toArray.qsort (fun a b => a.hi > b.hi)).toList.take 16
+      IO.println s!"    states with last dot ≥ 60000: {topS.map fun A => (hex4 A.pc, A.lo, A.hi)}"
+      -- the sound routine's places with the largest last dot, in the order of the address
+      let hm := sts.foldl (fun (h : Std.HashMap Nat Nat) A => if inS A then h.insert A.pc.toNat (Nat.max (h.getD A.pc.toNat 0) A.hi) else h) {}
+      let big := (hm.toList.filter fun q => 12000 ≤ q.2).toArray.qsort (fun a b => a.1 < b.1)
+      IO.println s!"    sound places with last dot ≥ 12000: {big.size}: {(big.toList.take 60).map fun q => (hex4 q.1.toUInt16, q.2)}"
+      -- the first (least first dot) states over 12000 in the sound routine: their music bytes
+      let firsts := ((sts.filter fun A => inS A && 12000 ≤ A.hi).toArray.qsort (fun a b => a.lo < b.lo)).toList.take 12
+      for A in firsts do
+        IO.println s!"      {hex4 A.pc} lo {A.lo} hi {A.hi} a {abS A.a} x {abS A.x} y {abS A.y} music {tS A}"
+      -- the table and the walk's check of every table state, timed (walks ii and iii, with their check and end)
+      if nmw == "ii" || nmw == "iii" then
+        let finW := if nmw == "ii" then LoopTime.finAnd (BufferRecords.fin0 cI L L6) (SideRead.finX P (LoopTime.stR sy nmS m0)) else SideRead.finX P (LoopTime.stR sy nmS m0)
+        let chkW := LoopTime.chk2X P E G (LoopTime.spR sy nmS m0) (LoopTime.stR sy nmS m0) (LoopTime.rtR sy nmS m0)
+        let t2 ← IO.monoMsNow
+        let C := cfgOfX X P Zr fy E kb G pre fz finW
+        let cnt := fun (pc : UInt16) => (C.t.toList.filter (·.pc == pc)).length
+        let Ds := SoundLoops.sndData sy nmS m0
+        IO.println s!"    table {C.t.size}; at the queue's load {cnt Ds.mq}, the buffer's load {cnt Ds.eb}, the fetch {cnt Ds.fs}, after its loop {cnt Ds.fe}"
+        flush
+        -- what keeps the table's states at the fetch apart: the bytes whose known bits differ among them, and the registers
+        let atF := C.t.toList.filter (·.pc == Ds.fs)
+        let grp := atF.foldl (fun (h : Std.HashMap String (List TaintRun.AS)) A => let k := toString (tS A); h.insert k (A :: h.getD k [])) {}
+        IO.println s!"    at the fetch: {atF.length} states in {grp.size} classes of the music table; the largest classes {((grp.toList.map (·.2.length)).toArray.qsort (· > ·)).toList.take 12}"
+        let diffs := (List.range 2048).filterMap fun i =>
+          let vs := (atF.map fun A => abS (A.getK i)).eraseDups
+          if vs.length ≥ 2 then some (i, vs.length) else none
+        IO.println s!"    bytes that differ among them ({diffs.length}): {(diffs.toArray.qsort (fun a b => a.2 > b.2)).toList.take 40}"
+        IO.println s!"    registers: a {(atF.map fun A => abS A.a).eraseDups.length}, x {(atF.map fun A => abS A.x).eraseDups.length}, y {(atF.map fun A => abS A.y).eraseDups.length}, p {(atF.map fun A => abS A.p).eraseDups.length}; bounds {(atF.map (·.log)).eraseDups.length}; first dots {(atF.map (·.lo)).eraseDups.length}"
+        flush
+        if (ps.getD 5 "") == "walk" then
+          let bad := C.t.toList.filter fun A => !EraseRange.walkV sp Ru G C chkW sq D ScreenPage.fuelS A
+          IO.println s!"    the walk's check: failing table states {bad.length} ({(← IO.monoMsNow) - t2} ms)"
+          flush
+      -- the music bytes of the states at the sound routine's entry
+      let atE := sts.filter (·.pc == sy.SoundEngine)
+      IO.println s!"    at the sound routine's entry: {atE.length} states; their music bytes: {(atE.map tS).eraseDups.length} kinds"
+      for A in (atE.take 80) do
+        IO.println s!"      hi {A.hi} music {tS A}"
       flush
     return 0
   if mode == "loopreal" then
