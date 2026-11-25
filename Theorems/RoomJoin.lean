@@ -1170,12 +1170,17 @@ structure RoomRun (sy : Syms) (m : Machine) (N : Nums) (S : FrameKeep.RealRun) (
   read_stop : ∀ n, C ≤ n → n < t0 → ¬FrameModel.CleanR sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (startAt sy m S b lim C n) (inpAt sy m S b lim C n)
       (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)) →
     fr.inp (n + 1) = FrameModel.readIn sy (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n) (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)))
-  /-- (round 34, page `1-1/c-7-8-2-OffDrop.md`) the last frame before `t0` that ends standing ends on the block's top, and every frame after it before `t0` ends in the air
-  above the block's top. With `offSlow` (since round 37 `offCollide`, in round 38 `offClamp`; since round 39 no field: `RoomRun.slow_run`, page `1-1/c-7-8-8-RoomQuiet.md`) in place of the field `Off` of `way` (and `offFloor`, `offStand` until round 34; since round 35
-  `RoomRun.next_E`, `RoomRun.off_stand` prove what they gave, page `1-1/c-7-8-3-OffStand.md`; and `offNear` until round 35, since round 36 `RoomRun.offNear_of`, page
-  `1-1/c-7-8-5-EntryVert.md`) -/
-  offTop : ∃ T, C ≤ T ∧ T < t0 ∧ (VertModel.vsOf sy (endAt sy m S b lim C T)).st = 0 ∧ (VertModel.vsOf sy (endAt sy m S b lim C T)).y.toNat = standY sy N.h ∧
-    ∀ j, T < j → j < t0 → (VertModel.vsOf sy (endAt sy m S b lim C j)).st ≠ 0 ∧ (VertModel.vsOf sy (endAt sy m S b lim C j)).y.toNat < standY sy N.h
+  /-- (round 40, page `1-1/c-7-8-9-TopEnd.md`) at the end of frame `t0 − 1` he stands on the block's top, or his vertical bytes are a state of a jump from the block's
+  top (`arcStart` and `arcSucc` from its height: the takeoff with some stored speed, then `vstep` with A or not on each frame, up to the floor's height) above the top. One
+  state. From round 34 to round 39 in its place the field `offTop` (page `1-1/c-7-8-2-OffDrop.md`): the last frame before `t0` that ends standing ends on the block's top,
+  and every frame after it before `t0` ends in the air above the top; with the proved facts `offTop` gives `topEnd` (the real frames after the takeoff follow the jump,
+  `VertAir.bridgeAll`), so `topEnd` asks no more. `RoomRun.off_gap_of` needs the stand before the takeoff only for a slow jump, and finds it from the state at `t0 − 1`
+  (`RoomRun.jump_back`). With `offSlow` (since round 37 `offCollide`, in round 38 `offClamp`; since round 39 no field: `RoomRun.slow_run`, page
+  `1-1/c-7-8-8-RoomQuiet.md`) in place of the field `Off` of `way` (and `offFloor`, `offStand` until round 34; since round 35 `RoomRun.next_E`, `RoomRun.off_stand`
+  prove what they gave, page `1-1/c-7-8-3-OffStand.md`; and `offNear` until round 35, since round 36 `RoomRun.offNear_of`, page `1-1/c-7-8-5-EntryVert.md`) -/
+  topEnd : ((VertModel.vsOf sy (endAt sy m S b lim C (t0 - 1))).st = 0 ∧ (VertModel.vsOf sy (endAt sy m S b lim C (t0 - 1))).y.toNat = standY sy N.h) ∨
+    ∃ x ∈ arcStart sy m (standY sy N.h) N.h, ∃ j w, Cert.Reach (arcSucc sy m N.h) x j w ∧ VertModel.vsOf sy (endAt sy m S b lim C (t0 - 1)) = w.s ∧
+      w.s.y.toNat < standY sy N.h
 
 section
 variable {sy : Syms} {m : Machine} {N : Nums} {S : FrameKeep.RealRun} {b lim : Nat}
@@ -1754,6 +1759,12 @@ def jumpAirCheck (sy : Syms) (m : Machine) : Bool := (List.range 16).all fun r =
 def offVfdCheck (sy : Syms) (m : Machine) (N : Nums) : Bool :=
   ((List.range 16).all fun r => (offRow sy m r).all fun t => (forcesR sy m N).contains t.vfd) && N.vStart.all fun s => (forcesR sy m N).contains s.vfd
 
+/-- **The check of the slow takeoffs from the whole rows** (round 40, `RoomRun.off_arc`): a takeoff from any of the 16 whole rows with a fall force of a slow takeoff from
+the block's top (`OffDrop.slowF`) read a stored speed below the air threshold. `OffDrop.slowAbs` is the same for the block's top only -/
+def slowAbsRow (sy : Syms) (m : Machine) (N : Nums) : Bool :=
+  (List.range 16).all fun r => (List.range 256).all fun v =>
+    !(OffDrop.slowF sy m (standY sy N.h) N.h).contains (jumpOffR sy m (16 * r).toUInt8 v.toUInt8).vfd || decide (v < sy.AirFastSpeed.toNat)
+
 /-- **The bound of `low_by` at frame `C + j`** (since round 27, page `1-1/c-7-5-20-LowBound.md`): up to `runF`, one frame at the top speed for each frame after
 `hitF − 1`, where he is left of the corner (`corner_late`); after `runF`, one frame at the top speed for each frame after `runF`. Past the corner by
 `16·top·(j − (hitF − 1)) − 1` or `16·top·(j − runF) − 1` -/
@@ -2039,6 +2050,9 @@ structure Checks (sy : Syms) (m : Machine) (N : Nums) : Prop where
   the threshold -/
   airM : FrameModel.airOK sy m (FrameModel.ctrlStack sy m) = true
   slowAbs : OffDrop.slowAbs sy m (standY sy N.h) N.h = true
+  /-- (round 40, page `1-1/c-7-8-9-TopEnd.md`) a takeoff from any whole row with the fall force of a slow takeoff from the block's top read a stored speed below the
+  threshold (`slowAbsRow_spec`, for `RoomRun.off_arc`: the stand before the takeoff is on a whole row, `stand_ok`) -/
+  slowAbsR : slowAbsRow sy m N = true
 
 /-! ## Lists of frames -/
 
@@ -5220,6 +5234,26 @@ theorem jump_vfd (hc : offVfdCheck sy m N = true) {y : UInt8} (hy : y &&& 0x0F =
   have h4 := List.all_eq_true.mp h3 _ hm
   exact List.contains_iff_mem.1 h4
 
+/-- (round 40) a takeoff from a whole row with the fall force of a slow takeoff from the block's top read a stored speed below the threshold (`slowAbsRow`) -/
+theorem slowAbsRow_spec (hc : slowAbsRow sy m N = true) {y : UInt8} (hy : y &&& 0x0F = 0) (abs : UInt8)
+    (hv : (jumpOffR sy m y abs).vfd ∈ OffDrop.slowF sy m (standY sy N.h) N.h) : abs.toNat < sy.AirFastSpeed.toNat := by
+  have h := row_all ⟨y.toNat, y.toNat_lt⟩
+  simp only [UInt8.ofNat_toNat] at h
+  obtain ⟨h1, h2⟩ := h hy
+  have h3 := List.all_eq_true.mp hc _ (List.mem_range.2 h1)
+  have h4 := List.all_eq_true.mp h3 abs.toNat (List.mem_range.2 abs.toNat_lt)
+  have e1 : (16 * (y >>> 4).toNat).toUInt8 = y := by
+    rw [show (16 * (y >>> 4).toNat).toUInt8 = UInt8.ofNat (16 * (y >>> 4).toNat) from rfl, h2]
+  have e2 : abs.toNat.toUInt8 = abs := by
+    rw [show abs.toNat.toUInt8 = UInt8.ofNat abs.toNat from rfl, UInt8.ofNat_toNat]
+  rw [e1, e2] at h4
+  simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h4
+  rcases h4 with h4 | h4
+  · have h5 : (OffDrop.slowF sy m (standY sy N.h) N.h).contains (jumpOffR sy m y abs).vfd = true := List.contains_iff_mem.2 hv
+    rw [h4] at h5
+    cases h5
+  · exact h4
+
 /-! ### Two states that differ only where a stand or a fall does not read (round 35, page `1-1/c-7-8-3-OffStand.md`)
 
 A stand keeps the jump force and the jump's origin (`StandNext`), and a takeoff writes both. A fall (the state 2) first copies the fall force into the jump force and does
@@ -8199,8 +8233,9 @@ theorem ab_of_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
 
 `read_vs` reads the frames only up to `t0`, but the walks of the room's frames hold up to the frame before the entry: a frame in the air is `vstepR` or its landing
 (`InRoom.air`), a frame that starts standing with no jump is `StandNext` (`InRoom.stand`), one with a jump the takeoff (`InRoom.jump`). So the vertical bytes of the
-machines after `t0` (`vE`) are followed to the frame before the entry, which `offNear_of` puts near the floor (the field `offNear` until round 35). Before `t0` the field `offTop` gives the last stand,
-on the block's top, and the frames after it above the block's top. -/
+machines after `t0` (`vE`) are followed to the frame before the entry, which `offNear_of` puts near the floor (the field `offNear` until round 35). At `t0 − 1` the field
+`topEnd` (since round 40; from round 34 to round 39 the field `offTop`: the last stand before `t0` on the block's top and the frames after it above the top) gives a stand
+on the block's top or a state of a jump from it above the top. -/
 
 /-- the vertical state at the end of the room's frame `n`, read from the machine (`fr.vs n` up to `t0`: `vs_fe`) -/
 abbrev vE (n : Nat) : VS := VertModel.vsOf sy (r.fe n)
@@ -8736,11 +8771,94 @@ theorem air_frame (H : Checks sy m N) (hr : r.InRoom) {n : Nat} (hC : r.C ≤ n)
         rw [h0]
         omega
 
+/-- (round 40) **the room's first frame is before `t0`**: at first control he is at the start position (`StartAt`), left of the goal (`fall_ok`) -/
+theorem C_lt_t0 (H : Checks sy m N) (st : StartAt sy N (r.fe r.C)) : r.C < r.t0 := by
+  rcases Nat.lt_or_ge r.C r.t0 with h | h
+  · exact h
+  · exfalso
+    have e : r.t0 = r.C := by have := r.t0_ge; omega
+    have h1 := r.past
+    rw [e] at h1
+    have h2 := (r.start_P st).2
+    have h3 := (fall_ok H.first).2.2.1
+    have h4 : (0 : Int) ≤ 16 * (top sy : Int) * (N.standF : Int) := Int.mul_nonneg (Int.mul_nonneg (by omega) (by omega)) (by omega)
+    omega
+
+/-- (round 40, page `1-1/c-7-8-9-TopEnd.md`) **the takeoff of a jump state**: if the room's frame `C + d` before the entry ends in the jump state, an earlier frame `T`
+ends standing, the frame after it comes to its player's routine with a jump, and every frame from `T + 1` to `C + d` ends in the jump state. Back from `C + d`: a frame that
+starts in the air keeps the state or lands (`InRoom.air`, `OffStand.air_keep`); one that starts standing with no jump ends standing or falling (`InRoom.stand`); at first
+control he falls (`StartAt`) -/
+theorem jump_back (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ d, r.C + d < r.E → (r.vE (r.C + d)).st = 1 →
+    ∃ T, r.C ≤ T ∧ T < r.C + d ∧ (r.vE T).st = 0 ∧ (FrameModel.readIn sy (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T))).jump = true ∧
+      ∀ j, T < j → j ≤ r.C + d → (r.vE j).st = 1
+  | 0, _, h1 => by
+    exfalso
+    have h2 : (VertModel.vsOf sy (r.fe r.C)).st = 2 := st.v.1
+    have h3 : (r.vE (r.C + 0)).st = 2 := h2
+    rw [h3] at h1
+    exact absurd h1 (by decide)
+  | d + 1, hE, h1 => by
+    have hC : r.C ≤ r.C + d := Nat.le_add_right _ _
+    have hE' : r.C + d + 1 < r.E := by omega
+    have e : r.C + (d + 1) = r.C + d + 1 := rfl
+    rw [e] at h1 ⊢
+    rcases r.st_012 hr hC (by omega) with h0 | h1' | h2
+    · cases hj : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm (r.C + d)) (r.inAt (r.C + d)) (r.arr (r.C + d)))).jump with
+      | false =>
+        exfalso
+        obtain ⟨_, _, _, _, h5⟩ := r.stand_E hr hC hE' h0 hj
+        rcases h5 with ⟨_, _, _, e4⟩ | ⟨e1, _, _, _⟩
+        · rcases e4 with e4 | e4 <;> rw [e4] at h1 <;> exact absurd h1 (by decide)
+        · rw [e1] at h1
+          exact absurd h1 (by decide)
+      | true =>
+        refine ⟨r.C + d, hC, Nat.lt_succ_self _, h0, hj, fun j hj1 hj2 => ?_⟩
+        rw [show j = r.C + d + 1 by omega]
+        exact h1
+    · obtain ⟨T, hT1, hT2, hT3, hT4, hT5⟩ := jump_back H hr st d (by omega) h1'
+      refine ⟨T, hT1, by omega, hT3, hT4, fun j hj1 hj2 => ?_⟩
+      rcases Nat.lt_or_ge j (r.C + d + 1) with h | h
+      · exact hT5 j hj1 (by omega)
+      · rw [show j = r.C + d + 1 by omega]
+        exact h1
+    · exfalso
+      obtain ⟨a, _, e⟩ := r.air_E hr hC hE' (by rw [h2]; decide)
+      have hk := (OffStand.air_keep H.keepA (s := r.vE (r.C + d)) (Or.inr h2) a).2.2
+      rcases e with e | ⟨_, e⟩
+      · rw [e] at h1
+        have : (vstepR sy m (r.vE (r.C + d)) a).st = 2 := hk.trans h2
+        rw [this] at h1
+        exact absurd h1 (by decide)
+      · rw [e] at h1
+        have : (VertAir.land (vstepR sy m (r.vE (r.C + d)) a)).st = 0 := rfl
+        rw [this] at h1
+        exact absurd h1 (by decide)
+
+/-- (round 40) **in the jump state the fall force stays**: from frame `T + 1` to frame `T + 1 + k` before the entry, every frame ending in the jump state, the fall force
+is that of frame `T + 1` (`InRoom.air`, `OffStand.air_keep`; a landing would end standing) -/
+theorem vfd_keep (H : Checks sy m N) (hr : r.InRoom) {T : Nat} (hC : r.C ≤ T) :
+    ∀ k, T + 1 + k < r.E → (∀ j, T < j → j ≤ T + 1 + k → (r.vE j).st = 1) → (r.vE (T + 1 + k)).vfd = (r.vE (T + 1)).vfd
+  | 0, _, _ => rfl
+  | k + 1, hE, hall => by
+    have ih := vfd_keep H hr hC k (by omega) (fun j h1 h2 => hall j h1 (by omega))
+    have hs := hall (T + 1 + k) (by omega) (by omega)
+    have hs' := hall (T + 1 + k + 1) (by omega) (by omega)
+    obtain ⟨a, _, e⟩ := r.air_E hr (n := T + 1 + k) (by omega) (by omega) (by rw [hs]; decide)
+    have hk := OffStand.air_keep H.keepA (s := r.vE (T + 1 + k)) (Or.inl hs) a
+    rw [show T + 1 + (k + 1) = T + 1 + k + 1 by omega]
+    rcases e with e | ⟨_, e⟩
+    · rw [e]
+      exact hk.1.trans ih
+    · rw [e] at hs'
+      have : (VertAir.land (vstepR sy m (r.vE (T + 1 + k)) a)).st = 0 := rfl
+      rw [this] at hs'
+      exact absurd hs' (by decide)
+
 /-- **From the takeoff on the block's top to `t0 − 1`** (round 37): the stand at `T` ends `SlowAt` when the takeoff at `T + 1` read a stored speed below the threshold
 (the stored speed there is that of the stand's end; `absOr0`: at the end of a frame before `t0` the stored speed is `|v|` or the speed is 0), and the frames up to
 `t0 − 1`, the takeoff and those in the air, keep it (`air_frame`, with `clean` after their end of the move: `collide_clean`) -/
 theorem slow_start (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {T : Nat} (hC : r.C ≤ T) (hT : T + 1 < r.t0)
-    (hair : ∀ j, T < j → j < r.t0 → (r.vE j).st ≠ 0 ∧ (r.vE j).y.toNat < standY sy N.h)
+    (hair : ∀ j, T < j → j < r.t0 → (r.vE j).st ≠ 0)
     (hjT : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T))).jump = true)
     (habs : (peek (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T)) sy.Player_XSpeedAbsolute).toNat < sy.AirFastSpeed.toNat) :
     ∀ i, T + i ≤ r.t0 - 1 → SlowAt sy (r.fm (T + i))
@@ -8781,7 +8899,7 @@ theorem slow_start (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe 
         have e := r.vE_fm hr hn hEn
         have e2 : peek (r.fm (T + i)) sy.Player_State = (VertModel.vsOf sy (r.fm (T + i))).st := rfl
         rw [e2, e]
-        exact (hair (T + i) (by omega) (by omega)).1
+        exact hair (T + i) (by omega) (by omega)
     obtain ⟨_, _, b3⟩ := r.air_frame H hr hn hEn hair' ih (r.collide_clean hn (by omega))
     have enx : r.fe (T + (i + 1)) = PipeTransition.frame (r.fm (T + i)) (r.inAt (T + i)) := by
       rw [show T + (i + 1) = T + i + 1 by omega]
@@ -8996,67 +9114,21 @@ theorem slow_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
         rw [show D + i' + 1 = D + (i' + 1) by omega]
         omega
 
-/-- **After a jump from the block's top**: the last stand before `t0` is on the block's top at frame `T`, frame `T + 1 < t0` takes off, and the frames after it before
-`t0` are above the block's top (the field `offTop`). The real frames follow the jump (`InRoom.air`, `bridgeAll` on the jumps from the block's top) up to `t0 − 1`, and from
-there down to the floor (`descend_k`, `offNear_of`) or to a landing above it (`land_bound`; until round 34 one row above it, `pipe_bound`). A fast jump comes to the floor at least `aboveF` frames after
-`t0 − 1` (`dropOk`); a slow one at least `aboveS`, and if the entry came then, every frame from `t0 − 1` on would be one of the slow jump (`slowArcs`), which moves at most
-the air speed: too short of the mouth (`slow_mouth`). Until round 36 the field `offSlow` gave the air speed's bound; since round 37 `slow_run` proves it from the slow
-takeoff (`slowAbs`, `slow_start`), the air caps of the movement routine (`air_frame`) and the rest of the frame after the end of the move (`collideP_of`: the walk `InRoom.push`, and since round 39 the window of the position, `selR_window`, in place of the field `offClamp`) -/
-theorem off_arc (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {T : Nat} (hC : r.C ≤ T) (hT : T + 1 < r.t0) (h0 : (r.vE T).st = 0)
-    (hy : (r.vE T).y.toNat = standY sy N.h)
-    (hair : ∀ j, T < j → j < r.t0 → (r.vE j).st ≠ 0 ∧ (r.vE j).y.toNat < standY sy N.h) : r.t0 + N.aboveF ≤ r.E + 1 := by
+/-- **After a jump from the block's top**: the state at the end of frame `t0 − 1` is a state `w` of a jump from the block's top above the top (the field `topEnd`;
+until round 39 the field `offTop` gave the stand before the takeoff and the frames after it, and the real frames were shown to follow the jump up to `t0 − 1`). From
+`t0 − 1` the real frames follow the jump down to the floor (`descend_k`, `offNear_of`) or to a landing above it (`land_bound`; until round 34 one row above it,
+`pipe_bound`). A fast jump comes to the floor at least `aboveF` frames after `t0 − 1` (`dropOk`); a slow one at least `aboveS`, and if the entry came then, every
+frame from `t0 − 1` on would be one of the slow jump (`slowArcs`), which moves at most the air speed: too short of the mouth (`slow_mouth`). Until round 36 the field
+`offSlow` gave the air speed's bound; since round 37 `slow_run` proves it from the slow takeoff (`slowAbs`, `slow_start`), the air caps of the movement routine
+(`air_frame`) and the rest of the frame after the end of the move (`collideP_of`: the walk `InRoom.push`, and since round 39 the window of the position, `selR_window`,
+in place of the field `offClamp`). Since round 40 the takeoff is found from the state at `t0 − 1`: in a slow jump it is in the jump state (`slowArcs`), so the last
+frame before it that does not end in the jump state ends standing on a whole row and the next frame jumps (`jump_back`, `stand_ok`); the fall force stays in the jump
+state (`vfd_keep`), so the takeoff has the fall force of a slow takeoff from the block's top and read a stored speed below the threshold (`slowAbsRow`) -/
+theorem off_arc (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {x w : Arc} (hx : x ∈ arcStart sy m (standY sy N.h) N.h) {j : Nat}
+    (hw : Cert.Reach (arcSucc sy m N.h) x j w) (hCt : r.C < r.t0) (hws : r.vE (r.t0 - 1) = w.s) (hwy : w.s.y.toNat < standY sy N.h) :
+    r.t0 + N.aboveF ≤ r.E + 1 := by
   have hE0 := r.t0_le_E H hr
   have hsg : standY sy N.h ≤ groundY sy := Nat.sub_le _ _
-  -- frame `T + 1` takes off
-  have hjT : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T))).jump = true := by
-    cases hj : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T))).jump with
-    | true => rfl
-    | false =>
-      exfalso
-      have hsn := r.stand_E hr hC (by omega) h0 hj
-      obtain ⟨a1, a2⟩ := hair (T + 1) (by omega) (by omega)
-      obtain ⟨_, _, _, _, h5⟩ := hsn
-      rcases h5 with ⟨e1, _, _, _⟩ | ⟨e1, _, _, _⟩
-      · rw [e1] at a2
-        omega
-      · exact a1 e1
-  have hyT : (r.vE T).y = (standY sy N.h).toUInt8 := by rw [← hy]; exact (UInt8.ofNat_toNat).symm
-  have e1 := r.jump_E hr hC (by omega) hjT
-  rw [hyT] at e1
-  obtain ⟨x, hx, hxs⟩ := OffDrop.offAt_spec H.offT (peek (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T)) sy.Player_XSpeedAbsolute)
-  -- up to `t0 − 1` the real frames follow the jump
-  have phase : ∀ i, T + 1 + i ≤ r.t0 - 1 → ∃ v, Cert.Reach (arcSucc sy m N.h) x i v ∧ r.vE (T + 1 + i) = v.s := by
-    intro i
-    induction i with
-    | zero =>
-      intro _
-      exact ⟨x, Cert.Reach.refl _, by rw [Nat.add_zero, e1, hxs]⟩
-    | succ i ih =>
-      intro hi
-      obtain ⟨v, hv, hvs⟩ := ih (by omega)
-      obtain ⟨b1, b2⟩ := hair (T + 1 + i) (by omega) (by omega)
-      obtain ⟨c1, _⟩ := hair (T + 1 + i + 1) (by omega) (by omega)
-      have hnfv : (falling v.s && decide (groundY sy ≤ v.s.y.toNat)) = false := by
-        rw [← hvs]
-        simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not]
-        right
-        omega
-      have hb := VertAir.bridgeAll_of H.bridgeB hx hv
-      obtain ⟨a, _, e⟩ := r.air_E hr (n := T + 1 + i) (by omega) (by omega) b1
-      obtain ⟨v', hv', hv's⟩ := OffDrop.arcSucc_of (m := m) (h := N.h) hnfv a
-      refine ⟨v', OffDrop.reach_snoc hv hv', ?_⟩
-      rw [show T + 1 + (i + 1) = T + 1 + i + 1 by omega]
-      rcases e with e | ⟨_, e⟩
-      · rw [e, hvs, hv's]
-        exact hb.2 (OffDrop.arcSucc_ne_of hnfv) a
-      · exfalso
-        apply c1
-        rw [e]
-        rfl
-  obtain ⟨w, hw, hws⟩ := phase (r.t0 - 2 - T) (by omega)
-  rw [show T + 1 + (r.t0 - 2 - T) = r.t0 - 1 by omega] at hws
-  obtain ⟨_, hwy⟩ := hair (r.t0 - 1) (by omega) (by omega)
-  rw [hws] at hwy
   have hnfw : (falling w.s && decide (groundY sy ≤ w.s.y.toNat)) = false := by
     simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not]
     right
@@ -9089,13 +9161,25 @@ theorem off_arc (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
             obtain ⟨s1, s2⟩ := OffDrop.slowArcs_spec H.slowB hx (arc_short H hx hxv) hxv hfast
             rw [hvs']
             exact ⟨s1, s2⟩
-        -- the takeoff read a stored speed below the threshold (`slowAbs`), and from it the frames are `SlowAt` up to `t0 − 1`
-        have hvx : (OffDrop.offR sy m (standY sy N.h).toUInt8 (peek (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T)) sy.Player_XSpeedAbsolute)).vfd ∈
+        -- the takeoff: the last frame before `t0 − 1` that does not end in the jump state ends standing, and the next frame jumps (`jump_back`)
+        obtain ⟨w1, w2⟩ := OffDrop.slowArcs_spec H.slowB hx (arc_short H hx hw) hw hfast
+        have hst1 : (r.vE (r.C + (r.t0 - 1 - r.C))).st = 1 := by
+          rw [show r.C + (r.t0 - 1 - r.C) = r.t0 - 1 by omega, hws]
+          exact w1
+        obtain ⟨T, hCT, hTD, h0, hjT, hall⟩ := r.jump_back H hr st (r.t0 - 1 - r.C) (by omega) hst1
+        rw [show r.C + (r.t0 - 1 - r.C) = r.t0 - 1 by omega] at hTD hall
+        -- the takeoff has the fall force of the state at `t0 − 1`, a slow one, and so read a stored speed below the threshold
+        have hvf := r.vfd_keep H hr hCT (r.t0 - 1 - (T + 1)) (by omega) (fun j' h1 h2 => hall j' h1 (by omega))
+        rw [show T + 1 + (r.t0 - 1 - (T + 1)) = r.t0 - 1 by omega] at hvf
+        have e1 := r.jump_E hr hCT (by omega) hjT
+        have hrow := (r.stand_ok H hr (T - r.C) (by omega))
+        rw [show r.C + (T - r.C) = T by omega] at hrow
+        have hv0 : (jumpOffR sy m (r.vE T).y (peek (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T)) sy.Player_XSpeedAbsolute)).vfd ∈
             OffDrop.slowF sy m (standY sy N.h) N.h := by
-          rw [← hxs]
-          exact List.mem_map.2 ⟨x, List.mem_filter.2 ⟨hx, by simp [hfast]⟩, rfl⟩
-        have habs := OffDrop.slowAbs_spec H.slowAbs _ hvx
-        have hK := r.slow_start H hr st hC hT hair hjT habs (r.t0 - 1 - T) (by omega)
+          rw [← e1, ← hvf, hws]
+          exact w2
+        have habs := slowAbsRow_spec H.slowAbsR (hrow h0).2.2 _ hv0
+        have hK := r.slow_start H hr st hCT (by omega) (fun j' h1 h2 => by rw [hall j' h1 (by omega)]; decide) hjT habs (r.t0 - 1 - T) (by omega)
         rw [show T + (r.t0 - 1 - T) = r.t0 - 1 by omega] at hK
         have hrun := r.slow_run H hr st (D := r.t0 - 1) (by omega) (by omega) (by omega) hK hslow N.aboveS (Nat.le_refl _)
         have hstep : ∀ i, i < N.aboveS → posP sy (r.fe (r.t0 - 1 + i + 1)) ≤ posP sy (r.fe (r.t0 - 1 + i)) + 16 * ((sy.AirFastSpeed.toNat : Int) - 1) :=
@@ -9139,6 +9223,75 @@ theorem off_arc (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
       exact ha
     exact fromFloor _ v' (OffDrop.reach_snoc hv hv') hfv' (by omega)
 
+/-- (round 40, page `1-1/c-7-8-9-TopEnd.md`) **The old field `offTop` gives `topEnd`**: a stand on the block's top at `T` before `t0`, with every frame after it
+before `t0` in the air above the top, makes the state at the end of `t0 − 1` that stand (`T = t0 − 1`) or a state of the jump from it above the top: frame `T + 1` takes
+off (with no jump it would keep the height or fall, `InRoom.stand`), the takeoff is the first state of a jump from the block's top (`offT`), and the real frames up to
+`t0 − 1` follow that jump (`InRoom.air`, `bridgeB`; they do not land, and above the top they are not at the floor's height). So the field `topEnd` asks no more than
+`offTop` did (until round 39 this was the first half of `off_arc`) -/
+theorem topEnd_of_offTop (H : Checks sy m N) (hr : r.InRoom) {T : Nat} (hC : r.C ≤ T) (hT : T < r.t0) (h0 : (r.vE T).st = 0)
+    (hy : (r.vE T).y.toNat = standY sy N.h)
+    (hair : ∀ j, T < j → j < r.t0 → (r.vE j).st ≠ 0 ∧ (r.vE j).y.toNat < standY sy N.h) :
+    ((r.vE (r.t0 - 1)).st = 0 ∧ (r.vE (r.t0 - 1)).y.toNat = standY sy N.h) ∨
+      ∃ x ∈ arcStart sy m (standY sy N.h) N.h, ∃ j w, Cert.Reach (arcSucc sy m N.h) x j w ∧ r.vE (r.t0 - 1) = w.s ∧ w.s.y.toNat < standY sy N.h := by
+  rcases Nat.lt_or_ge (T + 1) r.t0 with hT1 | hT1
+  · right
+    have hE0 := r.t0_le_E H hr
+    have hsg : standY sy N.h ≤ groundY sy := Nat.sub_le _ _
+    -- frame `T + 1` takes off
+    have hjT : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T))).jump = true := by
+      cases hj : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T))).jump with
+      | true => rfl
+      | false =>
+        exfalso
+        have hsn := r.stand_E hr hC (by omega) h0 hj
+        obtain ⟨a1, a2⟩ := hair (T + 1) (by omega) (by omega)
+        obtain ⟨_, _, _, _, h5⟩ := hsn
+        rcases h5 with ⟨e1, _, _, _⟩ | ⟨e1, _, _, _⟩
+        · rw [e1] at a2
+          omega
+        · exact a1 e1
+    have hyT : (r.vE T).y = (standY sy N.h).toUInt8 := by rw [← hy]; exact (UInt8.ofNat_toNat).symm
+    have e1 := r.jump_E hr hC (by omega) hjT
+    rw [hyT] at e1
+    obtain ⟨x, hx, hxs⟩ := OffDrop.offAt_spec H.offT (peek (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T)) sy.Player_XSpeedAbsolute)
+    -- up to `t0 − 1` the real frames follow the jump
+    have phase : ∀ i, T + 1 + i ≤ r.t0 - 1 → ∃ v, Cert.Reach (arcSucc sy m N.h) x i v ∧ r.vE (T + 1 + i) = v.s := by
+      intro i
+      induction i with
+      | zero =>
+        intro _
+        exact ⟨x, Cert.Reach.refl _, by rw [Nat.add_zero, e1, hxs]⟩
+      | succ i ih =>
+        intro hi
+        obtain ⟨v, hv, hvs⟩ := ih (by omega)
+        obtain ⟨b1, b2⟩ := hair (T + 1 + i) (by omega) (by omega)
+        obtain ⟨c1, _⟩ := hair (T + 1 + i + 1) (by omega) (by omega)
+        have hnfv : (falling v.s && decide (groundY sy ≤ v.s.y.toNat)) = false := by
+          rw [← hvs]
+          simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not]
+          right
+          omega
+        have hb := VertAir.bridgeAll_of H.bridgeB hx hv
+        obtain ⟨a, _, e⟩ := r.air_E hr (n := T + 1 + i) (by omega) (by omega) b1
+        obtain ⟨v', hv', hv's⟩ := OffDrop.arcSucc_of (m := m) (h := N.h) hnfv a
+        refine ⟨v', OffDrop.reach_snoc hv hv', ?_⟩
+        rw [show T + 1 + (i + 1) = T + 1 + i + 1 by omega]
+        rcases e with e | ⟨_, e⟩
+        · rw [e, hvs, hv's]
+          exact hb.2 (OffDrop.arcSucc_ne_of hnfv) a
+        · exfalso
+          apply c1
+          rw [e]
+          rfl
+    obtain ⟨w, hw, hws⟩ := phase (r.t0 - 2 - T) (by omega)
+    rw [show T + 1 + (r.t0 - 2 - T) = r.t0 - 1 by omega] at hws
+    obtain ⟨_, hwy⟩ := hair (r.t0 - 1) (by omega) (by omega)
+    rw [hws] at hwy
+    exact ⟨x, hx, _, w, hw, hws, hwy⟩
+  · left
+    rw [show r.t0 - 1 = T by omega]
+    exact ⟨h0, hy⟩
+
 /-- the floor's height is a whole row (`floorRow`) -/
 theorem ground_row (H : Checks sy m N) : groundY sy % 16 = 0 := by
   have hk : UInt8.ofNat ((groundY sy) % 256) = (groundY sy).toUInt8 := UInt8.toNat_inj.mp (by simp [Nat.toUInt8])
@@ -9148,7 +9301,7 @@ theorem ground_row (H : Checks sy m N) : groundY sy % 16 = 0 := by
   omega
 
 /-- **After a stand on the block's top at the end of frame `t0 − 1`**: with the jump force put to the fall force and the origin to the block's top it is a state of
-`standFam` (the field `offTop`; `stand_ok`: no vertical speed; `vfd_ok`: a fall force of the room), it is `SimV` to that state, and from that state no state of `offNext`
+`standFam` (the field `topEnd`, until round 39 `offTop`; `stand_ok`: no vertical speed; `vfd_ok`: a fall force of the room), it is `SimV` to that state, and from that state no state of `offNext`
 is near the floor for `aboveF − 1` frames (`standB`, `offB_gap_sim`). Until round 34 the field `offStand` gave the jump force, the fall force and the origin -/
 theorem off_stand (H : Checks sy m N) (hr : r.InRoom) (hC : r.C ≤ r.t0 - 1) (h1 : 1 ≤ r.t0) (h0 : (r.vE (r.t0 - 1)).st = 0)
     (hy : (r.vE (r.t0 - 1)).y.toNat = standY sy N.h) : r.t0 + N.aboveF ≤ r.E + 1 := by
@@ -9165,16 +9318,15 @@ theorem off_stand (H : Checks sy m N) (hr : r.InRoom) (hC : r.C ≤ r.t0 - 1) (h
   have h2 := H.nums.off_two
   omega
 
-/-- **The entry comes at least `aboveF − 1` frames after `t0`** (round 34, page `1-1/c-7-8-2-OffDrop.md`): from the last stand before `t0` on the block's top (the field
-`offTop`), after a jump from it (`off_arc`) or from a stand there at `t0 − 1` (`off_stand`). Until round 33 the field `Off` of `way` -/
+/-- **The entry comes at least `aboveF − 1` frames after `t0`** (round 34, page `1-1/c-7-8-2-OffDrop.md`): from the state at the end of frame `t0 − 1` (the field
+`topEnd`, since round 40, page `1-1/c-7-8-9-TopEnd.md`), a state of a jump from the block's top above it (`off_arc`) or a stand on it (`off_stand`). From round 34 to
+round 39 from the last stand before `t0` on the block's top (the field `offTop`). Until round 33 the field `Off` of `way` -/
 theorem off_gap_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : r.t0 < r.E ∧ r.t0 + N.aboveF ≤ r.E + 1 := by
-  obtain ⟨T, hC, hT, h0, hy, hair⟩ := r.offTop
+  have hCt := r.C_lt_t0 H st
   have hb : r.t0 + N.aboveF ≤ r.E + 1 := by
-    rcases Nat.lt_or_ge (T + 1) r.t0 with h | h
-    · exact r.off_arc H hr st hC h h0 hy hair
-    · have e : T = r.t0 - 1 := by omega
-      subst e
-      exact r.off_stand H hr hC (by omega) h0 hy
+    rcases r.topEnd with ⟨h0, hy⟩ | ⟨x, hx, j, w, hw, hws, hwy⟩
+    · exact r.off_stand H hr (by omega) (by omega) h0 hy
+    · exact r.off_arc H hr st hx hw hCt hws hwy
   have h2 := H.nums.off_two
   exact ⟨by omega, hb⟩
 

@@ -16,7 +16,8 @@ agree. So the parser's reads of the area's data give exact bytes, and the walk k
 the offsets where that lets states join (after the decoder, at the dispatch for another routine than the castle's, at the loop's test of the length). In the
 area's data no castle object at an even offset up to the end mark starts at a row above 10; the walk checks the row at the loop's head (`okC`).
 
-So `OnFrames.castleRow` is asked only on a frame that has an instruction that is not `Good`. The walk keeps nothing across frames. The search that makes the
+So `OnFrames.castleRow` is asked only on a frame that has an instruction that is not `Good` (round 39: the field is gone, every frame keeps the facts of `Good`
+and the row is a theorem on every frame, `AreaInv.frame_inv`; the route no longer uses `castle_frame`). The walk keeps nothing across frames. The search that makes the
 table is no part of the proof; the check is `check`. There is no game data in this file: the bytes, the loads and the routines are symbols or found in the
 program (`placesOf`), the end mark is read from the program, and the pointer's value is read from the machine at control. Page: `1-1/e-2-10-3-28-AreaCastle.md`.
 -/

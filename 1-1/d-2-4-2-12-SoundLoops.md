@@ -60,7 +60,7 @@ Each split is a cover: every machine that the state covers is covered by one of 
 
 **The search.** After the fetch's loop the search forgets the offset and the registers (`forgetS`, `aidsS`), so that the 256 pieces meet again, and it runs the pieces through the loop before it stores them (`advS`). This is no part of the proof: the walk checks the table that the search finds.
 
-**The walks (i) and (iv) keep the clamp.** They start from buffers that the walk does not know, and clamp the time at the screen update's loop too. With the clamp only at the screen update's loop and the music splits, walk (iv)'s search has 419,560 states and 2 of them at the cap, at the wait for the sprite-0 flag: from the screen update's clamp at dot 9,000, the walk's bound after the sound routine and the timers passes the dot where the flag is set, and the walk waits into the next frame. With the screen update's clamp at dot 8,000 the same 2 states of walk (iv), and 2 states of walk (i), still wait into the next frame (the bound at the end of the sound, the pads and the pause is then 14,426 and 14,423). So walks (i) and (iv) keep `scrQ`, and the field `roomLateU` stays as it was.
+**The walks (i) and (iv) keep the clamp.** They start from buffers that the walk does not know, and clamp the time at the screen update's loop too. With the clamp only at the screen update's loop and the music splits, walk (iv)'s search has 419,560 states and 2 of them at the cap, at the wait for the sprite-0 flag: from the screen update's clamp at dot 9,000, the walk's bound after the sound routine and the timers passes the dot where the flag is set, and the walk waits into the next frame. With the screen update's clamp at dot 8,000 the same 2 states of walk (iv), and 2 states of walk (i), still wait into the next frame (the bound at the end of the sound, the pads and the pause is then 14,426 and 14,423). So walks (i) and (iv) keep `scrQ`, and the field `roomLateU` stays as it was. Round 39: walks (i) and (iv) take this split too and clamp only at the screen update's loop, at dot 7,500; `roomLateU` asks only that loop ([The sound routine's time on the frames U](d-2-4-2-13-SoundTime.md)).
 
 **Size** (searches as programs; `d20snd`; times with other jobs running):
 
@@ -102,7 +102,7 @@ At every measured frame's start (all 108,147) the event music's buffer and both 
 
 ## Assumptions (not proved in Lean)
 
-* `roomLateU`, unchanged: on the room's first frame and on the frames after a frame that starts with the control of the screen's buffers at 6, the back jumps of the screen update's loop over the records and of the sound routine run at dot 9,000 or earlier.
+* `roomLateU` (unchanged in round 38): on the room's first frame and on the frames after a frame that starts with the control of the screen's buffers at 6, the back jumps of the screen update's loop over the records and of the sound routine run at dot 9,000 or earlier. Round 39: only the screen update's loop's, at dot 7,500 or earlier ([The sound routine's time on the frames U](d-2-4-2-13-SoundTime.md)).
 * `roomReads`, `roomRead`, `roomOff₆`, as before.
 
 ## Reproduce

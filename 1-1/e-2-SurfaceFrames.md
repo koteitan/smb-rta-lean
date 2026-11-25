@@ -32,6 +32,8 @@
 
 **Round 37.** The field `sideW` is gone ([Part f's facts of the two bytes on the route](e-2-10-3-27-SideFacts.md)). `AreaRun` has a new part `facts`: every frame up to the touch's frame meets `SideAcross.FactsAt`. `OnFrames.areaRun` takes it as a hypothesis `hF`, and the route proves `hF` from part f's fields `bKeep`, `keepB`, `bufAll` and the two bytes at control (`SideAcross.Run.factsK`). So `OnFrames.sideWAt` is `SideAcross.near_sideA` on every frame, with the field `castleRow`. `numbersCheck` no longer has `SideLoop.lCheck` (about 15 s natively), which only the frames without `FactsAt` used. `castleRow` stays: a walk that knows the area data's pointer and splits the parser's offsets into their values grew past 5.8 GB in 21 minutes (see the page).
 
+**Round 39.** The field `castleRow` is gone ([The area parser's pointer and offsets across frames, and the castle's start row on every frame](e-2-10-3-29-AreaInv.md)). Each frame keeps the area data's pointer and the area parser's four offsets even (`AreaInv.frame_inv`), so every counted frame before the touch starts with them (`OnFrames.invAll`), and the castle's start row is a theorem on every frame (`OnFrames.castleRowAt`). The walk needs the new field `areaW` (after the scroll handler's call no store through an index or a pointer writes the area data's pointer) and part f's field `PoleJoin.Run.stairRow`, which the route passes as the new hypothesis `hS` of `OnFrames.areaRun` (`AreaRun.stair`). `Start` has the six bytes (`Start.areaB`), and `numbersCheck` has `AreaInv.check` in place of `AreaCastle.check`.
+
 The unit is 1/256 px. `seq j` is the machine at the end of the counted frame `j`. `seq 0` is the machine at control. `B.m` is the machine at control that the private proof holds.
 
 ## One frame
@@ -146,7 +148,8 @@ sideW    : gone (round 37). It was: 1 ≤ j < g, side(seq j) ≠ t₁₆, Q at t
            FactsAt(M) := M[BlockBufferColumnPos] < 32 ∧ M[SprDataOffset_Ctrl] ≤ 1 ∧ no store through an index or a pointer of the frame of M writes either byte
            (AreaRun.facts: ∀ n < ix g, FactsAt(all n), from part f's fields by SideAcross.Run.factsK; with castleRow, NearW(R) → SideW(R) is
            SideAcross.near_sideA, the theorem OnFrames.sideWAt)
-castleRow: 1 ≤ j < g, side(seq j) ≠ t₁₆, Q at the scroll handler, R an instruction from Q to the frame's end  →  CastleRow(R)   (round 36)
+castleRow: gone (round 39). It was: 1 ≤ j < g, side(seq j) ≠ t₁₆, Q at the scroll handler, R an instruction from Q to the frame's end  →  CastleRow(R)   (round 36; round 38: only on a frame with an instruction that is not AreaCastle.Good); now the theorem OnFrames.castleRowAt on every such frame
+areaW    : 1 ≤ j < g, Q at the scroll handler, R an instruction from Q to the frame's end  →  MissA(R): a store through an index or a pointer at R writes neither byte of the area data's pointer   (round 39)
            CastleRow(R) := pc(R) = CRendLoop → X(R) ≤ 10   (the castle's start row; in place of sideW at the castle's loop of rows)
            Resid(R) := (Resid₃₄(R) ∧ the instruction at R is STA (zp),Y) ∨ CRendLoop ≤ pc(R) < ChkCFloor (the castle's loop of rows)
            Resid₃₄(R) := AreaParserCore ≤ pc(R) < GetBlockBufferAddr (the area parser's code), or PlayerHeadCollision ≤ pc(R) < BlockObjectsCore (the head's collision with a block)

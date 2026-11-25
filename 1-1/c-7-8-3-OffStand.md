@@ -33,7 +33,7 @@ nearB_sim   :  SimV(a, b)  →  near(a) = near(b)
 
 A stand keeps the two bytes (`StandNext`) and a takeoff writes both, so the next states of two stands of `SimV` are of `SimV` again. For two falls this is `fall_same`. So a path of the real frames past the block's right end, from a state of `SimV` to a state `w` of a list, is matched step by step by a path of `offNext` from `w` (`offB_path_sim`, `offB_gap_sim`).
 
-**The stand at `t0 − 1`** (`off_stand`). The field `offTop` puts the stand on the block's top. `stand_ok` gives it no vertical speed, and `vfd_ok` a fall force of `forcesR`. So the state `w`, which is `vE(t0 − 1)` with the jump force put to its fall force and the origin to the block's top, is in `standFam`, and `SimV(vE(t0 − 1), w)`. From `w` the check `standB` finds no state near the floor for `aboveF − 1 = 12` frames. So the entry is more than 12 frames after `t0 − 1`, as before.
+**The stand at `t0 − 1`** (`off_stand`). The field `offTop` (since round 40 `topEnd`) puts the stand on the block's top. `stand_ok` gives it no vertical speed, and `vfd_ok` a fall force of `forcesR`. So the state `w`, which is `vE(t0 − 1)` with the jump force put to its fall force and the origin to the block's top, is in `standFam`, and `SimV(vE(t0 − 1), w)`. From `w` the check `standB` finds no state near the floor for `aboveF − 1 = 12` frames. So the entry is more than 12 frames after `t0 − 1`, as before.
 
 ## The fields
 

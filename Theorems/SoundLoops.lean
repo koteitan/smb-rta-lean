@@ -24,7 +24,8 @@ Here the walk splits the state before three instructions (`sndSplit`):
 After the fetch's loop the search forgets the offset and the registers again (`forgetS`, `aidsS`), so that the pieces meet, and it runs the pieces through the
 loop before it stores them (`advS`). With these pieces the walks (ii) and (iii) of `LoopTime` (`LoopTime.walkChkS`) need no clamp at all: on the frames that
 are not `BufferRecords.U` the route asks no time (the field `roomLateS` is gone). Walks (i) and (iv) keep the clamp at `LoopTime.scrQ` (the field
-`roomLateU`): with the clamp only at the screen update's loop, 2 states of walk (iv) wait for the sprite-0 flag into the next frame.
+`roomLateU`): with the clamp only at the screen update's loop, 2 states of walk (iv) wait for the sprite-0 flag into the next frame. Round 39: walks (i) and
+(iv) take this split too and clamp only at the screen update's loop, at dot 7,500 (`SoundTime.walkChkU`, `LoopTime.scrL`).
 
 There is no game data in this file: the places are found from the ROM's code through the symbols (`MusicHandler`, `HandleSquare1Music`) and the RAM names. Page:
 `1-1/d-2-4-2-12-SoundLoops.md`.

@@ -13,6 +13,7 @@ import Theorems.SurfaceRead
 import Theorems.SideLoop
 import Theorems.SideAcross
 import Theorems.AreaCastle
+import Theorems.AreaInv
 import Theorems.ImpedePosition
 import Theorems.PositionKeep
 import Theorems.EdgeStep
@@ -336,6 +337,10 @@ theorem next_of_reads {g : Nat} {seq : Nat → Machine} {tp am : Int} {wd : Bool
   · rw [R.f (j + 1) (by omega) (by omega), R.f' j h1 h2, Nat.add_sub_cancel]
   · rw [R.P (j + 1) (by omega) (by omega), R.P' j h1 h2, Nat.add_sub_cancel]
 
+/-- round 39: **the area data's pointer (two bytes), the area data's offset and the three objects' offsets** (`AreaInv.bytes`), as addresses -/
+def areaBytes (sy : Syms) : List UInt16 :=
+  [sy.AreaData, sy.AreaData + 1, sy.AreaDataOffset, sy.AreaObjOffsetBuffer, sy.AreaObjOffsetBuffer + 1, sy.AreaObjOffsetBuffer + 2]
+
 /-- **The state at control**: the horizontal state, the position, the stored speed, the collision bits, the vertical bytes, the area's type, the swimming flag and the
 change of size of the machine `B.m`. -/
 structure Start (sy : Syms) (B : Box) (m : Machine) : Prop where
@@ -358,6 +363,8 @@ structure Start (sy : Syms) (B : Box) (m : Machine) : Prop where
   /-- round 31: the two bytes of the screen's right edge, one byte after the left edge's (`RightEdge`) -/
   rightX : peek m ((ScreenClamp.places sy B.m).edgeX + 1) = peek B.m ((ScreenClamp.places sy B.m).edgeX + 1)
   rightP : peek m ((ScreenClamp.places sy B.m).edgeP + 1) = peek B.m ((ScreenClamp.places sy B.m).edgeP + 1)
+  /-- round 39: the area data's pointer and the area parser's four offsets (`areaBytes`) -/
+  areaB : ∀ a ∈ areaBytes sy, peek m a = peek B.m a
 
 /-! ## The numbers -/
 
@@ -426,7 +433,8 @@ def numbersCheck (sy : Syms) (m0 : Machine) (B : Box) (J : Nat) : Bool :=
     ClampSide.checkAll sy m0 && decide (2 ≤ (ScrollRule.places sy m0).thr1) && RightEdge.check sy m0 &&
     decide (ClampSide.edge16 (ClampSide.places sy m0) 1 c % 65536 = (ClampSide.edge16 (ClampSide.places sy m0) 0 c + 255) % 65536) &&
     decide (posP sy c + 16 * (top sy : Int) * (farN sy c : Int) < 65280 * 256) && PushTimer.sCheck sy m0 (peek c sy.AreaType) &&
-    SideAcross.check sy m0 (peek c sy.AreaType) && AreaCastle.check sy m0 (peek c sy.AreaType) (AreaCastle.placesOf sy m0)
+    SideAcross.check sy m0 (peek c sy.AreaType) && AreaInv.check sy m0 (peek c sy.AreaType) (AreaCastle.placesOf sy m0) &&
+    AreaInv.invB (AreaCastle.placesOf sy m0) c && AreaInv.bytes (AreaCastle.placesOf sy m0) == (areaBytes sy).map fun a => (a &&& 0x7FF).toNat
 
 /-- what `numbersCheck` says -/
 structure Numbers (sy : Syms) (m0 : Machine) (B : Box) (J : Nat) : Prop where
@@ -516,15 +524,18 @@ structure Numbers (sy : Syms) (m0 : Machine) (B : Box) (J : Nat) : Prop where
   /-- round 36: the walk of `SideAcross.near_sideA` with the block buffer's column and the block objects' offset, and the walks of the two bytes from the frame's
   start to the scroll handler's call -/
   acrossC : SideAcross.check sy m0 (peek B.m sy.AreaType) = true
-  /-- round 38: the walk of `AreaCastle.castle_frame`: the castle's start row on a frame whose area parser reads the area's data -/
-  castleC : AreaCastle.check sy m0 (peek B.m sy.AreaType) (AreaCastle.placesOf sy m0) = true
+  /-- round 39: the walks of `AreaInv.frame_inv` (round 38's walk of `AreaCastle.castle_frame` is no longer used) -/
+  invC : AreaInv.check sy m0 (peek B.m sy.AreaType) (AreaCastle.placesOf sy m0) = true
+  /-- round 39: `AreaInv.Inv` on `B.m`, and its six bytes are those of `areaBytes` -/
+  invB : AreaInv.invB (AreaCastle.placesOf sy m0) B.m = true
+  invI : AreaInv.bytes (AreaCastle.placesOf sy m0) = (areaBytes sy).map fun a => (a &&& 0x7FF).toNat
 
 theorem numbers_of_check {B : Box} {J : Nat} (h : numbersCheck sy m0 B J = true) : Numbers sy m0 B J := by
   simp only [numbersCheck, PrevKeep.prevOKB, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, bne_iff_ne, ne_eq, List.all_eq_true, List.mem_range] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, ha⟩, hm⟩, hk⟩, hb⟩, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩, h14⟩, h15⟩, h16⟩, h17⟩, h18⟩, h19⟩, h20⟩, h21⟩, h22⟩, h23⟩, h24⟩, h25⟩,
-    h26⟩, h27⟩, h28⟩, h29⟩, h30⟩, h31⟩, h32⟩, h33⟩, h34⟩, h35⟩, h36⟩, h37⟩, h38⟩, h39⟩, h40⟩, h41⟩, h42⟩, h43⟩, h44⟩, h45⟩, h46⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, ha⟩, hm⟩, hk⟩, hb⟩, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩, h14⟩, h15⟩, h16⟩, h17⟩, h18⟩, h19⟩, h20⟩, h21⟩, h22⟩, h23⟩, h24⟩, h25⟩,
+    h26⟩, h27⟩, h28⟩, h29⟩, h30⟩, h31⟩, h32⟩, h33⟩, h34⟩, h35⟩, h36⟩, h37⟩, h38⟩, h39⟩, h40⟩, h41⟩, h42⟩, h43⟩, h44⟩, h45⟩, h46⟩, h47⟩, h48⟩ := h
   exact ⟨h0, ha, hm, hk, hb, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, List.contains_iff_mem.1 h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25,
-    h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37, h38, h39, h40, h41, h42, h43, h44, h45, h46⟩
+    h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37, h38, h39, h40, h41, h42, h43, h44, h45, h46, h47, h48⟩
 
 /-- **At control the screen's left edge is behind him** (round 25; the old field `edge₀` of `OnFrames`): a machine with the state of `B.m` (`Start`: with the two bytes of
 the edge) that starts a frame in control (so it has the program of `m0`, which `B.m` has too) has the edge of `B.m`, and on `B.m` the edge is behind him (`numbersCheck`) -/
@@ -1392,17 +1403,14 @@ structure OnFrames (sy : Syms) (m0 : Machine) (B : Box) (T J g : Nat) (seq : Nat
   plus the byte the move stores (`MoveScroll.move_xs`), so this gives the old field `near` (`EdgeStep.NearX` at the scroll handler: `OnFrames.nearAt`). With the
   walks of `EdgeStep`, the scroll's rule and `collide` this gives the old field `edge` of round 24 (`OnFrames.edgeAt`). -/
   endKeep : ∀ j, 1 ≤ j → j + 1 < g → EndKeep sy m0 (seq j)
-  /-- round 36 (in place of the old field `sideW` at the castle's loop of rows, on the frames where `sideW` asked it): each counted frame before the touch that does
-  not end with the side collision's timer at the push's value, from the scroll handler on: at the head of the castle's loop of rows the row is at most 10
-  (`SideAcross.CastleRow`). The loop stores the rows from there up to 10; a start row of 11 or more would run it over the whole page (and reach the timer).
-  Round 38: asked only on a frame with an instruction after the scroll handler's call that is not `AreaCastle.Good` (the parser reads through another pointer
-  than at control, or loads an offset that is odd or past the end mark); on the others it is `OnFrames.castleRowAt` (`AreaCastle.castle_frame`). The old field
-  `sideW` (rounds 32 to 36) is gone since round 37 (every frame has `SideAcross.FactsAt`, `AreaRun.facts`); the theorem is `OnFrames.sideWAt` -/
-  castleRow : ∀ j, 1 ≤ j → j < g → (seq j).ram.get! (ScrollRule.places sy m0).sideB ≠ PushTimer.pushT sy m0 →
-    (∃ k n, CtrlKeep.arrAt sy (K.fm j) (K.pad j) ≤ k ∧ k ≤ n ∧ (PipeEntryRule.trace (K.fm j) (K.pad j) k).pc = sy.PlayerSubs ∧
-      (PipeEntryRule.trace (K.fm j) (K.pad j) n).frame = (K.fm j).frame ∧ ¬ AreaCastle.Good (AreaCastle.placesOf sy m0) (PipeEntryRule.trace (K.fm j) (K.pad j) n)) →
-    ∀ k n, CtrlKeep.arrAt sy (K.fm j) (K.pad j) ≤ k → k ≤ n → (PipeEntryRule.trace (K.fm j) (K.pad j) k).pc = sy.PlayerSubs →
-    (PipeEntryRule.trace (K.fm j) (K.pad j) n).frame = (K.fm j).frame → SideAcross.CastleRow sy (PipeEntryRule.trace (K.fm j) (K.pad j) n)
+  /-- round 39 (in place of the field `castleRow` of rounds 36 to 38, which asked the castle's start row at most 10 on the frames whose area parser does not read
+  through the area data's pointer of control or loads an odd offset): each counted frame before the touch, from the scroll handler's call to its end, at each
+  instruction: a store through an index or a pointer writes neither byte of the area data's pointer (`AreaInv.MissA`). With it each frame keeps the pointer
+  and the area parser's four offsets even (`AreaInv.frame_inv`, `OnFrames.invAll`), and the castle's start row is a theorem on every frame
+  (`OnFrames.castleRowAt`). The old field `sideW` (rounds 32 to 36) is gone since round 37 (every frame has `SideAcross.FactsAt`, `AreaRun.facts`); the theorem
+  is `OnFrames.sideWAt` -/
+  areaW : ∀ j, 1 ≤ j → j < g → ∀ k n, CtrlKeep.arrAt sy (K.fm j) (K.pad j) ≤ k → k ≤ n → (PipeEntryRule.trace (K.fm j) (K.pad j) k).pc = sy.PlayerSubs →
+    (PipeEntryRule.trace (K.fm j) (K.pad j) n).frame = (K.fm j).frame → AreaInv.MissA (AreaCastle.placesOf sy m0) (PipeEntryRule.trace (K.fm j) (K.pad j) n)
   /-- each counted frame before the touch, from the scroll handler to its end, at each instruction: a store of a byte of the position by its address is inside the
   push or the clamp at the screen's edge, and outside them a store through an index or a pointer writes no byte of the position (`PositionKeep.PosW`). With
   `clampR` this gives the position on a frame that keeps a speed to the right (`PositionKeep.keep_frame`: the field `AfterP.keep` and a part of `collide`) -/
@@ -1490,8 +1498,13 @@ structure AreaRun (sy : Syms) (m0 : Machine) {S : FrameKeep.RealRun} {a g : Nat}
   1, and no store of it through an index or a pointer writes them). A theorem on the route from part f's fields (`SideAcross.Run.factsK`); with it the old field
   `OnFrames.sideW` is gone (`OnFrames.sideWAt`) -/
   facts : ∀ n, n < K.ix g → SideAcross.FactsAt sy (K.all n) (K.inp n)
-  /-- round 38: the check of the walk of `AreaCastle.castle_frame` (the castle's start row on a frame whose area parser reads the area's data) -/
-  cc : AreaCastle.check sy m0 v (AreaCastle.placesOf sy m0) = true
+  /-- round 39: the checks of the walks of `AreaInv.frame_inv` (in place of round 38's check of `AreaCastle.castle_frame`) -/
+  ai : AreaInv.check sy m0 v (AreaCastle.placesOf sy m0) = true
+  /-- round 39: at control the area data's pointer has its value of `m0` and the area parser's four offsets are even (a theorem: `Start` and `numbersCheck`) -/
+  inv₀ : AreaInv.Inv (AreaCastle.placesOf sy m0) (seq 0)
+  /-- round 39: on every frame before the touch's frame the staircase reads inside its row table (`AreaInv.StairIn`, a theorem on the route: part f's field
+  `PoleJoin.Run.stairRow`) -/
+  stair : ∀ n, n + 1 < K.ix g → ∀ k, AreaInv.StairIn sy m0 (PipeEntryRule.trace (K.all n) (K.inp n) k)
 
 /-- **`CtrlKeep.area_end` on the frames of a run**: a frame in control keeps the area's type, the swimming flag and the change of size, and if it comes to the player's
 routine it ends not paused. The condition on each instruction is `CleanK` of `FrameKeep.guardF` (the field `cleanF` of `FrameKeep.Frames`): it holds `CtrlKeep.Spare`
@@ -1657,8 +1670,14 @@ theorem collCheckAll_parts {v : UInt8} (h : CollKeep.collCheckAll sy m0 v = true
 /-- **The facts of the area's values and of the collision bits on the frames of `K`**, from the numbers of the machine at control (`Numbers`) and the state of the real
 machine there (`Start`): `OnFrames.areaAll` and `OnFrames.collAll` -/
 theorem OnFrames.areaRun {J' : Nat} (Nm : Numbers sy m0 B J') (O : OnFrames sy m0 B T J g seq K) (st : Start sy B (seq 0))
-    (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n)) (hF : ∀ n, n < K.ix g → SideAcross.FactsAt sy (K.all n) (K.inp n)) :
+    (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n)) (hF : ∀ n, n < K.ix g → SideAcross.FactsAt sy (K.all n) (K.inp n))
+    (hS : ∀ n, n + 1 < K.ix g → ∀ k, AreaInv.StairIn sy m0 (PipeEntryRule.trace (K.all n) (K.inp n) k)) :
     AreaRun sy m0 K (peek B.m sy.AreaType) := by
+  have hI0 : AreaInv.Inv (AreaCastle.placesOf sy m0) (seq 0) := by
+    refine AreaInv.inv_of_eq (AreaInv.inv_of_B Nm.invB) (fun d hd => ?_)
+    rw [Nm.invI] at hd
+    obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hd
+    exact st.areaB a ha
   have hall := O.areaAll Nm.ctrl Nm.after hst ⟨st.area, st.swim.trans Nm.swim0, st.size.trans Nm.size0⟩
   obtain ⟨hcc, hcb⟩ := collCheckAll_parts Nm.coll
   have h0 : CollKeep.CollOK sy (seq 0) := by
@@ -1686,7 +1705,7 @@ theorem OnFrames.areaRun {J' : Nat} (Nm : Numbers sy m0 B J') (O : OnFrames sy m
     exact near_zero Nm st hs0
   exact ⟨Nm.after, Nm.area3, hall, Nm.keepH, O.collAll Nm.ctrl hcc hall hst h0, hcb, Nm.vkeep, Nm.vk, Nm.zk, Nm.bk, Nm.vfk, Nm.pk, he0, Nm.edgeQ, Nm.edgeR, Nm.scroll,
     hp0, Nm.platP, Nm.place, Nm.xs, Nm.side, Nm.keepS, hn0, Nm.clampS, Nm.thr2, Nm.rightC, fun _ => rel_zero Nm st,
-    fun _ => by rw [farN_congr st.P, st.P]; exact Nm.pageB, Nm.pushC, Nm.acrossC, hF, Nm.castleC⟩
+    fun _ => by rw [farN_congr st.P, st.P]; exact Nm.pageB, Nm.pushC, Nm.acrossC, hF, Nm.invC, hI0, hS⟩
 
 /-- **A counted frame before the touch that moves right at the scroll handler and keeps that speed to its end keeps the position from there**
 (`PositionKeep.keep_frame` on the frames of `K`, with `posW` and `clampR`): the field `AfterP.keep` and a part of `collide` -/
@@ -2036,40 +2055,101 @@ theorem OnFrames.relAll (hck : CtrlKeep.ctrlCheck sy m0 = true) (O : OnFrames sy
     intro h3
     exact O.relStep hck hst Ar (j := j + 1) (by omega) h3 (by rw [show j + 1 - 1 = j by omega]; exact ih (by omega))
 
-/-- round 38: **the old field `castleRow`** (rounds 36, 37: at the head of the castle's loop of rows the row is at most 10, on each counted frame before the
-touch that does not end with the side collision's timer at the push's value, from the scroll handler on): on a frame whose instructions after the scroll
-handler's call are `AreaCastle.Good` (the area parser reads through the pointer of the machine at control, and loads even offsets) by the walk of
-`AreaCastle.castle_frame`; on another frame, the field `castleRow`, which asks it only there -/
+/-- round 39: **the frames not counted before the counted frame `j` keep the six bytes of `AreaInv`** (the area data's pointer and the parser's four offsets):
+each starts in control and does not come to the player's routine (`OnFrames.lagNo`), and the walks of `CtrlKeep` show that such a frame writes none of them
+(`AreaInv.keep_noCutI`), as `OnFrames.lagKeep` -/
+theorem OnFrames.invLag (hck : CtrlKeep.ctrlCheck sy m0 = true) (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
+    {v : UInt8} (Ar : AreaRun sy m0 K v) {j : Nat} (h1 : 1 ≤ j) (h3 : j ≤ g) :
+    ∀ x ∈ AreaInv.bytes (AreaCastle.placesOf sy m0), (K.fm j).ram.get! x = (seq (j - 1)).ram.get! x := by
+  have hF := (AreaInv.check_parts Ar.ai).2
+  have ho := K.order (j - 1) (by omega)
+  rw [show j - 1 + 1 = j by omega] at ho
+  have hg := K.ix_mono j g (by omega) (Nat.le_refl g)
+  have step : ∀ d, K.ix (j - 1) + d + 1 ≤ K.ix j → ∀ x ∈ AreaInv.bytes (AreaCastle.placesOf sy m0),
+      (K.all (K.ix (j - 1) + d)).ram.get! x = (K.all (K.ix (j - 1))).ram.get! x := by
+    intro d
+    induction d with
+    | zero => exact fun _ _ _ => rfl
+    | succ d ih =>
+      intro hd x hx
+      have hn := K.next (K.ix (j - 1) + d)
+      rw [show K.ix (j - 1) + (d + 1) = K.ix (j - 1) + d + 1 by omega, hn]
+      rw [AreaInv.keep_noCutI hF (hst _ (by omega)) (K.clean _ (by omega)) (O.lagNo hck Ar hst j h1 h3 _ (by omega) (by omega)) x hx]
+      exact ih (by omega) x hx
+  intro x hx
+  have e := step (K.ix j - 1 - K.ix (j - 1)) (by omega) x hx
+  rw [show K.ix (j - 1) + (K.ix j - 1 - K.ix (j - 1)) = K.ix j - 1 by omega] at e
+  rw [K.at_ix (j - 1) (by omega)]
+  exact e
+
+/-- round 39: **`AreaInv.frame_inv` on the counted frame `j` before the touch**: from `AreaInv.Inv` at its start, the frame comes to the scroll handler's call
+at `kq` (first after the arrival), the castle's start row is at most 10 from there to its end, and it ends with `AreaInv.Inv`. The jumpspring's byte is 0 at
+its start (the field `state` and `OnFrames.lagKeep`), and the stores after the scroll handler's call miss the pointer (the field `areaW`) -/
+theorem OnFrames.frameInv (hck : CtrlKeep.ctrlCheck sy m0 = true) (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
+    {v : UInt8} (Ar : AreaRun sy m0 K v) {j : Nat} (h1 : 1 ≤ j) (h3 : j < g) (hI : AreaInv.Inv (AreaCastle.placesOf sy m0) (K.fm j)) :
+    ∃ kq, CtrlKeep.arrAt sy (K.fm j) (K.pad j) < kq ∧ (PipeEntryRule.trace (K.fm j) (K.pad j) kq).pc = sy.PlayerSubs ∧
+      (PipeEntryRule.trace (K.fm j) (K.pad j) kq).frame = (K.fm j).frame ∧
+      (∀ n, kq ≤ n → (PipeEntryRule.trace (K.fm j) (K.pad j) n).frame = (K.fm j).frame → SideAcross.CastleRow sy (PipeEntryRule.trace (K.fm j) (K.pad j) n)) ∧
+      AreaInv.Inv (AreaCastle.placesOf sy m0) (seq j) := by
+  have a2 := K.ix_mono j g (by omega) (Nat.le_refl g)
+  have a3 := K.order j h3
+  have a5 := K.ix_mono 0 j (by omega) (by omega)
+  have harr := O.arrive hck hst h1 (by omega)
+  have hAf : CtrlKeep.AreaOK sy v (O.fm j) := Ar.all _ (by omega)
+  have h0 := start_fm hst h1 (by omega)
+  have hclE := K.cleanE (K.ix j - 1) (by show K.ix j - 1 < K.ix g; omega)
+  have hxs := K.noStore (K.ix j - 1) (by show K.ix j - 1 + 1 < K.ix g; omega)
+  have hF : SideAcross.FactsAt sy (K.fm j) (K.pad j) := Ar.facts (K.ix j - 1) (by omega)
+  have hsp : peek (K.fm j) sy.JumpspringAnimCtrl = 0 :=
+    (O.lagKeep hck hst Ar h1 (by omega) _ (keepA_mem (by simp))).trans (O.state j h1 (by omega)).spring
+  obtain ⟨kq, hkq, hqq, hfq, _, hrow, hinv⟩ := AreaInv.frame_inv Ar.ai Ar.ac h0 hclE hxs hck hAf hF hsp hI harr.1 harr.2.1 harr.2.2
+    (O.areaW j h1 h3) (fun n _ => Ar.stair (K.ix j - 1) (by omega) n)
+  refine ⟨kq, hkq, hqq, hfq, hrow, ?_⟩
+  rw [K.ends j h1 (by omega)]
+  exact hinv
+
+/-- round 39: **every counted frame before the touch ends with `AreaInv.Inv`**, and so does control (`AreaRun.inv₀`): by `OnFrames.frameInv` and the frames not
+counted between (`OnFrames.invLag`) -/
+theorem OnFrames.invAll (hck : CtrlKeep.ctrlCheck sy m0 = true) (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
+    {v : UInt8} (Ar : AreaRun sy m0 K v) : ∀ j, j < g → AreaInv.Inv (AreaCastle.placesOf sy m0) (seq j) := by
+  intro j
+  induction j with
+  | zero => exact fun _ => Ar.inv₀
+  | succ j ih =>
+    intro h3
+    have hI : AreaInv.Inv (AreaCastle.placesOf sy m0) (K.fm (j + 1)) :=
+      AreaInv.inv_of_eq (ih (by omega)) (O.invLag hck hst Ar (j := j + 1) (by omega) (by omega))
+    obtain ⟨_, _, _, _, _, h⟩ := O.frameInv hck hst Ar (j := j + 1) (by omega) h3 hI
+    exact h
+
+/-- round 39: **the old field `castleRow`** (rounds 36 to 38: at the head of the castle's loop of rows the row is at most 10, on each counted frame before the
+touch, from the scroll handler on), on every such frame: the frame starts with `AreaInv.Inv` (`OnFrames.invAll`, `OnFrames.invLag`), so the walk of
+`AreaInv.frame_inv` gives the row (`OnFrames.frameInv`). Round 38 proved it only on a frame whose instructions after the scroll handler's call are
+`AreaCastle.Good`. The premise `hside` is no longer used. -/
 theorem OnFrames.castleRowAt (hck : CtrlKeep.ctrlCheck sy m0 = true) (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
-    {v : UInt8} (Ar : AreaRun sy m0 K v) (j : Nat) (h1 : 1 ≤ j) (h3 : j < g) (hside : (seq j).ram.get! (ScrollRule.places sy m0).sideB ≠ PushTimer.pushT sy m0) :
+    {v : UInt8} (Ar : AreaRun sy m0 K v) (j : Nat) (h1 : 1 ≤ j) (h3 : j < g) (_hside : (seq j).ram.get! (ScrollRule.places sy m0).sideB ≠ PushTimer.pushT sy m0) :
     ∀ k n, CtrlKeep.arrAt sy (K.fm j) (K.pad j) ≤ k → k ≤ n → (PipeEntryRule.trace (K.fm j) (K.pad j) k).pc = sy.PlayerSubs →
       (PipeEntryRule.trace (K.fm j) (K.pad j) n).frame = (K.fm j).frame → SideAcross.CastleRow sy (PipeEntryRule.trace (K.fm j) (K.pad j) n) := by
-  rcases Classical.em (∃ k n, CtrlKeep.arrAt sy (K.fm j) (K.pad j) ≤ k ∧ k ≤ n ∧ (PipeEntryRule.trace (K.fm j) (K.pad j) k).pc = sy.PlayerSubs ∧
-      (PipeEntryRule.trace (K.fm j) (K.pad j) n).frame = (K.fm j).frame ∧ ¬ AreaCastle.Good (AreaCastle.placesOf sy m0) (PipeEntryRule.trace (K.fm j) (K.pad j) n))
-    with hb | hb
-  · exact O.castleRow j h1 h3 hside hb
-  · intro k n hk hkn hpc hfn
-    have hG : ∀ k n, CtrlKeep.arrAt sy (K.fm j) (K.pad j) ≤ k → k ≤ n → (PipeEntryRule.trace (K.fm j) (K.pad j) k).pc = sy.PlayerSubs →
-        (PipeEntryRule.trace (K.fm j) (K.pad j) n).frame = (K.fm j).frame → AreaCastle.Good (AreaCastle.placesOf sy m0) (PipeEntryRule.trace (K.fm j) (K.pad j) n) :=
-      fun k' n' a b c d => Classical.byContradiction fun h => hb ⟨k', n', a, b, c, d, h⟩
-    have a2 := K.ix_mono j g (by omega) (Nat.le_refl g)
-    have a3 := K.order j h3
-    have a4 := K.ix_mono (j + 1) g (by omega) (Nat.le_refl g)
-    have a5 := K.ix_mono 0 j (by omega) (by omega)
-    have harr := O.arrive hck hst h1 (by omega)
-    have hAf : CtrlKeep.AreaOK sy v (O.fm j) := Ar.all _ (by omega)
-    have h0 := start_fm hst h1 (by omega)
-    have hclE := K.cleanE (K.ix j - 1) (by show K.ix j - 1 < K.ix g; omega)
-    have hxs := K.noStore (K.ix j - 1) (by show K.ix j - 1 + 1 < K.ix g; omega)
-    have honce := GuardE.subs_onceE hck Ar.keep h0 hclE hxs hAf harr.1 harr.2.1 harr.2.2
-    obtain ⟨kq, hkq, hqq, _, _, H⟩ := AreaCastle.castle_frame Ar.cc h0 hclE hxs hck hAf harr.1 harr.2.1 harr.2.2 hG
-    have hkk : k = kq := honce k kq hk (Nat.le_of_lt hkq) hpc hqq
-    subst hkk
-    exact H n hkn hfn
+  intro k n hk hkn hpc hfn
+  have a2 := K.ix_mono j g (by omega) (Nat.le_refl g)
+  have a3 := K.order j h3
+  have a5 := K.ix_mono 0 j (by omega) (by omega)
+  have harr := O.arrive hck hst h1 (by omega)
+  have hAf : CtrlKeep.AreaOK sy v (O.fm j) := Ar.all _ (by omega)
+  have h0 := start_fm hst h1 (by omega)
+  have hclE := K.cleanE (K.ix j - 1) (by show K.ix j - 1 < K.ix g; omega)
+  have hxs := K.noStore (K.ix j - 1) (by show K.ix j - 1 + 1 < K.ix g; omega)
+  have honce := GuardE.subs_onceE hck Ar.keep h0 hclE hxs hAf harr.1 harr.2.1 harr.2.2
+  have hI : AreaInv.Inv (AreaCastle.placesOf sy m0) (K.fm j) :=
+    AreaInv.inv_of_eq (O.invAll hck hst Ar (j - 1) (by omega)) (O.invLag hck hst Ar h1 (by omega))
+  obtain ⟨kq, hkq, hqq, _, H, _⟩ := O.frameInv hck hst Ar h1 h3 hI
+  have hkk : k = kq := honce k kq hk (Nat.le_of_lt hkq) hpc hqq
+  subst hkk
+  exact H n hkn hfn
 
 /-- round 34: **the old field `sideW`** (round 33's form: at every store that may reach the side collision's timer, `PushTimer.NearW`), from the narrowed field
 (the stores of `SideRange.Resid`) and the walk of `SideRange.near_side` (the other stores); round 35: from the field at the stores of `SideLoop.Resid`
-and the walk of `SideLoop.near_side`; round 36: on a frame with `SideAcross.FactsAt` by the walk of `SideAcross.near_sideA` (with the field `castleRow`);
+and the walk of `SideLoop.near_side`; round 36: on a frame with `SideAcross.FactsAt` by the walk of `SideAcross.near_sideA` (with the field `castleRow`; round 39: with the theorem `OnFrames.castleRowAt`);
 round 37: every frame has `FactsAt` (`AreaRun.facts`), so the field `sideW` is gone -/
 theorem OnFrames.sideWAt (hck : CtrlKeep.ctrlCheck sy m0 = true) (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
     {v : UInt8} (Ar : AreaRun sy m0 K v) (j : Nat) (h1 : 1 ≤ j) (h3 : j < g) (hside : (seq j).ram.get! (ScrollRule.places sy m0).sideB ≠ PushTimer.pushT sy m0) :
@@ -2088,7 +2168,7 @@ theorem OnFrames.sideWAt (hck : CtrlKeep.ctrlCheck sy m0 = true) (O : OnFrames s
   have hxs := K.noStore (K.ix j - 1) (by show K.ix j - 1 + 1 < K.ix g; omega)
   have honce := GuardE.subs_onceE hck Ar.keep h0 hclE hxs hAf harr.1 harr.2.1 harr.2.2
   have hF : SideAcross.FactsAt sy (K.fm j) (K.pad j) := Ar.facts (K.ix j - 1) (by omega)
-  -- the walk of `SideAcross.near_sideA` (with the field `castleRow`) at every store
+  -- the walk of `SideAcross.near_sideA` (with the castle's start row: round 39's theorem `OnFrames.castleRowAt`, the old field `castleRow`) at every store
   obtain ⟨hca, hcb⟩ := SideAcross.check_parts Ar.ac
   obtain ⟨kq', hkq', hqq', _, _, H'⟩ := SideAcross.near_sideA hca hcb h0 hclE hxs hck hAf hF harr.1 harr.2.1 harr.2.2
     (fun k' n' hk' hkn' hpc' hfn' => O.castleRowAt hck hst Ar j h1 h3 hside k' n' hk' hkn' hpc' hfn')
@@ -3391,6 +3471,7 @@ theorem stored_le {m : Machine} (h : Clean sy m) : (peek m sy.Player_XSpeedAbsol
 theorem quiet_upto (F : TFacts sy m0) (hc : noHitCheck sy B.m B.dx B.dy = true) (Nm : Numbers sy m0 B Jn) (hfr : TopSpeed.frictionCheck sy m0 = true) (hJT : Jn ≤ T + 1)
     (O : OnFrames sy m0 B T Jn g seq K)
     (st : Start sy B (seq 0)) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n)) (hF : ∀ n, n < K.ix g → SideAcross.FactsAt sy (K.all n) (K.inp n))
+    (hS : ∀ n, n + 1 < K.ix g → ∀ k, AreaInv.StairIn sy m0 (PipeEntryRule.trace (K.all n) (K.inp n) k))
     (hfar : 2048 + 16 * (top sy : Int) * (T : Int) ≤ posP sy B.m ∧ posP sy B.m + 16 * (top sy : Int) * (T : Int) + 2048 < 0x1000000)
     (hpg : ∀ i, 1 ≤ i → i < g → PageOK sy m0 (seq i)) :
     ∀ d, d + 1 < Jn → d + 1 < g → (∀ i, i ≤ d → Follow sy m0 (O.inp (i + 1)) (seq i) (seq (i + 1))) ∧
@@ -3426,7 +3507,7 @@ where
       unfold Masked
       rw [hb', ff_and]
       exact fun h => h rfl
-    have Ar : AreaRun sy m0 K (peek B.m sy.AreaType) := O.areaRun Nm st hst hF
+    have Ar : AreaRun sy m0 K (peek B.m sy.AreaType) := O.areaRun Nm st hst hF hS
     have hfd : 2048 ≤ posP sy (seq (d + 1 - 1)) ∧ posP sy (seq (d + 1 - 1)) + 2048 < 0x1000000 := by
       simpa using far_of_follow F.pot Nm st hfar (fun j => inAt_mem Nm.model _ _ _) (d := d) (by omega) hf
     have hmv := O.movesAt Nm.ctrl Nm.model hfr Nm.storedW hst Ar (j := d + 1) (by omega) (by omega) h2 hc' hfd Nm.idle (fun i hi1 hi2 => hpg i hi1 (by omega))
@@ -3555,10 +3636,10 @@ follow `hstep` into a clean state. -/
 theorem surface_of_frames (F : TFacts sy m0) (hc : noHitCheck sy B.m B.dx B.dy = true) (hn : numbersCheck sy m0 B Jn = true) (hfr : TopSpeed.frictionCheck sy m0 = true) (hJT : Jn ≤ T)
     (hfar : 2048 + 16 * (top sy : Int) * (T : Int) ≤ posP sy B.m ∧ posP sy B.m + 16 * (top sy : Int) * (T : Int) + 2048 < 0x1000000)
     (O : OnFrames sy m0 B T Jn g seq K) (st : Start sy B (seq 0)) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
-    (hF : ∀ n, n < K.ix g → SideAcross.FactsAt sy (K.all n) (K.inp n)) (hg : g ≤ farN sy B.m) :
+    (hF : ∀ n, n < K.ix g → SideAcross.FactsAt sy (K.all n) (K.inp n)) (hS : ∀ n, n + 1 < K.ix g → ∀ k, AreaInv.StairIn sy m0 (PipeEntryRule.trace (K.all n) (K.inp n) k)) (hg : g ≤ farN sy B.m) :
     ∃ w h, Surface sy m0 (posP sy B.m) T Jn g (frOf sy m0 K) w h := by
   have Nm := numbers_of_check hn
-  have Ar : AreaRun sy m0 K (peek B.m sy.AreaType) := O.areaRun Nm st hst hF
+  have Ar : AreaRun sy m0 K (peek B.m sy.AreaType) := O.areaRun Nm st hst hF hS
   have Rd := O.reads Nm.ctrl Nm.model hfr Nm.idle hst Ar (start_v0 hn st) st.P hg
   -- round 33: the left edge's page on every counted frame before the touch (`OnFrames.stopAt` uses it, through `OnFrames.nearAt`)
   have hpgA := O.pageAll Nm.ctrl Nm.model hfr Nm.idle hst Ar (start_v0 hn st) st.P hg
@@ -3618,7 +3699,7 @@ theorem surface_of_frames (F : TFacts sy m0) (hc : noHitCheck sy B.m B.dx B.dy =
       · exact hJ
       · exfalso
         obtain ⟨d, rfl⟩ : ∃ d, h = d + 1 := ⟨h - 1, by omega⟩
-        obtain ⟨hf, hcl, _⟩ := quiet_upto F hc Nm hfr (by omega) O st hst hF hfar hpgA d (by omega) h2
+        obtain ⟨hf, hcl, _⟩ := quiet_upto F hc Nm hfr (by omega) O st hst hF hS hfar hpgA d (by omega) h2
         exact h3 ⟨by simpa using hf d (Nat.le_refl d), hcl (d + 1) (Nat.le_refl _)⟩
     · omega
   · -- `model`
@@ -3721,7 +3802,7 @@ def edgeBytes (sy : Syms) (c : Machine) : List UInt16 :=
 /-- a state of a row: it says whether it has control, and if it has, it knows the bytes of `Start`, with the values of the machine `c` -/
 def rowStart (sy : Syms) (c : Machine) (S : AS) : Bool :=
   (ctlBytes sy).all (knowsAd S) && (!controllable sy (mOf S) || ((startBytes sy).all fun a => knowsAd S a && peek (mOf S) a == peek c a) &&
-    (edgeBytes sy c).all fun a => knowsAd S a && peek (mOf S) a == peek c a)
+    ((edgeBytes sy c).all fun a => knowsAd S a && peek (mOf S) a == peek c a) && (areaBytes sy).all fun a => knowsAd S a && peek (mOf S) a == peek c a)
 
 /-- every state of the rows -/
 def rowsStart (sy : Syms) (c : Machine) (l : List Row) : Bool := l.all fun r => r.R.all (rowStart sy c)
@@ -3750,7 +3831,12 @@ theorem start_of_state {E : Env} {F : Nat × UInt8} {S : AS} {m : Machine} (hs :
   · have := controllable_of_known hs hk h
     rw [this] at h1
     cases h1
-  · obtain ⟨h1, h2⟩ := h1
+  · obtain ⟨⟨h1, h2⟩, h3⟩ := h1
+    have har : ∀ a ∈ areaBytes sy, peek m a = peek c.m a := by
+      intro a ha
+      have g := List.all_eq_true.1 h3 a ha
+      simp only [Bool.and_eq_true, beq_iff_eq] at g
+      exact (peek_of_known hs g.1).trans g.2
     simp only [edgeBytes, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, beq_iff_eq] at h2
     obtain ⟨⟨kx, ex⟩, ⟨kp, ep⟩, ⟨kl, el⟩, ⟨krx, erx⟩, ⟨krp, erp⟩⟩ := h2
     simp only [startBytes, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, beq_iff_eq] at h1
@@ -3780,7 +3866,7 @@ theorem start_of_state {E : Env} {F : Nat × UInt8} {S : AS} {m : Machine} (hs :
     have g22 := (peek_of_known hs k22).trans e22
     have g23 := (peek_of_known hs k23).trans e23
     refine ⟨?_, ?_, g9, g10, ?_, g20, g21, g22, g19, g23, (peek_of_known hs kx).trans ex, (peek_of_known hs kp).trans ep, (peek_of_known hs kl).trans el,
-      (peek_of_known hs krx).trans erx, (peek_of_known hs krp).trans erp⟩
+      (peek_of_known hs krx).trans erx, (peek_of_known hs krp).trans erp, har⟩
     · have e5 : (peek m sy.RunningSpeed == 0) = (peek c.m sy.RunningSpeed == 0) := by rw [g5]
       simp only [startHS, PState.read, g1, g2, g3, g4, e5]
       congr
@@ -4012,6 +4098,10 @@ structure MovesScan where
   timerBad : Bool := false
   /-- round 38, measured: the frame has an instruction after the scroll handler's call that is not `AreaCastle.Good` (the premise of the field `castleRow`) -/
   goodBad : Bool := false
+  /-- round 39, measured: after the scroll handler's call a store through an index or a pointer writes the area data's pointer (against the field `areaW`), and
+  the frame does not start or end with `AreaInv.Inv` (against the theorem `OnFrames.invAll`) -/
+  areaWBad : Bool := false
+  invBad : Bool := false
   deriving Inhabited
 
 /-- run the frame of `M` with the input `i` instruction by instruction, `a` the machine at the end of the counted frame before, and look at `Moves`, and at `box` if `box` -/
@@ -4034,6 +4124,7 @@ def movesScan (sy : Syms) (m0 : Machine) (B : Box) (a M : Machine) (i : UInt8) (
   let mut residBytes := false
   let mut castleBad := false
   let mut goodBad := false
+  let mut areaWBad := false
   let PG := AreaCastle.placesOf sy m0
   let mut missBad := false
   let mut clampRBad := false
@@ -4062,6 +4153,8 @@ def movesScan (sy : Syms) (m0 : Machine) (B : Box) (a M : Machine) (i : UInt8) (
       if c.pc == sy.CRendLoop && decide (10 < c.x.toNat) then castleBad := true
       -- round 38: the premise of the field `castleRow`
       if !AreaCastle.goodB PG c then goodBad := true
+      -- round 39: the field `areaW`
+      if !AreaInv.missAB PG c then areaWBad := true
       -- round 35, measured only: at the stores of `SideLoop.Resid`, the block buffer's column below 32, the control of the block objects' offset 0 or 1, and in
       -- the castle's loop of rows the row at most 10
       if PushTimer.nearWB sy m0 c && SideLoop.residB sy c.pc (PipeWrites.opAt c) then
@@ -4103,8 +4196,12 @@ def movesScan (sy : Syms) (m0 : Machine) (B : Box) (a M : Machine) (i : UInt8) (
     let factsOK := SideAcross.invBB sy M && !missBad
     -- round 37: the old field `sideW` (gone: every frame of the route has `FactsAt`, from part f's fields), measured as before
     if sideWResBad && !factsOK && b.ram.get! (ScrollRule.places sy m0).sideB != PushTimer.pushT sy m0 then f := "sideW" :: f
-    -- round 38: the field `castleRow` asks the row only on a frame with an instruction that is not `AreaCastle.Good`
-    if castleBad && goodBad && b.ram.get! (ScrollRule.places sy m0).sideB != PushTimer.pushT sy m0 then f := "castleRow" :: f
+    -- round 39: the field `areaW` (in place of the field `castleRow`); the castle's start row and `AreaInv.Inv` are theorems (`OnFrames.castleRowAt`,
+    -- `OnFrames.invAll`)
+    if areaWBad then f := "areaW" :: f
+    if castleBad then f := "castleRow (a theorem)" :: f
+    let invBad := !(AreaInv.invB PG M && AreaInv.invB PG b)
+    if invBad then f := "AreaInv.Inv (a theorem)" :: f
     if residBytes then f := "SideLoop's bytes (measured only)" :: f
     -- round 34: round 33's field, a theorem (`OnFrames.sideWAt`)
     if sideWNearBad && b.ram.get! (ScrollRule.places sy m0).sideB != PushTimer.pushT sy m0 then f := "sideWAt (a theorem)" :: f
@@ -4145,6 +4242,6 @@ def movesScan (sy : Syms) (m0 : Machine) (B : Box) (a M : Machine) (i : UInt8) (
     -- round 37, measured: the scroll lock and the timers' control at the frame's start
     let lockBad := M.ram.get! P.lockB != 0
     let timerBad := peek M sy.TimerControl != 0
-    return { fails := f, boxFails := bf, next := b, subs := subs.length, inp := some (FrameModel.readIn sy R), vMid, nearMore, residAt, factsBad := !factsOK, lockBad, timerBad, goodBad }
+    return { fails := f, boxFails := bf, next := b, subs := subs.length, inp := some (FrameModel.readIn sy R), vMid, nearMore, residAt, factsBad := !factsOK, lockBad, timerBad, goodBad, areaWBad, invBad }
 
 end Smbrta.SurfaceFrames

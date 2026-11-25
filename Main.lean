@@ -2031,6 +2031,7 @@ theorem room_checks : Checks sy ctx roomNums where
   entryY := by native_decide
   airM := by native_decide
   slowAbs := by native_decide
+  slowAbsR := by native_decide
 
 open Smbrta.RoomJoin in
 /-- **The bonus room**: in a run with these frames, the side pipe is entered at least {98 + joinT.aboveF} frames after first control -/
@@ -17516,6 +17517,10 @@ structure FramesCount where
   lockN : Nat := 0
   timerN : Nat := 0
   goodN : Nat := 0
+  /-- round 39 (measured): frames with a store through an index or a pointer to the area data's pointer after the scroll handler's call (the field `areaW`),
+  frames that do not start or end with `AreaInv.Inv` (the theorem `OnFrames.invAll`) -/
+  areaWN : Nat := 0
+  invN : Nat := 0
 
 def FramesCount.bad (c : FramesCount) : Nat := c.lagMoved + c.one + c.mid + c.move + c.gain + c.impV + c.impF + c.impP + c.boxBad + c.ends + c.movesBad + c.boxM +
   c.lagArr + c.endPaused + c.spare + c.lagUnpaused + c.areaMoved
@@ -17532,7 +17537,7 @@ def spareHits (sy : Syms) (m0 m : Machine) (pad : UInt8) : Nat := Id.run do
   return n
 
 def FramesCount.str (c : FramesCount) : String :=
-  s!"frames {c.frames} (not in control {c.noCtl}, lag {c.lag}, moved on a lag frame {c.lagMoved}, not clean {c.unclean}); FAILS: OneFrame {c.one}, mid {c.mid}, `Frame` move {c.move} gain {c.gain} impedeV {c.impV} impedeF {c.impF} impedeP {c.impP}; kinds: quiet {c.quiet}, block of Left {c.blockL}, hit {c.hit}, mask stop {c.maskStop}; P' held at the edge {c.clamp}; a hit moving right with no push: largest v₂ {c.edgeV}; frames before J {c.boxN}, FAILS {c.boxBad}; OnFrames: Moves {c.moves}, masked {c.masked}, FAILS: end {c.ends}, Moves {c.movesBad} {c.why}, box from the scroll handler {c.boxM}; input at the routine not that of the two ends {c.inDiff}; masked at the mover: the model's speed {c.maskSame}, the speed 0 {c.maskZero}, not Pre ∧ Coll (so MaskStop) {c.maskStopNeed}; frames before J where a vertical byte changes after the scroll handler {c.vMid}; FAILS: lag frames at the player's routine {c.lagArr}, counted frames that end paused {c.endPaused}, frames with a store through an index to a byte of `spareI` {c.spare}, lag frames that end not paused {c.lagUnpaused}, frames that change the area's type, the swimming flag or the change of size {c.areaMoved}; round 28 (measured, not failures): frame starts against `NearM` {c.nearM}, frame starts with the side timer at most 1 and the place byte not pixel − left in [0, 256) {c.placeEq}; round 29 (measured): frames where `nearM` asks more than `NearA` {c.nearMore}; round 35 (measured): frames that come to a store of `SideLoop.Resid` {c.residN}; round 36 (measured): frames without `SideAcross.FactsAt` {c.factsN}; round 37 (measured): frames that start with the scroll lock not 0 {c.lockN}, with the timers' control not 0 {c.timerN}; round 38 (measured): frames with an instruction after the scroll handler's call that is not `AreaCastle.Good` {c.goodN}"
+  s!"frames {c.frames} (not in control {c.noCtl}, lag {c.lag}, moved on a lag frame {c.lagMoved}, not clean {c.unclean}); FAILS: OneFrame {c.one}, mid {c.mid}, `Frame` move {c.move} gain {c.gain} impedeV {c.impV} impedeF {c.impF} impedeP {c.impP}; kinds: quiet {c.quiet}, block of Left {c.blockL}, hit {c.hit}, mask stop {c.maskStop}; P' held at the edge {c.clamp}; a hit moving right with no push: largest v₂ {c.edgeV}; frames before J {c.boxN}, FAILS {c.boxBad}; OnFrames: Moves {c.moves}, masked {c.masked}, FAILS: end {c.ends}, Moves {c.movesBad} {c.why}, box from the scroll handler {c.boxM}; input at the routine not that of the two ends {c.inDiff}; masked at the mover: the model's speed {c.maskSame}, the speed 0 {c.maskZero}, not Pre ∧ Coll (so MaskStop) {c.maskStopNeed}; frames before J where a vertical byte changes after the scroll handler {c.vMid}; FAILS: lag frames at the player's routine {c.lagArr}, counted frames that end paused {c.endPaused}, frames with a store through an index to a byte of `spareI` {c.spare}, lag frames that end not paused {c.lagUnpaused}, frames that change the area's type, the swimming flag or the change of size {c.areaMoved}; round 28 (measured, not failures): frame starts against `NearM` {c.nearM}, frame starts with the side timer at most 1 and the place byte not pixel − left in [0, 256) {c.placeEq}; round 29 (measured): frames where `nearM` asks more than `NearA` {c.nearMore}; round 35 (measured): frames that come to a store of `SideLoop.Resid` {c.residN}; round 36 (measured): frames without `SideAcross.FactsAt` {c.factsN}; round 37 (measured): frames that start with the scroll lock not 0 {c.lockN}, with the timers' control not 0 {c.timerN}; round 38 (measured): frames with an instruction after the scroll handler's call that is not `AreaCastle.Good` {c.goodN}; round 39 (measured): frames with a store through an index or a pointer to the area data's pointer after the scroll handler's call {c.areaWN}, frames that do not start or end with `AreaInv.Inv` {c.invN}"
 
 /-- One frame from `cur` to `b`, as `SurfaceFrames` states it, where `a` is the machine when the routine of the frame before it ended: `cur` is `a`, or later by `lag` frames. `j` is the frame's number from control, or 0 -/
 def framesOne (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (B : PoleJoin.Box) (a cur b : Machine) (pad : UInt8) (j : Nat) (c0 : FramesCount) : FramesCount := Id.run do
@@ -17595,6 +17600,8 @@ def framesOne (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (B : Pol
   if ms.lockBad then c := { c with lockN := c.lockN + 1 }
   if ms.timerBad then c := { c with timerN := c.timerN + 1 }
   if ms.goodBad then c := { c with goodN := c.goodN + 1 }
+  if ms.areaWBad then c := { c with areaWN := c.areaWN + 1 }
+  if ms.invBad then c := { c with invN := c.invN + 1 }
   if !ms.boxFails.isEmpty then
     c := { c with boxM := c.boxM + 1 }
     for w in ms.boxFails do
@@ -23970,6 +23977,306 @@ def knowAtS (nmw : String) (st0 : Array TaintRun.AS) (pc : UInt16) (z : Nat) (bs
   IO.println s!"      the first: {(st.take 4).map fun A => s!"y {abS A.y} ptr {abS (A.getK z)} {abS (A.getK (z + 1))} x {abS (A.getK xI)}"}"
   flush
 
+/-- round 39 (measured only): the modes `d21chain`, `d21real`, `d21snd` of `buffer-ctl-check` (`bufferCtlCheck` passes them here: one function with all of
+them passed the elaborator's limit). No part of the proof. -/
+def bufferCtlCheck21 (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : String) : IO UInt32 := do
+  let cart ← loadCart romPath
+  let m0 := smb11Start sy cart
+  let txt ← IO.FS.readFile (← (← Config.load none).path "disasm")
+  let nmS := ScreenPage.namesOf txt
+  let P := ScreenPage.placesR sy nmS m0
+  let cI := EntryBuffer.ctlI nmS
+  let r := ScreenPage.refR m0
+  let ev := SideEntryRule.vs sy
+  let E := ScreenPage.envR sy nmS m0
+  if mode == "d21chain" then
+    -- round 39 (measured only): the chains of frames that start with the control of the screen's buffers at 6, on real frames of the room (the movie's, and own
+    -- runs from them, small and big, `runs` each, as in `d20real`): how long they are, the first buffer's offset at each frame of a chain (at the start, and the
+    -- largest during the frame), how many coins each frame takes, and the runs of consecutive frames that take a coin
+    let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
+    let mut t := powerOn cart 0
+    let mut seen := false
+    let mut k := 0
+    while k < inputs.size && (!seen || (peek t sy.GameEngineSubroutine).toUInt16 != sy.EngVerticalPipe) do
+      t := runFrame t inputs[k]!
+      seen := seen || controllable sy t
+      k := k + 1
+    while k < inputs.size && !controllable sy t do
+      t := runFrame t inputs[k]!
+      k := k + 1
+    let mut hist : Array Machine := #[t]
+    let mut hin : Array UInt8 := #[]
+    while k < inputs.size && peek t sy.GameEngineSubroutine != ev do
+      hin := hin.push inputs[k]!
+      t := runFrame t inputs[k]!
+      hist := hist.push t
+      k := k + 1
+    let kE := hist.size - 1
+    let coinI := ((nmS.ad "CoinTally") &&& 0x7FF).toNat
+    -- the largest first buffer's offset during a frame
+    let offMax := fun (m : Machine) (i : UInt8) => Id.run do
+      let tt := m.frame + 1
+      let mut c : Machine := { m with pad := smbToPad i }
+      let mut r := 0
+      let mut n := 0
+      while n < fuelPerFrame && !(c.frame ≥ tt || c.halted) do
+        r := Nat.max r (c.ram.get! P.offI).toNat
+        c := PipeEntryRule.nxt tt c
+        n := n + 1
+      return r
+    -- the first buffer's shape at a frame's start: its records' headers (address and length byte) up to the end mark, as a string
+    let shapeOf := fun (m : Machine) => Id.run do
+      let b0 := P.offI + 1
+      let mut j := 0
+      let mut out := ""
+      let mut n := 0
+      while n < 24 do
+        let h := m.ram.get! (b0 + j)
+        if h == 0 then
+          out := out ++ s!"end@{j}"
+          break
+        let lo := m.ram.get! (b0 + j + 1)
+        let ln := m.ram.get! (b0 + j + 2)
+        out := out ++ s!"{hex2 h}{hex2 lo}:{hex2 ln} "
+        j := j + 3 + (if ln &&& 0x40 != 0 then 1 else (ln &&& 0x3F).toNat)
+        n := n + 1
+      return out
+    let statusA := nmS.ad "PlayerStatus"
+    let big := fun (c : Machine) => poke (poke c sy.PlayerSize 0) statusA 1
+    let mut z : UInt64 := 71993
+    let mut okR := true
+    let mut shapes : Std.HashMap String (Std.HashMap String Nat) := {}
+    for (label, mk, nr) in [("movie", fun (c : Machine) => c, 1), ("small", fun (c : Machine) => c, runs), ("big", big, runs)] do
+      let mut chainH : Std.HashMap Nat Nat := {}
+      let mut runH : Std.HashMap Nat Nat := {}
+      let mut perF : Std.HashMap Nat Nat := {}
+      -- by the frame's place in a chain (1 = the first frame that starts with 6): (frames, largest offset at the start, largest offset during the frame)
+      let mut atK : Std.HashMap Nat (Nat × Nat × Nat) := {}
+      -- the offset's growth over a frame that starts with 6 and takes a coin, and one that takes none
+      let mut grow : Std.HashMap String Nat := {}
+      let mut long : Array String := #[]
+      let mut frames := 0
+      for q in List.range nr do
+        let a := if label == "movie" then 0 else 1 + (q * 7) % (kE - 2)
+        let mut c := mk hist[a]!
+        let mut chain := 0
+        let mut crun := 0
+        let mut f := 0
+        while f < (if label == "movie" then kE else 600) && (peek c sy.GameEngineSubroutine).toUInt16 == sy.Eng_PlayerCtrl do
+          z := z ^^^ (z <<< 13)
+          z := z ^^^ (z >>> 7)
+          z := z ^^^ (z <<< 17)
+          let w := ((z >>> 11) &&& 15).toNat
+          let ir : UInt8 := match w with
+              | 0 | 1 | 2 | 3 | 4 | 5 => 0x01
+              | 6 | 7 | 8 => 0x81
+              | 9 | 10 => 0x41
+              | 11 => 0xC1
+              | 12 => 0x02
+              | 13 => 0x82
+              | 14 => 0x00
+              | _ => ((z >>> 20) &&& 0xCF).toUInt8
+          let i : UInt8 := if label == "movie" then hin[f]! else ir
+          let cc := c.ram.get! cI
+          let o0 := (c.ram.get! P.offI).toNat
+          let oM := offMax c i
+          let c1 := runFrame c i
+          let dc := ((c1.ram.get! coinI).toNat + 100 - (c.ram.get! coinI).toNat) % 100
+          perF := perF.insert dc (perF.getD dc 0 + 1)
+          -- the shape at the frame's start, by the place in a chain (or "after k": the frame at 0 after a chain of k)
+          let pl := if cc == 6 then s!"place {chain + 1}" else if chain > 0 then s!"after {chain}" else ""
+          if pl != "" then
+            let sh := shapeOf c
+            let hm := shapes.getD pl {}
+            shapes := shapes.insert pl (hm.insert sh (hm.getD sh 0 + 1))
+          if cc == 6 then
+            chain := chain + 1
+            let q := atK.getD chain (0, 0, 0)
+            atK := atK.insert chain (q.1 + 1, Nat.max q.2.1 o0, Nat.max q.2.2 oM)
+            let g := s!"{if dc > 0 then "coin" else "none"} {(c1.ram.get! P.offI).toNat - o0}"
+            grow := grow.insert g (grow.getD g 0 + 1)
+          else
+            if chain > 0 then chainH := chainH.insert chain (chainH.getD chain 0 + 1)
+            chain := 0
+          if dc > 0 then
+            crun := crun + 1
+            if crun ≥ 2 then
+              long := long.push s!"run {crun} at x {(c.ram.get! (sy.Player_X_Position &&& 0x7FF).toNat).toNat} y {(c.ram.get! (sy.Player_Y_Position &&& 0x7FF).toNat).toNat} ctl {cc} off {o0}"
+          else
+            if crun > 0 then runH := runH.insert crun (runH.getD crun 0 + 1)
+            crun := 0
+          c := c1
+          f := f + 1
+          frames := frames + 1
+        if chain > 0 then chainH := chainH.insert chain (chainH.getD chain 0 + 1)
+        if crun > 0 then runH := runH.insert crun (runH.getD crun 0 + 1)
+      let srt := fun (h : Std.HashMap Nat Nat) => (h.toList.toArray.qsort (fun a b => a.1 < b.1)).toList
+      IO.println s!"{label} ({nr} runs, {frames} frames): coins taken per frame (coins: frames) {srt perF}"
+      IO.println s!"  chains of frames that start with the control at 6 (length: chains) {srt chainH}; runs of consecutive frames that take a coin (length: runs) {srt runH}"
+      IO.println s!"  by the place in a chain (place: frames, largest offset at the start, largest during the frame) {(atK.toList.toArray.qsort (fun a b => a.1 < b.1)).toList}"
+      IO.println s!"  the offset's growth over a frame that starts with 6 (coin or none, growth: frames) {(grow.toList.toArray.qsort (fun a b => a.1 < b.1)).toList}"
+      IO.println s!"  runs of 2 or more coin frames ({long.size}): {(long.toList.take 20)}"
+      flush
+      if frames == 0 then okR := false
+    -- the shapes of the first buffer at the frames' starts in and after chains (all runs together)
+    for (pl, hm) in (shapes.toList.toArray.qsort (fun a b => a.1 < b.1)).toList do
+      IO.println s!"shapes of the first buffer at {pl}: {hm.size} kinds; the most frequent {((hm.toList.toArray.qsort (fun a b => a.2 > b.2)).toList.take 6)}"
+    flush
+    return (if okR then 0 else 1)
+  if mode.startsWith "d21real" then
+    -- round 39 (measured only): on real frames of the room (the movie's, and own runs from them, small and big, `runs` each, as in `d20real`), the dot of the
+    -- first arrival at each program counter of the list `d21real:PC,PC,..` (hex, given on the command line), on the frames `U` and on the others: the
+    -- largest dot at each, and the largest difference between two places of the list in a frame
+    let pcs : List UInt16 := (((mode.splitOn ":").getD 1 "").splitOn ",").filterMap fun s =>
+      if s.isEmpty then none else some (s.toList.foldl (fun v c => 16 * v + (hexDigit c).toUInt16) 0)
+    -- `d21real:PCS:NAME=VV`: the RAM byte of the disassembly's name NAME is set to VV (hex) at each measured frame's start (a state that the real code may meet)
+    let pk := (mode.splitOn ":").getD 2 ""
+    let pkI : Option (Nat × UInt8) := match pk.splitOn "=" with
+      | [n, v] => some (((ScreenPage.asmValue2 (txt.splitOn "\n") n).getD 0) &&& 0x7FF, (v.toList.foldl (fun x c => 16 * x + (hexDigit c).toNat) 0).toUInt8)
+      | _ => none
+    let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
+    let mut t := powerOn cart 0
+    let mut seen := false
+    let mut k := 0
+    while k < inputs.size && (!seen || (peek t sy.GameEngineSubroutine).toUInt16 != sy.EngVerticalPipe) do
+      t := runFrame t inputs[k]!
+      seen := seen || controllable sy t
+      k := k + 1
+    while k < inputs.size && !controllable sy t do
+      t := runFrame t inputs[k]!
+      k := k + 1
+    let mut hist : Array Machine := #[t]
+    let mut hin : Array UInt8 := #[]
+    while k < inputs.size && peek t sy.GameEngineSubroutine != ev do
+      hin := hin.push inputs[k]!
+      t := runFrame t inputs[k]!
+      hist := hist.push t
+      k := k + 1
+    let kE := hist.size - 1
+    let np := pcs.length
+    -- one frame: the dot of the first arrival at each place (0 if none)
+    let frameD := fun (m : Machine) (i : UInt8) => Id.run do
+      let tt := m.frame + 1
+      let mut c : Machine := { m with pad := smbToPad i }
+      let mut r : Array Nat := Array.replicate np 0
+      let mut n := 0
+      while n < fuelPerFrame && !(c.frame ≥ tt || c.halted) do
+        let mut j := 0
+        for p in pcs do
+          if c.pc == p && r[j]! == 0 then r := r.set! j c.fdot
+          j := j + 1
+        c := PipeEntryRule.nxt tt c
+        n := n + 1
+      return r
+    let statusA := nmS.ad "PlayerStatus"
+    let big := fun (c : Machine) => poke (poke c sy.PlayerSize 0) statusA 1
+    let mut z : UInt64 := 71993
+    for (label, mk, nr) in [("movie", fun (c : Machine) => c, 1), ("small", fun (c : Machine) => c, runs), ("big", big, runs)] do
+      -- per class (0: U, 1: not U): the largest dot at each place, the largest difference to the next place
+      let mut mx : Array (Array Nat) := #[Array.replicate np 0, Array.replicate np 0]
+      let mut dx : Array (Array Nat) := #[Array.replicate np 0, Array.replicate np 0]
+      let mut cnt : Array Nat := #[0, 0]
+      for q in List.range nr do
+        let a := if label == "movie" then 0 else 1 + (q * 7) % (kE - 2)
+        let mut c := mk hist[a]!
+        let mut prevC : Option UInt8 := if a == 0 then none else some (hist[a - 1]!.ram.get! cI)
+        let mut f := 0
+        while f < (if label == "movie" then kE else 600) && (peek c sy.GameEngineSubroutine).toUInt16 == sy.Eng_PlayerCtrl do
+          z := z ^^^ (z <<< 13)
+          z := z ^^^ (z >>> 7)
+          z := z ^^^ (z <<< 17)
+          let w := ((z >>> 11) &&& 15).toNat
+          let ir : UInt8 := match w with
+              | 0 | 1 | 2 | 3 | 4 | 5 => 0x01
+              | 6 | 7 | 8 => 0x81
+              | 9 | 10 => 0x41
+              | 11 => 0xC1
+              | 12 => 0x02
+              | 13 => 0x82
+              | 14 => 0x00
+              | _ => ((z >>> 20) &&& 0xCF).toUInt8
+          let i : UInt8 := if label == "movie" then hin[f]! else ir
+          let cc := c.ram.get! cI
+          let cls := match prevC with
+            | none => 0
+            | some 6 => 0
+            | some _ => 1
+          let r := frameD (match pkI with | some (j, v) => { c with ram := c.ram.set! j v } | none => c) i
+          cnt := cnt.set! cls (cnt[cls]! + 1)
+          mx := mx.set! cls ((List.range np).foldl (fun (acc : Array Nat) j => acc.set! j (Nat.max acc[j]! r[j]!)) mx[cls]!)
+          dx := dx.set! cls ((List.range np).foldl (fun (acc : Array Nat) j =>
+            if j + 1 < np && r[j]! != 0 && r[j + 1]! ≥ r[j]! then acc.set! j (Nat.max acc[j]! (r[j + 1]! - r[j]!)) else acc) dx[cls]!)
+          prevC := some cc
+          c := runFrame c i
+          f := f + 1
+      IO.println s!"{label} ({nr} runs): U {cnt[0]!} frames, not U {cnt[1]!} frames"
+      for (cn, j) in [("U", 0), ("not U", 1)] do
+        IO.println s!"  {cn}: largest dot at {(pcs.zip mx[j]!.toList).map fun q => (hex4 q.1, q.2)}"
+        IO.println s!"  {cn}: largest difference to the next place {(pcs.zip dx[j]!.toList).map fun q => (hex4 q.1, q.2)}"
+      flush
+    return 0
+  if mode.startsWith "d21snd" then
+    -- round 39 (measured only): one walk of `LoopTime.recCheckB` (`d21snd:W:Q:D`, W = i, iv) searched with the sound's split and the clamp at Q (`scr`: only
+    -- the screen update's loop's back jumps; `cur`: the walk's own) at dot D; the time profile of its states: for each program counter, the states, the least
+    -- first dot and the largest last dot (lines `P pc n lo hi`)
+    let ps := (mode.splitOn ":").drop 1
+    let wSel := ps.getD 0 "iv"
+    let qSel := ps.getD 1 "scr"
+    let D := if (ps.getD 2 "").toNat! == 0 then RoomLate.sndDot else (ps.getD 2 "").toNat!
+    let nm := PipeChangeBound.namesOf txt
+    let nx := PipeChangeEnd.namesOf txt
+    let e := PipeTransition.entry m0
+    let T0 ← IO.lazyPure fun _ => PipeChangeEnd.tablesOf sy nx m0
+    let song ← IO.lazyPure fun _ => PipeChangeEnd.songTable nx m0 5327
+    let d0 := PipeChangeEnd.assemble sy nx m0 song T0.2.1 T0.1 T0.2.2.1 T0.2.2.2 0 0
+    let dd ← IO.lazyPure fun _ => PipeChangeEnd.dotsOf d0 e
+    let d : PipeChangeEnd.Data := { d0 with dl := dd.1, dh := dd.2 }
+    let rT ← IO.lazyPure fun _ => PipeChangeEnd.timeRows (PipeChangeEnd.timeCtx sy nm d e) d e
+    let cs := RoomStart.ctlStates sy rT
+    let t0 : StepWrites.SState := (RoomMusic.tabIdx nmS).filterMap fun i =>
+      match cs.map (·.getK i) with
+      | a :: l => some (i, l.foldl TaintRun.AB.join a)
+      | [] => none
+    let T ← musicTable sy m0 nmS t0 false
+    let G := RoomMusic.regM sy m0 nmS T
+    let K := LoopTime.knownS sy nmS
+    let qS := fun (pc : UInt16) => LoopTime.scrQ sy m0 pc && !LoopTime.sndQ sy m0 pc
+    -- `d21snd:W:Q:D:B`: with B > 0, the search keeps states apart by their last dot in steps of B dots in the sound routine's code (the key only)
+    let tB := (ps.getD 3 "0").toNat!
+    let kb0 := EraseRange.keyL (EraseRange.keyData sy m0 P)
+    let kb := fun (A : TaintRun.AS) => if tB != 0 && sy.SoundEngine ≤ A.pc then kb0 A + 1099511627776 * (A.hi / tB + 1) else kb0 A
+    IO.println s!"the music table: {T.length} states; the region {hex4 G.call} .. {hex4 G.ret}; the sound routine {hex4 sy.SoundEngine}; clamp {qSel} at {D}; time key {tB}"
+    let ws := [("i", RoomLate.fixCuts m0 (BufferRecords.zO sy nmS m0), [(r, K)], LoopTime.scrQ sy m0),
+        ("iv", RoomLate.fixCuts m0 (ScreenPage.aidsOf sy nmS m0), [(BufferRecords.ref6 nmS m0, K)], LoopTime.scrQ sy m0)]
+    for (nmw, Zw, RK, sqC) in ws do
+      if nmw != wSel then continue
+      let sq : UInt16 → Bool := if qSel == "cur" then sqC else qS
+      let Zr := SoundLoops.aidsS sy nmS m0 (EraseRange.aidsV sy m0 P Zw)
+      let Ru := EraseRange.rulesOf sy m0 P Zr
+      let fy := SoundLoops.forgetS sy nmS m0 Zw
+      -- `d21snd:W:Q:D:B:sfx`: with the sound effects' split of `SoundTime` too
+      let withX := ps.getD 4 "" == "sfx"
+      let sp := if withX then SoundTime.splitU (EraseRange.splitData sy m0 P) (SoundLoops.sndData sy nmS m0) (SoundTime.sfxData sy m0)
+        else SoundLoops.splitS (EraseRange.splitData sy m0 P) (SoundLoops.sndData sy nmS m0)
+      if withX then IO.println s!"  the sound effects' split: {(SoundTime.sfxData sy m0).map fun q => (hex4 q.1, q.2)}"
+      let ad := SoundLoops.advS sy nmS m0
+      let t1 ← IO.monoMsNow
+      flush
+      let X ← IO.lazyPure fun _ => EraseRange.searchBV sp Ru P Zr fy ad E kb G none [] RK sq D
+      IO.println s!"  ({nmw}, clamp {qSel} at {D}): search {X.done.size} keys, {X.steps} steps, {X.joins} joins, {X.fails} failures ({(← IO.monoMsNow) - t1} ms)"
+      let sts := X.done.toList.map (·.2)
+      let busy := sts.filter fun A => A.pc != P.idle
+      IO.println s!"    largest last dot away from the idle loop {busy.foldl (fun a A => Nat.max a A.hi) 0}; at the region's end {(sts.filter (·.pc == G.ret)).foldl (fun a A => Nat.max a A.hi) 0}; states at the cap {(busy.filter (P.late ≤ ·.hi)).length}"
+      let hm := sts.foldl (fun (h : Std.HashMap Nat (Nat × Nat × Nat)) A =>
+        let q := h.getD A.pc.toNat (0, 1000000, 0)
+        h.insert A.pc.toNat (q.1 + 1, Nat.min q.2.1 A.lo, Nat.max q.2.2 A.hi)) {}
+      for (pc, (n, lo, hi)) in (hm.toList.toArray.qsort (fun a b => a.1 < b.1)).toList do
+        IO.println s!"P {hex4 pc.toUInt16} {n} {lo} {hi}"
+      flush
+    return 0
+  IO.println s!"unknown mode {mode}"
+  return 1
+
 /-- round 23: the control of the screen's buffers in the room (`BufferControl`, `buffer₂`), on real frames and in walks. `real`: the movie's room and own runs (small
 and big, from the movie's frames in the room; kind 0 random, kind 1 from the last 60 frames before the entry, with jumps); `walk`: the buffer's walk from a frame that
 starts with the control at 0 and at 6; `keep`: the two checks of `BufferControl`; `rows`: what the rows of the first change know; `sites`: the parts of `SiteOK` on
@@ -24978,6 +25285,9 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
       IO.println s!"    base keys of the whole table {all.length}"
       flush
     return 0
+  if mode.startsWith "d21" then
+    -- round 39: the measured modes `d21chain`, `d21real`, `d21snd`
+    return ← bufferCtlCheck21 sy romPath fm2 runs mode
   if mode == "d20real" then
     -- round 38 (measured only): the four fields `roomOff₆`, `roomReads`, `roomLateU`, `roomLateS` on real frames of the room (the movie's, and own runs from
     -- them, small and big, `runs` each, as in `recreal`): the frames each is asked on, what it depends on, and the largest values
@@ -25127,6 +25437,16 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
             (LoopTime.finAnd (BufferRecords.fin0 (EntryBuffer.ctlI nmS) L L6) (SideRead.finX (ScreenPage.placesR sy nmS m0) (LoopTime.stR sy nmS m0)))
             (LoopTime.chk2X (ScreenPage.placesR sy nmS m0) (ScreenPage.envR sy nmS m0) (RoomMusic.regM sy m0 nmS T) (LoopTime.spR sy nmS m0) (LoopTime.stR sy nmS m0)
               (LoopTime.rtR sy nmS m0)) (LoopTime.sndQ sy m0)
+        | 'c' => -- round 39 (measured only): round 38's walk (i), the walk's check with the clamp at `scrQ` and no sound split (its other checks are as `walk1B`'s)
+          LoopTime.walkChk sy nmS m0 (RoomLate.fixCuts m0 (BufferRecords.zO sy nmS m0)) (RoomMusic.regM sy m0 nmS T) none [] [(r, LoopTime.knownS sy nmS)]
+            (LoopTime.finAnd (BufferRecords.fin0 (EntryBuffer.ctlI nmS) L L6) (SideRead.finX (ScreenPage.placesR sy nmS m0) (LoopTime.stR sy nmS m0)))
+            (LoopTime.chk1X (ScreenPage.placesR sy nmS m0) (ScreenPage.envR sy nmS m0) (SiteParts.ptrS sy m0) (RoomMusic.regM sy m0 nmS T) (LoopTime.spR sy nmS m0)
+              (LoopTime.stR sy nmS m0) (LoopTime.rtR sy nmS m0)) (LoopTime.scrQ sy m0)
+        | 'd' => -- round 39 (measured only): round 38's walk (iv)
+          LoopTime.walkChk sy nmS m0 (RoomLate.fixCuts m0 (ScreenPage.aidsOf sy nmS m0)) (RoomMusic.regM sy m0 nmS T) none [] [(BufferRecords.ref6 nmS m0, LoopTime.knownS sy nmS)]
+            (SideRead.finX (ScreenPage.placesR sy nmS m0) (LoopTime.stR sy nmS m0))
+            (LoopTime.chk4X (ScreenPage.placesR sy nmS m0) (ScreenPage.envR sy nmS m0) (SiteParts.ptrS sy m0) (RoomMusic.regM sy m0 nmS T) (LoopTime.spR sy nmS m0)
+              (LoopTime.stR sy nmS m0) (LoopTime.rtR sy nmS m0)) (LoopTime.scrQ sy m0)
         | 'x' => LoopTime.walk3B sy nmS m0 T (L6.take 3)
         | 'y' => LoopTime.walk3B sy nmS m0 T (L6.drop 3)
         | 'b' => -- round 37's walk (iii)
@@ -25278,10 +25598,12 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
     return 0
   if mode == "loopreal" then
     -- round 30 (measured only): on the movie's frames of the room and own runs from them (small and big, `runs` each, as in `latereal`): the largest dot of a back
-    -- jump of the sound routine's code (`LoopTime.sndQ`) and of the screen update's loop (`LoopTime.scrQ` but not `sndQ`); exit 1 if one is over `sndDot`
+    -- jump of the sound routine's code (`LoopTime.sndQ`) and of the screen update's loop (`LoopTime.scrQ` but not `sndQ`); exit 1 if one is over `sndDot`.
+    -- Round 39: the field `roomLateU` asks only the screen update's loop (`LoopTime.scrL`) at `SoundTime.scrDot`: exit 1 if that one is over it; the sound
+    -- routine's back jumps are printed only
     let q1 := LoopTime.sndQ sy m0
-    let q2 := fun pc => LoopTime.scrQ sy m0 pc && !LoopTime.sndQ sy m0 pc
-    let D := RoomLate.sndDot
+    let q2 := LoopTime.scrL sy m0
+    let D := SoundTime.scrDot
     let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
     let mut t := powerOn cart 0
     let mut seen := false
@@ -25313,7 +25635,7 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
       sm := sitesJoin sm (frameSites P hist[q]! hin[q]!)
     IO.println s!"the movie's {kE} frames of the room: the largest dot of a back jump of the sound routine {m1}, of the screen update's loop {m2} ({n2} of them run)"
     IO.println s!"  the parts read, erase, xbit: {sitesStr sm}"
-    let mut ok := decide (m1 ≤ D) && decide (m2 ≤ D)
+    let mut ok := decide (m2 ≤ D)
     let statusA := nmS.ad "PlayerStatus"
     let big := fun (c : Machine) => poke (poke c sy.PlayerSize 0) statusA 1
     let mut z : UInt64 := 71993
@@ -25352,7 +25674,8 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
       IO.println s!"own runs, {label} ({runs} runs, {frames} frames): the largest dot of a back jump of the sound routine {o1}, of the screen update's loop {o2} ({c2} of them run)"
       IO.println s!"  the parts read, erase, xbit: {sitesStr so}"
       flush
-      if !(decide (o1 ≤ D) && decide (o2 ≤ D)) then ok := false
+      if !(decide (o2 ≤ D)) then ok := false
+    IO.println s!"the screen update's loop's back jumps at dot {D} or earlier: {ok}"
     return (if ok then 0 else 1)
   if mode == "recreal" then
     -- round 28 (measured only): the classes of `BufferRecords` on real frames of the room: the movie's frames and own runs from them (small and big, `runs` each,
@@ -26173,7 +26496,8 @@ def roomOffCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) : IO UInt32 := 
 room's first control. `T` is the last frame before `t0` that ends standing. It counts: `T` on the block's top; a jump on `T + 1` when `T + 1 < t0`; the height at the end
 of `t0 − 1` above the block's top then; the frames from `t0` to `E − 1` that end standing, and those of them off the floor; the state at the end of `E − 1` from which one
 frame in the air reaches the floor's height, or on the floor; the frames in the jump state with the fall force of a slow takeoff that move more than `A − 1` sixteenths;
-the stands with a vertical speed, or off a whole row; the bytes of the stand at `T`; `E − t0` and `F − t0` -/
+the stands with a vertical speed, or off a whole row; the bytes of the stand at `T`; `E − t0` and `F − t0`. Since round 40 also the field `topEnd` (the state at the
+end of `t0 − 1` a stand on the block's top or a state of a jump from it above the top, page `1-1/c-7-8-9-TopEnd.md`), which the exit code asks in place of `offTop` -/
 def roomOffWays (sy : Syms) (romPath fm2 : String) (runs : Nat) : IO UInt32 := do
   let cart ← loadCart romPath
   let m0 := smb11Start sy cart
@@ -26211,8 +26535,11 @@ def roomOffWays (sy : Syms) (romPath fm2 : String) (runs : Nat) : IO UInt32 := d
     "slow-force jump frames from t0 − 1 to E − 1", "of them moving more than A − 1 (against N4)", "slow-force jump frames in the whole room", "of them moving more (whole room)",
     "room frames ending standing", "of them with a vertical speed or fraction (against I1)", "of them off a whole row (against I2)", "stands at T with vf ≠ vfd",
     "frame E ends on the floor", "frame E ends off the floor", "no stand before t0", "T + 1 < t0 and a frame between T and t0 at or below the block's top (against)",
-    "a stand at t0 − 1 with a fall force not of a takeoff or an origin not of a height (the round-34 field offStand, gone in round 35)"]
+    "a stand at t0 − 1 with a fall force not of a takeoff or an origin not of a height (the round-34 field offStand, gone in round 35)",
+    "the state at t0 − 1 neither a stand on the block's top nor a state of a jump from it above the top (against the round-40 field topEnd)"]
   let mut tot : Array Nat := Array.replicate names.size 0
+  -- round 40: the vertical states of the jumps from the block's top, for the field `topEnd`
+  let topSet : Std.HashSet Jump.VS := Std.HashSet.ofList ((Jump.arcAll sy m0 sY 3).map (·.s))
   let mut minEt := 100000
   let mut minEtS := 100000
   let mut minEtJ := 100000
@@ -26269,6 +26596,8 @@ def roomOffWays (sy : Syms) (romPath fm2 : String) (runs : Nat) : IO UInt32 := d
         if (vs eE).st == 0 && (vs eE).y.toNat == gy then tot := tot.set! 22 (tot[22]! + 1) else tot := tot.set! 23 (tot[23]! + 1)
       if 0 < t0 && t0 < nF && t0 < eE then
         tot := tot.set! 1 (tot[1]! + 1)
+        let sE := vs (t0 - 1)
+        if !((sE.st == 0 && sE.y.toNat == sY) || (topSet.contains sE && decide (sE.y.toNat < sY))) then tot := tot.set! 27 (tot[27]! + 1)
         let Ts := (List.range t0).filter fun q => (vs q).st == 0
         match Ts.getLast? with
         | none => tot := tot.set! 24 (tot[24]! + 1)
@@ -26335,8 +26664,9 @@ def roomOffWays (sy : Syms) (romPath fm2 : String) (runs : Nat) : IO UInt32 := d
   IO.println s!"numbers: aboveF {N.aboveF}, aboveS {N.aboveS}"
   let checksOk := c1 && c2 && c3 && c4 && c6
   -- the fields of round 34 on real frames: offTop (24: no stand before t0; 3/4: T on the block's top; 25: a frame between T and t0 at or below the block's top), offNear
-  -- (13), offSlow (15), and the vertical speed of a stand (19, 20). Round 35: offFloor (11) and offStand (21, 26) are gone; they are counted but not asked
-  let bad := tot[4]! + tot[7]! + tot[9]! + tot[13]! + tot[15]! + tot[19]! + tot[20]! + tot[24]! + tot[25]!
+  -- (13), offSlow (15), and the vertical speed of a stand (19, 20). Round 35: offFloor (11) and offStand (21, 26) are gone; they are counted but not asked. Round 40:
+  -- offTop is gone, the field topEnd (27) in its place; the counts of offTop (4, 7, 9, 24, 25) are printed but not asked
+  let bad := tot[13]! + tot[15]! + tot[19]! + tot[20]! + tot[27]!
   return (if bad == 0 && checksOk then 0 else 1)
 
 /-- The checks on the ROM of round 35 for the field `offStand` (page `1-1/c-7-8-3-OffStand.md`): the walks of `OffStand.keepOK` (in the air the movement routine keeps
@@ -27259,6 +27589,200 @@ def roomPush (sy : Syms) (romPath fm2 : String) (seeds : Nat) (walk : Bool) : IO
   (← IO.getStdout).flush
   return (if ap && okW && b1 == 0 && b2 == 0 && dR1 == 0 && bR1 == 0 && b3 == 0 then 0 else 1)
 
+/-- Measured only (round 40, page `1-1/c-7-8-9-TopEnd.md`): the field `topEnd` of `RoomRun` on real frames, with the old field `offTop` beside it. On the movie's room
+and on own runs from the room's first control, each up to the entry or `len` frames: the six kinds of `room-off-ways` (1 to 6); Left first for 2 to 31 frames, then Right
+with A in a rhythm (8); Left until the first stand, then a jump to the right with A held 4 to 31 frames, then Right with B and A in a rhythm (9, for a stand on the left
+wall); kinds 2 and 6 with a big player (10, 12); Left and Right in random segments with A at random (11); Left after a delay of 0 to 7 frames, with B or not, until
+the first stand, then Right with A held 4 to 32 frames, then Right with B and A in a rhythm (13, for a stand on the left wall). For each run that gets past the block's right end before the
+entry (`t0`), the vertical bytes at the end of frame `t0 − 1`: standing on the block's top, or a state of a jump from the block's top (`Jump.arcAll` from the block's
+top: `arcStart` and `arcSucc`) above the top. It also counts the old `offTop` (the last stand before `t0` on the block's top, the frames after it above the top), the
+frame before `t0 − 1` that does not end in the jump state and the stand there, and runs the check `RoomJoin.slowAbsRow` -/
+def roomTopEnd (sy : Syms) (romPath fm2 : String) (runs len : Nat) : IO UInt32 := do
+  let cart ← loadCart romPath
+  let m0 := smb11Start sy cart
+  let txt ← IO.FS.readFile (← (← Config.load none).path "disasm")
+  let nmS := ScreenPage.namesOf txt
+  let P ← IO.lazyPure fun _ => ScreenPage.placesR sy nmS m0
+  let rRt ← IO.lazyPure fun _ => (ScreenPage.refR m0).ram.get! P.rtI
+  let inRoom := fun (c : Machine) => c.ram.get! P.rtI == rRt
+  let goal := FastTakeoff.goalP sy
+  let gy := Jump.groundY sy
+  let sY := Jump.standY sy 3
+  let aF := sy.AirFastSpeed.toNat
+  let statusA := nmS.ad "PlayerStatus"
+  let a0 ← IO.monoMsNow
+  let arcs ← IO.lazyPure fun _ => Jump.arcAll sy m0 sY 3
+  let topSet : Std.HashSet Jump.VS := Std.HashSet.ofList (arcs.map (·.s))
+  let a1 ← IO.monoMsNow
+  IO.println s!"the jumps from the block's top (height {sY}): {(Jump.arcStart sy m0 sY 3).length} takeoffs, {arcs.length} arcs in the layers, {topSet.size} vertical states, {a1 - a0} ms"
+  let slowF := OffDrop.slowF sy m0 sY 3
+  let c0 ← IO.monoMsNow
+  let okRow ← IO.lazyPure fun _ => (List.range 16).all fun r => (List.range 256).all fun v =>
+    !slowF.contains (RoomJoin.jumpOffR sy m0 (16 * r).toUInt8 v.toUInt8).vfd || decide (v < aF)
+  let c1 ← IO.monoMsNow
+  IO.println s!"slowAbsRow (a takeoff from any whole row with a fall force of a slow takeoff from the block's top, {slowF}, read a stored speed below {aF}): {okRow}, {c1 - c0} ms"
+  (← IO.getStdout).flush
+  let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
+  let mut t := powerOn cart 0
+  let mut seen := false
+  let mut k := 0
+  while k < inputs.size && (!seen || (peek t sy.GameEngineSubroutine).toUInt16 != sy.EngVerticalPipe) do
+    t := runFrame t inputs[k]!
+    seen := seen || controllable sy t
+    k := k + 1
+  while k < inputs.size && !controllable sy t do
+    t := runFrame t inputs[k]!
+    k := k + 1
+  let mC := t
+  let kC := k
+  let names := #["runs", "past the block's right end before the entry (t0)", "topEnd: standing on the block's top at t0 − 1", "topEnd: a state of a jump from the block's top above it at t0 − 1",
+    "topEnd false (against)", "offTop true", "offTop false", "offTop false and topEnd true", "offTop true and topEnd false", "a stand on the left wall's side (x < 16, off the floor) before t0",
+    "jump case: the last frame before t0 − 1 not in the jump state is a stand and the next frame is in the jump state", "jump case: not so (against the proof's search)",
+    "runs that enter", "big player runs past t0", "runs with a stand on the left wall's side (x < 16, off the floor) at any frame", "of them past t0",
+    "frames before t0 from the air above the top to at or below the top with x at the end over the block (52 to 172)", "of them not ending standing on the top (against a landing)"]
+  let mut tot : Array Nat := Array.replicate names.size 0
+  let mut lastH : List (Nat × Nat) := []
+  let mut takeH : List (Nat × Nat) := []
+  let mut shown := 0
+  let mut z : UInt64 := 1357911
+  let mut wallH : List (Nat × Nat) := []
+  -- before `t0`: the largest pixel at the end of a frame that ends below the block's top, and of one that ends in the air at or below the top's height
+  let mut maxXb := 0
+  let mut maxXa := 0
+  for kind in [7, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13] do
+    let nr := if kind == 7 then 1 else runs
+    for run in List.range nr do
+      let big := kind == 10 || kind == 12
+      let mut c := if big then poke (poke mC sy.PlayerSize 0) statusA 1 else mC
+      let mut ms : Array Machine := #[c]
+      let mut f := 0
+      let r0 := ((z >>> 40) &&& 15).toNat
+      let jP := 4 + ((z >>> 24) % 12).toNat
+      let L := 2 + ((z >>> 33) % 30).toNat
+      let hA := 4 + ((z >>> 45) % 28).toNat
+      let mut ph := 0
+      let mut cnt := 0
+      let mut segN := 0
+      let mut segI : UInt8 := 0x41
+      while f < len && inRoom c do
+        z := z ^^^ (z <<< 13)
+        z := z ^^^ (z >>> 7)
+        z := z ^^^ (z <<< 17)
+        let w := ((z >>> 11) &&& 15).toNat
+        if kind == 11 && segN == 0 then
+          segN := 4 + ((z >>> 20) % 32).toNat
+          let d : UInt8 := if ((z >>> 28) &&& 15).toNat < 11 then 0x01 else 0x02
+          let b : UInt8 := if ((z >>> 32) &&& 1) == 1 then 0x40 else 0
+          segI := d ||| b
+        if kind == 9 && ph == 1 && cnt ≥ hA then ph := 2
+        let i : UInt8 := match kind with
+          | 1 => if w < 9 then 0x41 else if w < 13 then 0xC1 else if w < 14 then 0x42 else 0x01
+          | 2 | 10 => (if (f / jP) % 3 == 0 then (0x80 : UInt8) else 0) ||| (if w < 12 then 0x41 else if w < 14 then 0x01 else 0x42)
+          | 3 => if f < r0 then ((z >>> 20) &&& 0xC3).toUInt8 else if w < 5 then 0xC1 else if w < 7 then 0x81 else 0x41
+          | 4 => if w < 3 then (0x80 : UInt8) ||| ((z >>> 20) &&& 0x43).toUInt8 else ((z >>> 20) &&& 0x43).toUInt8 ||| (0x01 : UInt8)
+          | 5 => if w < 2 then 0xC2 else if w < 6 then 0x42 else if w < 9 then 0xC1 else 0x41
+          | 6 | 12 => (if (f / jP) % 2 == 0 then (0x80 : UInt8) else 0) ||| 0x41
+          | 8 => if f < L then (if w < 8 then 0x42 else 0x02) else (if ((f - L) / jP) % 2 == 0 then (0x80 : UInt8) else 0) ||| (if w < 12 then 0x41 else 0x01)
+          | 9 => if ph == 0 then (if w < 8 then 0x42 else 0x02) else if ph == 1 then (if w < 10 then 0xC1 else 0x81)
+              else (if ((f - L) / jP) % 2 == 0 then (0x80 : UInt8) else 0) ||| 0x41
+          | 11 => segI ||| (if w < 3 then (0x80 : UInt8) else 0)
+          | 13 => -- Left after a delay of `run % 8` frames, with B for half of the runs, until the first stand; then Right and A for `4 + 4·((run / 16) % 8)` frames;
+            -- then Right with B and A in a rhythm
+            let bB : UInt8 := if (run / 8) % 2 == 1 then 0x40 else 0
+            if ph == 0 then (if f < run % 8 then 0 else (0x02 : UInt8) ||| bB)
+            else if ph == 1 then (if cnt < 4 + 4 * ((run / 16) % 8) then (0x81 : UInt8) ||| bB else 0x41)
+            else (if ((f - L) / jP) % 2 == 0 then (0x80 : UInt8) else 0) ||| 0x41
+          | _ => 0
+        let pad := if kind == 7 then inputs.getD (kC + f) 0 else smbToPad i
+        c := runFrame c pad
+        ms := ms.push c
+        f := f + 1
+        if kind == 11 then segN := segN - 1
+        if kind == 9 then
+          if ph == 0 && ((VertModel.vsOf sy c).st == 0 || f ≥ 40) then ph := 1
+          else if ph == 1 then cnt := cnt + 1
+        if kind == 13 then
+          if ph == 0 && ((VertModel.vsOf sy c).st == 0 || f ≥ 40) then ph := 1
+          else if ph == 1 then
+            cnt := cnt + 1
+            if cnt ≥ 4 + 4 * ((run / 16) % 8) then ph := 2
+      tot := tot.set! 0 (tot[0]! + 1)
+      let nF := ms.size
+      let vs := fun (q : Nat) => VertModel.vsOf sy ms[q]!
+      let pP := fun (q : Nat) => posP sy ms[q]!
+      let t0 := ((List.range nF).find? fun q => decide (goal ≤ pP q)).getD nF
+      let eE := ((List.range nF).find? fun q => !inRoom ms[q]!).getD nF
+      if eE < nF then tot := tot.set! 12 (tot[12]! + 1)
+      for q in List.range (min (min t0 eE) nF) do
+        let sq := vs q
+        let xq := (pP q / 256).toNat
+        if sY < sq.y.toNat then maxXb := max maxXb xq
+        if sq.st != 0 && sY ≤ sq.y.toNat then maxXa := max maxXa xq
+        if q + 1 < min (min t0 eE) nF && sq.st != 0 && sq.y.toNat < sY then
+          let s1 := vs (q + 1)
+          let x1 := (pP (q + 1) / 256).toNat
+          if sY ≤ s1.y.toNat && 52 ≤ x1 && x1 ≤ 172 then
+            tot := tot.set! 16 (tot[16]! + 1)
+            if !(s1.st == 0 && s1.y.toNat == sY) then tot := tot.set! 17 (tot[17]! + 1)
+      let wallQ := (List.range (min eE nF)).filter fun q => (vs q).st == 0 && (vs q).y.toNat != gy && (posP sy ms[q]! / 256) < 16
+      if !wallQ.isEmpty then
+        tot := tot.set! 14 (tot[14]! + 1)
+        if 0 < t0 && t0 < nF && t0 < eE then tot := tot.set! 15 (tot[15]! + 1)
+        for q in wallQ.take 1 do
+          let h := (vs q).y.toNat
+          wallH := match wallH.find? (·.1 == h) with
+            | some _ => wallH.map fun p => if p.1 == h then (p.1, p.2 + 1) else p
+            | none => wallH ++ [(h, 1)]
+      if 0 < t0 && t0 < nF && t0 < eE then
+        tot := tot.set! 1 (tot[1]! + 1)
+        if big then tot := tot.set! 13 (tot[13]! + 1)
+        let s := vs (t0 - 1)
+        let standTop := s.st == 0 && s.y.toNat == sY
+        let jumpTop := topSet.contains s && decide (s.y.toNat < sY)
+        if standTop then tot := tot.set! 2 (tot[2]! + 1)
+        if jumpTop then tot := tot.set! 3 (tot[3]! + 1)
+        let topEnd := standTop || jumpTop
+        if !topEnd then tot := tot.set! 4 (tot[4]! + 1)
+        let Ts := (List.range t0).filter fun q => (vs q).st == 0
+        let offTop := match Ts.getLast? with
+          | none => false
+          | some T => (vs T).y.toNat == sY && (List.range t0).all fun j => !(T < j) || ((vs j).st != 0 && decide ((vs j).y.toNat < sY))
+        match Ts.getLast? with
+        | some T =>
+          let h := (vs T).y.toNat
+          lastH := match lastH.find? (·.1 == h) with
+            | some _ => lastH.map fun p => if p.1 == h then (p.1, p.2 + 1) else p
+            | none => lastH ++ [(h, 1)]
+        | none => pure ()
+        if offTop then tot := tot.set! 5 (tot[5]! + 1) else tot := tot.set! 6 (tot[6]! + 1)
+        if !offTop && topEnd then tot := tot.set! 7 (tot[7]! + 1)
+        if offTop && !topEnd then tot := tot.set! 8 (tot[8]! + 1)
+        if (List.range t0).any fun q => (vs q).st == 0 && (vs q).y.toNat != gy && (posP sy ms[q]! / 256) < 16 then tot := tot.set! 9 (tot[9]! + 1)
+        if jumpTop then
+          -- the search of the proof: the last frame before t0 − 1 not in the jump state
+          match ((List.range (t0 - 1)).filter fun q => (vs q).st != 1).getLast? with
+          | some T =>
+            if (vs T).st == 0 && (List.range t0).all (fun j => !(T < j) || (vs j).st == 1) then
+              tot := tot.set! 10 (tot[10]! + 1)
+              let h := (vs T).y.toNat
+              takeH := match takeH.find? (·.1 == h) with
+                | some _ => takeH.map fun p => if p.1 == h then (p.1, p.2 + 1) else p
+                | none => takeH ++ [(h, 1)]
+            else tot := tot.set! 11 (tot[11]! + 1)
+          | none => tot := tot.set! 11 (tot[11]! + 1)
+        if (!topEnd || offTop != topEnd) && shown < 12 then
+          shown := shown + 1
+          IO.println s!"  kind {kind} run {run}: t0 = C + {t0}, E = C + {eE}, state at t0 − 1 {repr s}, x {pP (t0 - 1) / 256}; topEnd {topEnd}, offTop {offTop}; stands before t0 (frame, height, x) {(Ts.map fun q => (q, (vs q).y.toNat, pP q / 256)).reverse.take 6}"
+        if kind == 7 then IO.println s!"  the movie: t0 = C + {t0}, E = C + {eE}, state at t0 − 1: standing on the top {standTop}, a state of a jump from the top {jumpTop}; offTop {offTop}"
+    let sh := String.intercalate "; " ((List.range names.size).map fun q => names[q]! ++ " " ++ toString tot[q]!)
+    IO.println s!"after kind {kind}: {sh}"
+    (← IO.getStdout).flush
+  IO.println s!"the last stand before t0, by height (height, runs): {lastH}"
+  IO.println s!"the stand before the takeoff found by the search in the jump case, by height (height, runs): {takeH}"
+  IO.println s!"the first stand on the left wall's side, by height (height, runs): {wallH}"
+  IO.println s!"before t0: the largest pixel at the end of a frame below the block's top {maxXb}; in the air at or below the top's height {maxXa} (cornerX {RoomJoin.cornerX sy}, the block's left column from {16 * (sy.RoomBlockLeftByte.toNat / 16 + 1)})"
+  return (if tot[4]! == 0 && tot[11]! == 0 && okRow then 0 else 1)
+
 /-- The second half of the command dispatch of `main`. One long `match` makes nested C code
   that passes the C compiler's nesting limit, so the commands are split over two functions. -/
 def mainMore (sy : Syms) (rom : String) (args : List String) : IO UInt32 := do
@@ -27280,6 +27804,8 @@ def mainMore (sy : Syms) (rom : String) (args : List String) : IO UInt32 := do
   | ["room-speed-keep"] => roomSpeedKeep sy rom
   | ["room-push", fm2, n] => roomPush sy rom fm2 n.toNat! true
   | ["room-push-real", fm2, n] => roomPush sy rom fm2 n.toNat! false
+  | ["room-top-end", fm2, n] => roomTopEnd sy rom fm2 n.toNat! 500
+  | ["room-top-end", fm2, n, len] => roomTopEnd sy rom fm2 n.toNat! len.toNat!
   | ["title-pause-near"] => titlePauseNear sy rom
   | ["entry-pause-check"] => entryPauseCheck sy rom
   | ["pipe-end-check", fm2] => pipeEndCheck sy rom fm2

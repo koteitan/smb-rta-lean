@@ -32,6 +32,8 @@
 
 **第 37 回.** フィールド `sideW` はなくなりました（[ルートでのパート f の 2 つのバイトの条件](e-2-10-3-27-SideFacts-ja.md)）。`AreaRun` に新しい部分 `facts` があります: タッチのフレームまでのどのフレームも `SideAcross.FactsAt` を満たします。`OnFrames.areaRun` はそれを仮定 `hF` として受け取り、ルートは `hF` をパート f のフィールド `bKeep`、`keepB`、`bufAll` と操作を得たときの 2 つのバイトから証明します（`SideAcross.Run.factsK`）。そのため `OnFrames.sideWAt` はどのフレームでも、フィールド `castleRow` を使う `SideAcross.near_sideA` です。`numbersCheck` から `SideLoop.lCheck`（ネイティブで約 15 秒）を外しました。それを使っていたのは `FactsAt` のないフレームだけでした。`castleRow` は残ります: エリアのデータのポインタを知り、読み込みの位置をその値に分ける歩みは、21 分で 5.8 GB を超えました（ページを見てください）。
 
+**第 39 ラウンド.** フィールド `castleRow` はなくなりました（[フレームをまたぐエリアの読み込みのポインタと位置、どのフレームでも城の始めの行](e-2-10-3-29-AreaInv-ja.md)）。どのフレームもエリアのデータのポインタを保ち、エリアの読み込みの 4 つの位置を偶数に保ちます（`AreaInv.frame_inv`）。だからタッチの前の数えるどのフレームもそれらで始まり（`OnFrames.invAll`）、城の始めの行はどのフレームでも定理です（`OnFrames.castleRowAt`）。歩きは新しいフィールド `areaW`（スクロールの処理の呼び出しのあと、添え字かポインタを通した書き込みはエリアのデータのポインタを書かない）と、パート f のフィールド `PoleJoin.Run.stairRow` を使います。ルートは後者を `OnFrames.areaRun` の新しい仮定 `hS` として渡します（`AreaRun.stair`）。`Start` は 6 つのバイトをもち（`Start.areaB`）、`numbersCheck` は `AreaCastle.check` の代わりに `AreaInv.check` をもちます。
+
 単位は 1/256 ピクセルです。`seq j` は数えるフレーム `j` の終わりの機械です。`seq 0` は操作できるときの機械です。`B.m` は非公開の証明が持つ、操作できるときの機械です。
 
 ## 1 フレームの形
@@ -146,7 +148,8 @@ sideW    : なくなった（第 37 回）。前は: 1 ≤ j < g、side(seq j) �
            FactsAt(M) := M[BlockBufferColumnPos] < 32 ∧ M[SprDataOffset_Ctrl] ≤ 1 ∧ M のフレームの添え字かポインタを通した書き込みはどちらのバイトも書かない
            （AreaRun.facts: ∀ n < ix g, FactsAt(all n)。パート f のフィールドから SideAcross.Run.factsK で出る。castleRow と合わせて NearW(R) → SideW(R) は
            SideAcross.near_sideA、定理 OnFrames.sideWAt）
-castleRow: 1 ≤ j < g、side(seq j) ≠ t₁₆、Q はスクロールの処理、R は Q からフレームの終わりまでの命令  →  CastleRow(R)   （第 36 回）
+castleRow: なくなった（第 39 ラウンド）。もとは: 1 ≤ j < g、side(seq j) ≠ t₁₆、Q はスクロールの処理、R は Q からフレームの終わりまでの命令  →  CastleRow(R)   （第 36 回。第 38 ラウンド: AreaCastle.Good でない命令のあるフレームでだけ）。いまはそのようなどのフレームでも定理 OnFrames.castleRowAt
+areaW    : 1 ≤ j < g、Q はスクロールの処理、R は Q からフレームの終わりまでの命令  →  MissA(R): R での添え字かポインタを通した書き込みはエリアのデータのポインタのどちらのバイトも書かない   （第 39 ラウンド）
            CastleRow(R) := pc(R) = CRendLoop → X(R) ≤ 10   （城の始めの行。城の行のループでの sideW のかわり）
            Resid(R) := （Resid₃₄(R) ∧ R の命令は STA (zp),Y）∨ CRendLoop ≤ pc(R) < ChkCFloor（城の行のループ）
            Resid₃₄(R) := AreaParserCore ≤ pc(R) < GetBlockBufferAddr（エリアの読み込みのコード）、または PlayerHeadCollision ≤ pc(R) < BlockObjectsCore（頭がブロックに当たるとき）

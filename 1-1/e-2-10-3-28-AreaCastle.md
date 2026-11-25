@@ -4,6 +4,8 @@
 
 Round 36 added the field `castleRow` at the castle's loop of rows ([The stores that may reach the side timer, with two bytes kept across frames and the castle's start row](e-2-10-3-26-SideAcross.md)): at the loop's head the row is at most 10. Round 37 measured why it holds: above ground the area data's pointer has one value, the parser's offsets into the data are even, and in the area's data every castle object at an even offset starts at a row of at most 10. Here a walk over one frame proves the row on every frame where the parser's reads and loads are like that. The field is now asked only on the other frames.
 
+Round 39: the field `castleRow` is gone. Each frame keeps the pointer and the offsets even, so the row is a theorem on every frame, and the route no longer uses `castle_frame` ([The area parser's pointer and offsets across frames, and the castle's start row on every frame](e-2-10-3-29-AreaInv.md)).
+
 **Claim (round 38).** Write
 
 ```

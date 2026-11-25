@@ -202,7 +202,7 @@ theorem edgeLow_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : Surface
   have hw0 := R.watched₀ st hfq hc0.castle
   have hst : ∀ n, n < R.keep.toFrames.ix R.g → FrameKeep.StartK sy m0 (R.keep.toFrames.all n) :=
     fun n hn => (R.keep.toFrames.all_start hk hc0.start hw0 n hn).1
-  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF
+  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF (fun n hn k => R.stairRow n hn k)
   have h16 : (16 : Int) ≤ (TopSpeed.top sy : Int) := by
     have := (FrameModel.facts_of Nm.model).top16
     show (16 : Int) ≤ (TopSpeed.top sy : Int)
@@ -243,7 +243,7 @@ theorem amount_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : SurfaceF
   have hw0 := R.watched₀ st hfq hc0.castle
   have hst : ∀ n, n < R.keep.toFrames.ix R.g → FrameKeep.StartK sy m0 (R.keep.toFrames.all n) :=
     fun n hn => (R.keep.toFrames.all_start hk hc0.start hw0 n hn).1
-  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF
+  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF (fun n hn k => R.stairRow n hn k)
   intro n hn n₀ a1 a2 k hk0 hpk _ hxo
   obtain ⟨c, c1, c2, c3⟩ := counted_of Nm.ctrl Ar R.frames hst hn a1 a2
   have efm : R.keep.toFrames.fm c = R.keep.toFrames.all n := by
@@ -335,7 +335,7 @@ theorem invJ_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : SurfaceFra
   have hw0 := R.watched₀ st hfq hc0.castle
   have hst : ∀ n, n < R.keep.toFrames.ix R.g → FrameKeep.StartK sy m0 (R.keep.toFrames.all n) :=
     fun n hn => (R.keep.toFrames.all_start hk hc0.start hw0 n hn).1
-  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF
+  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF (fun n hn k => R.stairRow n hn k)
   have e0 : R.keep.toFrames.all 0 = R.seq 0 := R.keep.toFrames.seq0.symm
   have hix : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
   refine PoleStrict.invJ_onFrames R.keep.toFrames hk hc0.start hw0 Nm.ctrl hq Ar.eq he hs hsc Nm.idle (by rw [e0]; exact h0) (by rw [e0]; exact PoleLag.jy_of_jv hJ)
@@ -379,7 +379,7 @@ theorem colMono_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : Surface
   have hw0 := R.watched₀ st hfq hc0.castle
   have hst : ∀ n, n < R.keep.toFrames.ix R.g → FrameKeep.StartK sy m0 (R.keep.toFrames.all n) :=
     fun n hn => (R.keep.toFrames.all_start hk hc0.start hw0 n hn).1
-  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF
+  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF (fun n hn k => R.stairRow n hn k)
   have e0 : R.keep.toFrames.all 0 = R.seq 0 := R.keep.toFrames.seq0.symm
   have hix : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
   intro n hn
@@ -409,7 +409,7 @@ theorem floor_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : SurfaceFr
   have hw0 := R.watched₀ st hfq hc0.castle
   have hst : ∀ n, n < R.keep.toFrames.ix R.g → FrameKeep.StartK sy m0 (R.keep.toFrames.all n) :=
     fun n hn => (R.keep.toFrames.all_start hk hc0.start hw0 n hn).1
-  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF
+  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF (fun n hn k => R.stairRow n hn k)
   have h1 := R.one_le
   have hix : 1 ≤ R.keep.toFrames.ix R.g := R.keep.toFrames.one_le_ix h1 (Nat.le_refl _)
   have eix : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
