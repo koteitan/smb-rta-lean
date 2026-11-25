@@ -14,6 +14,7 @@ import Theorems.PoleRing
 import Theorems.PoleCoin
 import Theorems.PoleBcol
 import Theorems.PoleUncut
+import Theorems.PoleFloor
 import Theorems.StopRead
 
 /-!
@@ -1357,7 +1358,7 @@ def NoWrapP (sy : Syms) (m0 : Machine) (m u : Machine) : Prop :=
 of the counted frame `j`, so `seq 0` is the machine at control. `seq` is not a field: it is the real run `S` at the end of the `j`-th frame from frame `a` on that ends not paused,
 on every frame, before the touch and after it (`Run.seq`, `FrameKeep.Keep.seq`). `g` is the frame he touches the pole, `c` the frame of the castle entry. The castle flag is read from the machines (`flagOf`). On frame `g` only the
 fields of `fr g` up to `P₂` are the real frame's: the touch moves him, and that is not a `Frame`. `B.m` is the machine of the private proof at control. Every field is a hypothesis of the theorem:
-none is proved here. What the machine at control is, is not a field: it comes from the rows of the change (`SurfaceFrames.Start`). That he is in the pole's range at the touch is a theorem from `touches`, `posKeep`, `keepB`, `bufAll`, `tilesCol`, `edge` and `keep`, with the map and the two bytes at control (`PoleTileCtl.colMap₀`, `PoleTileCtl.watch₀`), by the walk of the whole frame of the touch (`PoleFrame`, `PoleTileWalk`, `PoleTileRead`, `PoleTileHeight`, `PoleTileFar`, `PoleTileKeep`, `Run.inRange`); that `P₂(g)` is the position at the end of the move is a theorem too (`Run.moved`, by `SubsOnce`).
+none is proved here. What the machine at control is, is not a field: it comes from the rows of the change (`SurfaceFrames.Start`). That he is in the pole's range at the touch is a theorem from `touches`, `posKeep`, `keepB`, `bufAll`, `edge` and `keep` (round 39: no longer `tilesCol`), with the map and the two bytes at control (`PoleTileCtl.colMap₀`, `PoleTileCtl.watch₀`), by the walk of the whole frame of the touch (`PoleFrame`, `PoleTileWalk`, `PoleTileRead`, `PoleTileHeight`, `PoleTileFar`, `PoleTileKeep`, `Run.inRange`; round 39: the floor walk of `PoleFloor` where the parser's column has come to the pole's); that `P₂(g)` is the position at the end of the move is a theorem too (`Run.moved`, by `SubsOnce`).
 That the fraction of `P₂(g)` is a multiple of 1/16 px is a theorem from `keep`, the walk of one whole frame in control (`FrameKeep`), and the check on the ROM (`Run.frac`). That no machine up to the touch
 has the castle flag is a theorem from the machine at control, `keep` and the check (`Run.noCastle_of`); so the castle entry is after the touch (`Run.afterTouch`).
 The frames up to the touch are those of the real run `S` from frame `a` on (`keep`), so the machine at control is `S.seq a` (`Run.seq0`). -/
@@ -1412,18 +1413,6 @@ structure Run (sy : Syms) (m0 b : Machine) (vs : List Jump.VS) (B : Box) (T J Nc
   bKeep : ∀ n, n < FrameKeep.ixOf sy m0 S a keep.top g → ∀ k,
     PoleNear.ResidB sy m0 (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) k) →
     PoleBcol.BcR (PoleBcol.bcOf sy m0) (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) k)
-  /-- round 29 (in place of the old `tilesCol`, which asked `PoleTileFar.TileCol`: right after such a read, at the pole's column, the byte read is not one of the pole's
-  tiles): up to the routine's write, right after a read of the side check with the page two or more before the pole's, at the pole's column, if the byte read is one
-  of the pole's tiles then the area parser's column of the frame's start had come to the pole's; he is at most 112 px left of the screen's left edge of the frame's
-  start; and the read is in the column of his pixel plus less than 16 px, mod 32 (`PoleTileFar.TileSlot`). With the parser's invariant at the start of the touch's
-  frame (`PoleParserRun.inv_run`: the parser's column is at most 384 px past the edge) this gives `TileCol` (`PoleParserRun.tilesCol_run`). It is not weaker than the old field: at every such read it also asks the last two parts, where
-  the old field asked nothing unless a pole's tile was read. Round 30: the last part (the column of the read) is asked only when his page is exactly two before the
-  pole's (`PoleTileFar.tileSlot_of_R`: the round 29 form gives this one; `1-1/f-6-17-11-PoleWrap.md`). Round 33 (`1-1/f-6-17-14-PoleSlot.md`): the first part
-  (`slot`) is gone: the walk of the touch's frame proves it from the slot's map, which `bufAll` keeps from control on; and the other two parts are needed only
-  where the parser's column of the frame's start has come to the pole's, so the field asks only that it has not, at such a read (`PoleSlot.TileSlotC`). With the
-  parser's invariant at the touch's frame (`PoleParserRun.inv_run`) the round 30 parts give it (`PoleSlot.tileSlotC_of_N`): the field asks less than before -/
-  tilesCol : ∀ n, PoleEntryRule.WriteStep sy (keep.fm g) (keep.pad g) n → ∀ j, j ≤ n →
-    PoleSlot.TileSlotC (PoleFrame.spotsF sy m0) (parColOf sy m0 (keep.fm g)) (PipeEntryRule.trace (keep.fm g) (keep.pad g) j)
   /-- round 35 (`1-1/f-6-17-17-PoleCoin.md`; with `readC` and `ctlKeep` in place of the old field `ctlU`, which asked at each `UpdScrollVar` of these frames the
   screen buffers' control byte not 6 or the parser's lag `S + 3·N` below 157 there): each instruction of each frame before the touch's frame, counted or not: a
   store through an index or a pointer leaves no coin's tile in the block buffers, asked as `bufAll` asks it of the pole's tiles (`PoleKeepFar.BufV` of the coin's
@@ -1645,13 +1634,18 @@ the write): the parser's column not going back from a frame's start to the next 
 block buffers holds a pole's tile). Round 34: also the parser's column at control less than 32 columns before the pole's, and that each byte of the pole's
 column is in the ring's column of the pole's column (`PoleRing.RingOK`). All are theorems from the parser's rule, the rows of the change and a check on the places
 (`PoleParserRun.tilesCol_run`, after this file: the parser's invariant needs the rows of the change). With them, `bufAll` (`PoleSlot.frames_slot`) and the field
-`tilesCol`, the walk of the touch's frame proves `TileCol` right after each far read (`PoleSlot.no_write_frameZS`). -/
+`tilesCol`, the walk of the touch's frame proves `TileCol` right after each far read (`PoleSlot.no_write_frameZS`). Round 39: also, when the parser's column at the
+start of the touch's frame has come to the pole's, the floor right after the scroll handler's call on the touch's frame (`PoleFloor.FloorAt`, a theorem in
+`PoleParserRun.tilesCol_run` from `PoleFloor.floor_at` and the parser's invariant), and the check of the floor walk. -/
 abbrev Run.TileColAll {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : Int} {Sr : FrameKeep.RealRun} {ar : Nat} (R : Run sy m0 b vs B T J Nc F Sr ar) : Prop :=
   (∀ n, n + 1 < R.keep.toFrames.ix R.g → parColOf sy m0 (R.keep.toFrames.all n) ≤ parColOf sy m0 (R.keep.toFrames.all (n + 1))) ∧
   PoleSlot.SlotMap (PoleFrame.spotsF sy m0) (parColOf sy m0 (R.keep.toFrames.all 0)) (R.keep.toFrames.all 0) ∧
   PoleSlot.colP (PoleFrame.spotsF sy m0) < parColOf sy m0 (R.keep.toFrames.all 0) + 32 ∧ PoleRing.RingOK (PoleFrame.spotsF sy m0) ∧
   (∀ n, n < R.keep.toFrames.ix R.g → ∀ k, (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).pc = (PoleBcol.bcOf sy m0).store →
-    PoleRing.NoTileM (PoleFrame.spotsF sy m0) (parColOf sy m0 (R.keep.toFrames.all n)) (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k))
+    PoleRing.NoTileM (PoleFrame.spotsF sy m0) (parColOf sy m0 (R.keep.toFrames.all n)) (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k)) ∧
+  (PoleSlot.colP (PoleFrame.spotsF sy m0) ≤ parColOf sy m0 (R.keep.fm R.g) → ∀ n, PoleEntryRule.WriteStep sy (R.keep.fm R.g) (R.keep.pad R.g) n → ∀ j, j ≤ n →
+    PoleFloor.FloorAt (PoleFrame.spotsF sy m0) (PoleFloor.flOf sy m0) (PipeEntryRule.trace (R.keep.fm R.g) (R.keep.pad R.g) j)) ∧
+  PoleFloor.floorCheck sy m0 = true
 
 /-- round 34: at each frame's start up to the touch's frame the parser's column is less than 32 columns before the pole's: at control (`TileColAll`, from the rows
 of the change), and the column does not go back -/
@@ -1726,7 +1720,7 @@ theorem Run.bufC₁ {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {
     PoleSlot.BufC (PoleFrame.spotsF sy m0) (parColOf sy m0 (R.keep.fm R.g)) (PipeEntryRule.trace (R.keep.fm R.g) (R.keep.pad R.g) j) := by
   have b := R.keep.toFrames.one_le_ix R.one_le (Nat.le_refl _)
   have e : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
-  exact PoleRing.bufC_of_VM (PoleRing.bufVM_of_R (R.bufAll (R.keep.toFrames.ix R.g - 1) (by omega) j) (hT.2.2.2.2 (R.keep.toFrames.ix R.g - 1) (by omega) j))
+  exact PoleRing.bufC_of_VM (PoleRing.bufVM_of_R (R.bufAll (R.keep.toFrames.ix R.g - 1) (by omega) j) (hT.2.2.2.2.1 (R.keep.toFrames.ix R.g - 1) (by omega) j))
     hT.2.2.2.1 (R.low hT (R.keep.toFrames.ix R.g - 1) (by omega))
 
 /-- **The slot's map at the start of the touch's frame** (round 33): from the slot's map at control and the parser's column not going back (`hT`), every frame
@@ -1740,7 +1734,7 @@ theorem Run.slotStart {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat}
   have e : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
   exact PoleSlot.frames_slot hk (PoleTileKeep.keepY_of_Z hc) R.keep.toFrames hc0.start (R.watched₀ st hq hc0.castle) hwb hmap
     (fun n hn k => PoleKeepFar.keepB_of_R (R.keepB n (by omega) k)) (fun n hn k => PoleRing.bufAt_of_VR (R.bufAll n (by omega) k))
-    (fun n => parColOf sy m0 (R.keep.toFrames.all n)) hT.1 (fun n hn k => PoleRing.bufC_of_VM (PoleRing.bufVM_of_R (R.bufAll n (by omega) k) (hT.2.2.2.2 n (by omega) k)) hT.2.2.2.1 (R.low hT n (by omega)))
+    (fun n => parColOf sy m0 (R.keep.toFrames.all n)) hT.1 (fun n hn k => PoleRing.bufC_of_VM (PoleRing.bufVM_of_R (R.bufAll n (by omega) k) (hT.2.2.2.2.1 n (by omega) k)) hT.2.2.2.1 (R.low hT n (by omega)))
     hT.2.1
     (R.keep.toFrames.ix R.g - 1) (by omega)
 
@@ -1749,18 +1743,27 @@ splits and more tests) on frame `g` of `keep`. The frame starts in control (`Fra
 (`Run.tilesStart`), each instruction is `CleanK` (`keep.clean`) and meets `KeepB` (`keepB`), and up to the write each instruction meets `PosKeep` (`posKeep`), `BufAt`
 and `PoleSlot.BufC` (`bufAll`: `Run.bufAt₁`, `Run.bufC₁`) and `PoleSlot.TileSlotC` (`tilesCol`); the frame starts with the map (`Run.tilesStart`) and the slot's
 map (`Run.slotStart`, round 33).
-`P₂(g)` is the position at the end of the move (`Run.moved`). `hc` is the walk's check on the ROM, `hk` that of `FrameKeep`; `hN`, `hfr`, `hg` are as in `Run.reads`. -/
+`P₂(g)` is the position at the end of the move (`Run.moved`). `hc` is the walk's check on the ROM, `hk` that of `FrameKeep`; `hN`, `hfr`, `hg` are as in `Run.reads`.
+Round 39 (`1-1/f-6-17-23-PoleFloor.md`): when the parser's column at the frame's start has not come to the pole's, `TileSlotC` holds at every instruction (its
+conclusion is that), and the walk is the round 33 one; when it has, the walk is that of `PoleFloor` (`PoleFloor.inRange_of_frameZL`), with the floor of `hT`:
+it asks nothing of the reads far from the pole, so the old field `tilesCol` (`PoleSlot.TileSlotC`) is gone. -/
 theorem Run.inRange {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : Int} {Sr : FrameKeep.RealRun} {ar : Nat} (hc : PoleTileKeep.poleCheckZ sy m0 = true) (R : Run sy m0 b vs B T J Nc F Sr ar)
     (hN : SurfaceFrames.numbersCheck sy m0 B J = true) (hfr : frictionCheck sy m0 = true)
     (st : SurfaceFrames.Start sy B (R.seq 0)) (hq : fracCheck sy B.m = true) (hk : FrameKeep.keepCheckOf sy m0 = true) (hc0 : FrameKeep.AtCtl sy m0 (R.seq 0)) (hF : ∀ n, n < R.keep.toFrames.ix R.g → SideAcross.FactsAt sy (R.keep.toFrames.all n) (R.keep.toFrames.inp n))
     (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.seq 0)) (hg : R.g ≤ SurfaceFrames.farN sy B.m)
     (hT : R.TileColAll) :
-    poleP sy m0 ≤ (R.fr R.g).P₂ :=
+    poleP sy m0 ≤ (R.fr R.g).P₂ := by
   have hs := R.tilesStart hc hk st hq hc0 hmap hwb
-  PoleSlot.inRange_of_frameZS hc R.touches (R.keep.toFrames.start hk hc0.start (R.watched₀ st hq hc0.castle) R.g R.one_le (Nat.le_refl _)) hs.2
-    (fun j => PoleTileKeep.cleanK_GK (R.keep.toFrames.cleanAt R.g R.one_le (Nat.le_refl _) j) (R.keepB₁ j)) R.posKeep hs.1
-    (R.slotStart hc hk st hq hc0 hmap hwb hT) (fun _ _ j _ => R.bufAt₁ j) (fun _ _ j _ => R.bufC₁ hT j) R.tilesCol R.edge
-    (fun _ j _ _ hj => R.moved (PoleTileKeep.subs_of_Z hc) hN hfr st hq hk hc0 hF hg j hj)
+  by_cases hD : PoleSlot.colP (PoleFrame.spotsF sy m0) ≤ parColOf sy m0 (R.keep.fm R.g)
+  · exact PoleFloor.inRange_of_frameZL hc hT.2.2.2.2.2.2 R.touches (R.keep.toFrames.start hk hc0.start (R.watched₀ st hq hc0.castle) R.g R.one_le (Nat.le_refl _))
+      hs.2 (fun j => PoleTileKeep.cleanK_GK (R.keep.toFrames.cleanAt R.g R.one_le (Nat.le_refl _) j) (R.keepB₁ j)) R.posKeep hs.1
+      (fun _ _ j _ => R.bufAt₁ j) (hT.2.2.2.2.2.1 hD) R.edge
+      (fun _ j _ _ hj => R.moved (PoleTileKeep.subs_of_Z hc) hN hfr st hq hk hc0 hF hg j hj)
+  · exact PoleSlot.inRange_of_frameZS hc R.touches (R.keep.toFrames.start hk hc0.start (R.watched₀ st hq hc0.castle) R.g R.one_le (Nat.le_refl _)) hs.2
+      (fun j => PoleTileKeep.cleanK_GK (R.keep.toFrames.cleanAt R.g R.one_le (Nat.le_refl _) j) (R.keepB₁ j)) R.posKeep hs.1
+      (R.slotStart hc hk st hq hc0 hmap hwb hT) (fun _ _ j _ => R.bufAt₁ j) (fun _ _ j _ => R.bufC₁ hT j)
+      (fun _ _ _ _ _ _ _ _ => Nat.lt_of_not_le hD) R.edge
+      (fun _ j _ _ hj => R.moved (PoleTileKeep.subs_of_Z hc) hN hfr st hq hk hc0 hF hg j hj)
 
 /-- the numbers the join needs -/
 def joinCheck (sy : Syms) (m0 : Machine) (X : Int) (N E T J Nc lo : Nat) (F : Int) : Bool :=

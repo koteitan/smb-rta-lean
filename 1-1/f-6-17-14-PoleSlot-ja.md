@@ -96,4 +96,6 @@ ROM の新しい検査はありません: 歩きは 25 回目と 31 回目のラ
 * `tilesCol`（`TileSlotC`）: 触るフレームの旗の列での遠い読みで、解析はまだ旗の列まで来ていないこと。証明した不変式があれば (near) と (read) からこれが出ます。(near) の証明には、触るフレームのスクロールの処理の押し戻しのあとのマリオのピクセルが要ります: パート e はその結果を触るフレームより前のフレームでだけ証明します。その歩きは、フレームのどの命令もアドレスでルーチンを書かないことを求めますが、触るフレームは書くからです（旗の書き込み）。(read) には、マリオのピクセルからの読みのアドレスが要ります。25 回目のラウンドは、そこで和の上のビットを分けると 5.8 GB を超えることを見ました。
 * `ctlU` は次の段で狭めました（[エリアの解析の遅れは 157 px まで増えてよい](f-6-17-15-PoleLag-ja.md)）。`keepB`: このラウンドでは変えていません。
 
+39 回目: フィールド `tilesCol`（`TileSlotC`）はなくなりました（[触るフレームで、スクロールの処理のあとの床](f-6-17-23-PoleFloor-ja.md)）。
+
 **ファイル.** `Theorems/PoleSlot.lean`（新しい）。`Theorems/PoleJoin.lean`（`bufAll`、`tilesCol`、`Run.TileColAll`、`Run.bufC₁`、`Run.slotStart`、`Run.inRange`）。`Theorems/PoleStrict.lean`（`col_of_ruleW`、`ruleW_onFrames`）。`Theorems/PoleParserRun.lean`（`colMono_run`、`colEdge_run`、`tilesCol_run`、`tilesCol_route`）。`Main.lean`（`pole-keep check` と `pole-keep parser` の 33 回目のラウンドの数）。

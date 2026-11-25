@@ -6,6 +6,8 @@ Until round 37 the field `offCollide` of [Joining the bonus room](c-5-RoomJoin.m
 
 Since round 38 `offCollide` is gone. A walk of the room's whole frame follows the position after the end of the move through the scroll handler and the push of the collision routine. What remains is a field about one state, the end of the move: `offClamp`, the clamp at the screen's edge chooses nothing there.
 
+Since round 39 `offClamp` is gone too ([The clamp at the screen's edge on a slow jump after `t0`](c-7-8-8-RoomQuiet.md)): the walk also checks that the edges it knows are the room's, so `push_frame` holds when the clamp chooses nothing for his page and pixel with the room's edges (`selR`), and on the frames of `slow_run` his position is in a window where `selR` chooses nothing.
+
 ## What is proved
 
 `Q` is a frame's end of the move (`PlayerSubs`), `F` the frame's end, `P` the position in 1/256 px (page, pixel, fraction), `v` the speed.
@@ -42,6 +44,8 @@ collideP_of :  C ≤ n < E  ∧  (in the air, or a jump starts)  ∧  SlowAt(fm 
                ∧  (∀ j ≥ arr n,  pc(j) = PlayerSubs  →  selM(trace j) = none)
                →  ∀ j ≥ arr n,  pc(j) = PlayerSubs  →  CollideP(trace j, F)
 ```
+
+Since round 39 the hypothesis `selM(trace k) = none` of `push_frame` and `InRoom.push` is `selM(trace k) = none ∨ selR(pg, x) = none`, and the last hypothesis of `collideP_of` is a window of the position at the frame's start (page [c-7-8-8](c-7-8-8-RoomQuiet.md)).
 
 `collideP_of`: the end of the move is `16·v` from the start, `|v| ≤ A − 1` (`FrameModel.air_pathA`), so it is at least 256 from both ends of the position's range, and `CollideM` is `CollideP` there. `slow_run` uses `collideP_of` for the frames after `t0`, with the field `offClamp`; the margins come from `NumFacts.slow_low` and `slow_hi` (the position stays at least `2288 + 2048` and far below the end of its range on those frames). Its conclusion, and those of `off_arc` and `off_gap_of`, are unchanged.
 
@@ -87,7 +91,7 @@ The walk: the search (`RoomPush.searchP`, no part of the proof) has no failure a
 
 ## What remains (not proved)
 
-* `offClamp`: at the end of the move of those frames he is away from both edges of the screen. It needs a bound of his pixel on the frames after `t0`, from the room's walls and the side pipe. On every measured frame of the room, not only those of the field, the clamp chooses nothing at the end of the move (150,928 frames).
+* `offClamp`: proved in round 39 and gone ([The clamp at the screen's edge on a slow jump after `t0`](c-7-8-8-RoomQuiet.md)).
 * `offTop` ([Off the block's top: the frames to the floor](c-7-8-2-OffDrop.md)): not changed.
 
 **Files.** `Theorems/RoomPush.lean` (new: the walk `checkP`, `apartP`, `frame_of_walkC`, `Phi`, `phi_step`, `after_QP`, `push_frame`). `Theorems/RoomJoin.lean` (`CollideM`, the field `offClamp` in place of `offCollide`, `InRoom.push`, `collideP_of`, `slow_run`). `Theorems/Route.lean` (`Run.roomPush`, `Run.inRoom`). `Main.lean`: `room-push`, `room-push-real`, the generator of the private `Proof/RoomPush.lean`; `Proof/Route.lean` passes the walk's checks to `Run.inRoom`.

@@ -96,4 +96,6 @@ The far reads are counted on every frame in control, a superset of the touch's f
 * `tilesCol` (`TileSlotC`): at a far read at the pole's column on the touch's frame, the parser has not yet come to the pole's column. (near) and (read) give it with the proved invariant. A proof of (near) needs his pixel on the touch's frame after the clamp of the scroll handler: part e proves the clamp's result only for the frames before the touch's frame, because its walks ask that no instruction of the frame writes the routine by its address, and the touch's frame does (the pole's write). (read) needs the read's address from his pixel; round 25 found that splitting the sum's high bits there passed 5.8 GB.
 * `ctlU` is narrowed by the next step ([the area parser's lag may grow up to 157 px](f-6-17-15-PoleLag.md)). `keepB`: not changed this round.
 
+Round 39: the field `tilesCol` (`TileSlotC`) is gone ([the floor after the scroll handler on the touch's frame](f-6-17-23-PoleFloor.md)).
+
 **Files.** `Theorems/PoleSlot.lean` (new); `Theorems/PoleJoin.lean` (`bufAll`, `tilesCol`, `Run.TileColAll`, `Run.bufC₁`, `Run.slotStart`, `Run.inRange`); `Theorems/PoleStrict.lean` (`col_of_ruleW`, `ruleW_onFrames`); `Theorems/PoleParserRun.lean` (`colMono_run`, `colEdge_run`, `tilesCol_run`, `tilesCol_route`); `Main.lean` (the round 33 counters of `pole-keep check` and `pole-keep parser`).

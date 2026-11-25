@@ -6,6 +6,8 @@
 
 ラウンド 38 で `offCollide` はなくなりました。部屋のフレーム全体の歩きが、移動の終わりのあとの位置を、スクロール処理と当たりのルーチンの押し戻しを通して追います。残るのは 1 つの状態、移動の終わりについてのフィールド `offClamp` です。そこで画面の端での補正は何も選ばない、と言います。
 
+ラウンド 39 で `offClamp` もなくなりました（[`t0` のあとの遅いジャンプでの画面の端での補正](c-7-8-8-RoomQuiet-ja.md)）。歩きは、知っている端が部屋の端であることも確かめます。だから `push_frame` は、部屋の端で彼のページとピクセルに対して補正が何も選ばない（`selR`）ときにも成り立ちます。`slow_run` のフレームでは、彼の位置は `selR` が何も選ばない範囲にあります。
+
 ## 証明したこと
 
 `Q` はフレームの移動の終わり（`PlayerSubs`）、`F` はフレームの終わり、`P` は 1/256 px 単位の位置（ページ、ピクセル、小数）、`v` は速さです。
@@ -42,6 +44,8 @@ collideP_of :  C ≤ n < E  ∧  （空中か、ジャンプが始まる）  ∧
                ∧  (∀ j ≥ arr n,  pc(j) = PlayerSubs  →  selM(trace j) = none)
                →  ∀ j ≥ arr n,  pc(j) = PlayerSubs  →  CollideP(trace j, F)
 ```
+
+ラウンド 39 から、`push_frame` と `InRoom.push` の仮定 `selM(trace k) = none` は `selM(trace k) = none ∨ selR(pg, x) = none` です。`collideP_of` の最後の仮定は、フレームの始まりでの位置の範囲です（ページ [c-7-8-8](c-7-8-8-RoomQuiet-ja.md)）。
 
 `collideP_of`: 移動の終わりは始まりから `16·v`、`|v| ≤ A − 1`（`FrameModel.air_pathA`）なので、位置の範囲の両端から 256 以上離れています。そこでは `CollideM` は `CollideP` です。`slow_run` は `t0` のあとのフレームで、フィールド `offClamp` と一緒に `collideP_of` を使います。余白は `NumFacts.slow_low` と `slow_hi` から来ます（それらのフレームで位置は `2288 + 2048` 以上で、範囲の終わりから遠い）。その結論と、`off_arc`、`off_gap_of` の結論は変わりません。
 
@@ -87,7 +91,7 @@ offClamp :  ∀ n,  t0 ≤ n < E  ∧  st(vE n) = 1  ∧  vfd(vE n) ∈ F_slow  
 
 ## 残っていること（証明していない）
 
-* `offClamp`: それらのフレームの移動の終わりで、彼は画面の両方の端から離れている。`t0` のあとのフレームでの彼のピクセルの範囲が要ります。部屋の壁と横の土管から来るはずです。フィールドのフレームだけでなく、測った部屋のどのフレームでも、移動の終わりで補正は何も選びません（150,928 フレーム）。
+* `offClamp`: ラウンド 39 で証明し、なくなりました（[`t0` のあとの遅いジャンプでの画面の端での補正](c-7-8-8-RoomQuiet-ja.md)）。
 * `offTop`（[かたまりの上から: 床までのフレーム](c-7-8-2-OffDrop-ja.md)）: 変えていません。
 
 **ファイル。** `Theorems/RoomPush.lean`（新しい: 歩き `checkP`、`apartP`、`frame_of_walkC`、`Phi`、`phi_step`、`after_QP`、`push_frame`）。`Theorems/RoomJoin.lean`（`CollideM`、`offCollide` のかわりのフィールド `offClamp`、`InRoom.push`、`collideP_of`、`slow_run`）。`Theorems/Route.lean`（`Run.roomPush`、`Run.inRoom`）。`Main.lean`: `room-push`、`room-push-real`、非公開の `Proof/RoomPush.lean` を書くもの。`Proof/Route.lean` は歩きのチェックを `Run.inRoom` に渡します。

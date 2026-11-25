@@ -4,7 +4,7 @@
 
 ラウンド 36 まで、[ボーナス部屋をつなぐ](c-5-RoomJoin-ja.md) のフィールド `offSlow` は次を言っていました。かたまりの右端を越えた最初のフレーム `t0` から入るフレーム `E` まで、かたまりの上からの遅いジャンプで始まるフレームは、彼を右へ高々 `16·(A − 1)`（1/16 px 単位）動かす。`A` は空中のしきい値（`AirFastSpeed`、25）で、`16·(A − 1)` は 384、1.5 px です。[かたまりの上から: 床までのフレーム](c-7-8-2-OffDrop-ja.md) はこれを 1 つの場合に使います。`t0 − 1` から `aboveS = 12` フレームあとに入る遅いジャンプは、口に届きません。
 
-ラウンド 37 で `offSlow` はなくなりました。それらのフレームの動きのルーチンの部分は証明し、移動の終わりのあとの速さも証明しました。残るのは、同じフレームについての、移動の終わりのあとの位置だけのフィールド `offCollide` です。ラウンド 38 で `offCollide` もなくなりました（[部屋での移動の終わりのあとの位置](c-7-8-7-RoomPush-ja.md)）。部屋のフレーム全体の歩きが位置を追い、フィールド `offClamp` は、移動の終わりで画面の端での補正が何も選ばないことだけを聞きます。
+ラウンド 37 で `offSlow` はなくなりました。それらのフレームの動きのルーチンの部分は証明し、移動の終わりのあとの速さも証明しました。残るのは、同じフレームについての、移動の終わりのあとの位置だけのフィールド `offCollide` です。ラウンド 38 で `offCollide` もなくなりました（[部屋での移動の終わりのあとの位置](c-7-8-7-RoomPush-ja.md)）。部屋のフレーム全体の歩きが位置を追い、フィールド `offClamp` は、移動の終わりで画面の端での補正が何も選ばないことだけを聞きます。ラウンド 39 で `offClamp` はなくなりました（[`t0` のあとの遅いジャンプでの画面の端での補正](c-7-8-8-RoomQuiet-ja.md)）。これらのフレームでは、彼の位置は部屋の端で補正が何も選ばない範囲にあります。
 
 ## 証明したこと
 
@@ -50,7 +50,7 @@ InRoom.speedAfter :  C ≤ n  ∧  n + 1 < E  ∧  pc(k) = PlayerSubs  →  v(F)
 
 * `air_frame`: フレームは移動の終わりに 1 度だけ来る（`InRoom.absAfter`）ので、`air_pathA` と `air_pathB` の終わりは同じ命令です。そのあとの一歩は覚えている速さを書かず、速さはそのままか 0 です（`speedAfter`）。だから `|v| ≤ A − 1` が保たれます。`CollideP` は彼を高々 1 px 動かします。前へ 1 px は `v ≤ 0` からだけなので、高々 256 ≤ `16·(A − 1)` です。
 * `slow_start`: `T` での立ちは `SlowAt` で終わります。飛び上がりの覚えている速さは立ちの終わりのもので、`A` より小さいです（チェック `slowAbs`: 遅い飛び上がりの落ちる力（`slowF`）を持つ、かたまりの上からの飛び上がりは、`A` より小さい覚えている速さを読んだ）。`t0` より前のフレームの終わりでは、覚えている速さは `|v|` か、速さが 0 です（`absOr0`、ラウンド 33）。だから `|v| ≤ s ≤ A − 1` です。飛び上がりと `t0 − 1` までの空中のフレームは `SlowAt` を保ちます（`air_frame`、移動の終わりのあとは `clean`）。
-* `slow_run`: フレーム `t0` は `clean` のフレームで、そのあとのフレームはフィールド `offCollide` のフレームです（ラウンド 38 から `collideP_of`。歩き `InRoom.push` とフィールド `offClamp` から）。位置は 8 px 以上で、範囲の終わりからは遠いままです（`NumFacts.slow_low`、`slow_hi`）。だから動き `16·v` は回り込みません。
+* `slow_run`: フレーム `t0` は `clean` のフレームで、そのあとのフレームはフィールド `offCollide` のフレームです（ラウンド 38 から `collideP_of`。歩き `InRoom.push` とフィールド `offClamp` から。ラウンド 39 から歩きと位置の範囲 `selR_window` から）。位置は 8 px 以上で、範囲の終わりからは遠いままです（`NumFacts.slow_low`、`slow_hi`）。だから動き `16·v` は回り込みません。
 
 `off_arc`（遅い場合）は `offSlow` のかわりに `slow_run` を使います。その結論と `off_gap_of` の結論（`t0 < E ∧ t0 + aboveF ≤ E + 1`）は変わりません。`off_arc` と `off_gap_of` は、`absOr0` のために最初の操作での状態（`StartAt`）を受け取るようになりました。
 
@@ -93,7 +93,7 @@ offCollide :  ∀ n,  t0 ≤ n  ∧  n < E  ∧  st(vE n) = 1  ∧  vfd(vE n) �
 
 ## 残っていること（証明していない）
 
-* `offCollide`（ラウンド 38: なくなった。項目 1-1-c-7-8-7、[部屋での移動の終わりのあとの位置](c-7-8-7-RoomPush-ja.md)。フィールド `offClamp` が残る）: `t0` のあとのフレームでの、移動の終わりのあとの位置。`ImpedePlayerMove` は彼を 1 px 動かします。スクロール処理の押さえ（`KeepOnscr`）は位置を画面の端にします。バイトを追うだけの歩きでは足りません。測ったフレームのうち 2,200 で、移動の終わりのあとに位置が変わります。証明には、部屋のフレームを移動の終わりから歩き、これらの書き込みを通して位置を追うものが要ります（パート e には地上のフレームのための両方のルーチンのまとめ `ImpedePosition.routine_return`、`ScreenClamp.clamp_return` があります）。
+* `offCollide`（ラウンド 38: なくなった。項目 1-1-c-7-8-7、[部屋での移動の終わりのあとの位置](c-7-8-7-RoomPush-ja.md)。フィールド `offClamp` はラウンド 39 まで残った）: `t0` のあとのフレームでの、移動の終わりのあとの位置。`ImpedePlayerMove` は彼を 1 px 動かします。スクロール処理の押さえ（`KeepOnscr`）は位置を画面の端にします。バイトを追うだけの歩きでは足りません。測ったフレームのうち 2,200 で、移動の終わりのあとに位置が変わります。証明には、部屋のフレームを移動の終わりから歩き、これらの書き込みを通して位置を追うものが要ります（パート e には地上のフレームのための両方のルーチンのまとめ `ImpedePosition.routine_return`、`ScreenClamp.clamp_return` があります）。
 * `offTop`（[かたまりの上から: 床までのフレーム](c-7-8-2-OffDrop-ja.md)）: 変えていません。
 
 **ファイル。** `Theorems/AirMove.lean`（新しい: チェックと `air_c4`、`air_pathA`、`air_pathB`）。`Theorems/RoomSpeedKeep.lean`（新しい: 歩き `checkV`、`after_QV`、`speed_frame`）。`Theorems/Route.lean`（`Run.roomSpeed`、`Run.inRoom`）。`Theorems/OffDrop.lean`（`slowAbs`、`slowAbs_spec`）。`Theorems/RoomJoin.lean`（`CollideP`、`SlowAt`、`offCollide`、`InRoom.speedAfter`、`air_frame`、`slow_start`、`slow_run`、`off_arc`、チェック `airM`、`slowAbs`、数 `slow_low`、`slow_hi`）。`Main.lean`: `room-air-move`、`room-speed-keep`、非公開の `Proof/RoomSpeedKeep.lean` を書くもの。非公開の `Proof/RoomJoin.lean` は新しいチェックと数を持ち、`Proof/Route.lean` は歩きのチェックを `Run.inRoom` に渡します。

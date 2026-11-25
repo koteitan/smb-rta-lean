@@ -21,11 +21,14 @@ the collision routine (`ImpedePlayerMove`), which moves him one pixel. Here a wa
   the return address is known and outside the push;
 * `[3, 3]`, after the push: no step writes the position, and none is inside the push again.
 
-The frame comes to `Q` once (`pre`), and does not end inside the push (`finP`); a state at the split that does not know the edges is marked `[8]`, which fails.
+The frame comes to `Q` once (`pre`), and does not end inside the push (`finP`); a state at the split that does not know the edges, or (round 39) whose known edges
+are not the room's (`RoomJoin.edgesRef`, `edgesR`), is marked `[8]`, which fails.
 
 On the machines (`after_QP`): a frame that comes to `Q`, where the clamp chooses nothing, ends with the position of `Q`, or with the position of `Q` plus `256·δ`
 modulo `2²⁴`, where `δ` is the push's step (`ImpedePosition.routine_return`): −1, 0, or 1 from a speed at most 0 (`RoomJoin.CollideM`). The pieces `[9]` are the frames where the clamp
-chooses something at `Q`. There is no game data in this file. Page: `1-1/c-7-8-7-RoomPush.md`.
+chooses something at `Q`. Since round 39 the same holds when the clamp chooses nothing for his page and pixel at `Q` with the room's edges (`RoomJoin.selR`): at the
+split the edges are the room's, and the routine of the offscreen bits reads the pixel and the page of `Q` (page `1-1/c-7-8-8-RoomQuiet.md`). There is no game data
+in this file. Page: `1-1/c-7-8-7-RoomPush.md`.
 -/
 
 namespace Smbrta.RoomPush
@@ -49,11 +52,18 @@ structure Spots where
   ipr : UInt16
   /-- the clamp's places (its choice), with the position's pixel, page and fraction, and the speed -/
   cl : ClampSide.Places
+  /-- (round 39) the room's edges (`RoomJoin.edgesRef`): the left pixel, the right pixel, the left page, the right page -/
+  e0 : UInt8
+  e1 : UInt8
+  p0 : UInt8
+  p1 : UInt8
   deriving Inhabited
 
 def spotsOf (sy : Syms) (m0 : Machine) : Spots :=
   let C := ClampSide.places sy m0
-  { q := sy.PlayerSubs, chk := C.chk, sret := sy.PlayerSubs + 3, ip := sy.ImpedePlayerMove, ipr := (ImpedePosition.sites sy m0).ret, cl := C }
+  let e := RoomJoin.edgesRef sy m0
+  { q := sy.PlayerSubs, chk := C.chk, sret := sy.PlayerSubs + 3, ip := sy.ImpedePlayerMove, ipr := (ImpedePosition.sites sy m0).ret, cl := C,
+    e0 := e.1, e1 := e.2.1, p0 := e.2.2.1, p1 := e.2.2.2 }
 
 /-- the push's code: from its entry to its return instruction -/
 def inB (D : Spots) (p : UInt16) : Bool := decide (D.ip ≤ p) && decide (p ≤ D.ipr)
@@ -87,13 +97,18 @@ def quiet (E : FrameModel.Rom) (C : ClampSide.Places) (A : AS) : List (UInt8 × 
 def edgesK (C : ClampSide.Places) (A : AS) : Bool :=
   (A.getK (ClampSide.eX C 0)).isK && (A.getK (ClampSide.eX C 1)).isK && (A.getK (ClampSide.eP C 0)).isK && (A.getK (ClampSide.eP C 1)).isK
 
+/-- (round 39) the edges that the state knows are the room's (`Spots.e0` to `Spots.p1`) -/
+def edgesR (D : Spots) (A : AS) : Bool :=
+  (A.getK (ClampSide.eX D.cl 0)).v == D.e0 && (A.getK (ClampSide.eX D.cl 1)).v == D.e1 && (A.getK (ClampSide.eP D.cl 0)).v == D.p0 &&
+    (A.getK (ClampSide.eP D.cl 1)).v == D.p1
+
 /-- the piece of a pair: the pixel and the page known -/
 def pieceOf (D : Spots) (A : AS) (pg x : UInt8) : AS :=
   { (A.setK D.cl.x (AB.known x)).setK D.cl.page (AB.known pg) with log := [7, x.toNat, pg.toNat] }
 
-/-- the split at the routine of the offscreen bits -/
+/-- the split at the routine of the offscreen bits (since round 39 the known edges must be the room's) -/
 def split (E : FrameModel.Rom) (D : Spots) (A : AS) : List AS :=
-  if edgesK D.cl A then (quiet E D.cl A).map (fun p => pieceOf D A p.1 p.2) ++ [{ A with log := [9] }] else [{ A with log := [8] }]
+  if edgesK D.cl A && edgesR D A then (quiet E D.cl A).map (fun p => pieceOf D A p.1 p.2) ++ [{ A with log := [9] }] else [{ A with log := [8] }]
 
 /-- the step keeps the bytes of `l`: it is the erase of a coin (which writes in the block buffers), or `StepWrites.keepOK` -/
 def keepL (E : Env) (P : Places) (l : List Nat) (A : AS) : Bool :=
@@ -281,7 +296,8 @@ def Entry (m0 : Machine) (D : Spots) (T : Nat → Machine) (q0 a : Nat) : Prop :
 def PhiL (m0 : Machine) (D : Spots) (T : Nat → Machine) (j q0 : Nat) (l : List Nat) : Prop :=
   (l = [1] ∧ Same (posW D) (T j) (T q0)) ∨
   (l.head? = some 7 ∧ l.length = 3 ∧ Same (posS D) (T j) (T q0)) ∨
-  (l = [9] ∧ ∃ c, q0 < c ∧ c < j ∧ (T c).pc = D.chk ∧ Same (posW D) (T c) (T q0) ∧ ClampSide.selM (FrameModel.Rom.of m0) D.cl (T c) ≠ none) ∨
+  (l = [9] ∧ ∃ c, q0 < c ∧ c < j ∧ (T c).pc = D.chk ∧ Same (posW D) (T c) (T q0) ∧ ClampSide.selM (FrameModel.Rom.of m0) D.cl (T c) ≠ none ∧
+     selV (FrameModel.Rom.of m0) D.cl ((T c).ram.get! D.cl.x) ((T c).ram.get! D.cl.page) D.e0 D.e1 D.p0 D.p1 ≠ none) ∨
   (l = [5, 5] ∧ Same (posS D) (T j) (T q0)) ∨
   (l = [2, 2] ∧ ∃ a, q0 < a ∧ a < j ∧ Entry m0 D T q0 a ∧ ∀ j', a < j' → j' < j → inB D (T j').pc = true) ∨
   (l = [3, 3] ∧ ∃ a b', q0 < a ∧ a < b' ∧ b' ≤ j ∧ Entry m0 D T q0 a ∧ (∀ j', a < j' → j' < b' → inB D (T j').pc = true) ∧ inB D (T b').pc = false ∧
@@ -382,6 +398,20 @@ theorem mem_quiet {E : FrameModel.Rom} {C : ClampSide.Places} {A : AS} {m : Mach
     List.mem_range.2 (UInt8.toNat_lt _), ?_⟩⟩
   simp only [Nat.toUInt8, UInt8.ofNat_toNat, hsel, beq_self_eq_true, if_true]
 
+/-- (round 39) when the state knows the edges and they are the room's, the clamp's choice on the machine is its choice for his pixel and page with the room's edges -/
+theorem selM_ref {E : FrameModel.Rom} {D : Spots} {A : AS} {m : Machine} {F' : Nat × UInt8} {En : Env} (hs : Sim En F' A m) (hk : edgesK D.cl A = true)
+    (hR : edgesR D A = true) :
+    ClampSide.selM E D.cl m = selV E D.cl (m.ram.get! D.cl.x) (m.ram.get! D.cl.page) D.e0 D.e1 D.p0 D.p1 := by
+  simp only [edgesK, Bool.and_eq_true] at hk
+  obtain ⟨⟨⟨k1, k2⟩, k3⟩, k4⟩ := hk
+  simp only [edgesR, Bool.and_eq_true, beq_iff_eq] at hR
+  obtain ⟨⟨⟨r1, r2⟩, r3⟩, r4⟩ := hR
+  have e1 := isK_eq k1 (hs.ram _ (FrameModel.I_lt _))
+  have e2 := isK_eq k2 (hs.ram _ (FrameModel.I_lt _))
+  have e3 := isK_eq k3 (hs.ram _ (FrameModel.I_lt _))
+  have e4 := isK_eq k4 (hs.ram _ (FrameModel.I_lt _))
+  rw [selM_selV, e1, e2, e3, e4, r1, r2, r3, r4]
+
 /-! ## What `okP` asks, phase by phase -/
 
 section
@@ -451,17 +481,18 @@ theorem phi_step (hO : PlacesOK E P) (hap : apartP (spotsOf sy m0) P = true) {m 
   | true =>
     simp only [Phi, hsp] at hΦ
     obtain ⟨q0, hq0, hpq, hfirst, hL⟩ := hΦ
-    rcases hL with ⟨hl, hS⟩ | ⟨hl1, hl2, hS⟩ | ⟨hl, c, hc1, hc2, hc3, hc4, hc5⟩ | ⟨hl, hS⟩ | ⟨hl, a, ha1, ha2, hEn, hin⟩ |
+    rcases hL with ⟨hl, hS⟩ | ⟨hl1, hl2, hS⟩ | ⟨hl, c, hc1, hc2, hc3, hc4, hc5, hc6⟩ | ⟨hl, hS⟩ | ⟨hl, a, ha1, ha2, hEn, hin⟩ |
       ⟨hl, a, b', ha1, ha2, hb, hEn, hin, hout, hsame⟩ | ⟨hl, hS⟩
     · -- after the end of the move, before the routine of the offscreen bits
       by_cases hc : A'.pc = (spotsOf sy m0).chk
       · have hz : zoneP (FrameModel.Rom.of m0) E P (spotsOf sy m0) A' = split (FrameModel.Rom.of m0) (spotsOf sy m0) A' := by simp [zoneP, hsp, hl, hc]
-        cases he : edgesK (spotsOf sy m0).cl A' with
+        cases he : (edgesK (spotsOf sy m0).cl A' && edgesR (spotsOf sy m0) A') with
         | false =>
           refine ⟨{ A' with log := [8] }, ?_, sim_log hs hr [8], fun hok => ?_⟩
           · rw [hz]; simp [split, he]
           · exact (ok_eight (A := { A' with log := [8] }) hsp rfl hok).elim
         | true =>
+          have he2 : edgesK (spotsOf sy m0).cl A' = true ∧ edgesR (spotsOf sy m0) A' = true := by simpa using he
           by_cases hsel : ClampSide.selM (FrameModel.Rom.of m0) (spotsOf sy m0).cl (trace m i j) = none
           · let pg := (trace m i j).ram.get! (spotsOf sy m0).cl.page
             let x := (trace m i j).ram.get! (spotsOf sy m0).cl.x
@@ -470,14 +501,16 @@ theorem phi_step (hO : PlacesOK E P) (hap : apartP (spotsOf sy m0) P = true) {m 
             refine ⟨pieceOf (spotsOf sy m0) A' pg x, ?_, hsA, fun hok => ?_⟩
             · rw [hz]
               simp only [split, he, if_true]
-              exact List.mem_append_left _ (List.mem_map.2 ⟨(pg, x), mem_quiet hs he hsel, rfl⟩)
+              exact List.mem_append_left _ (List.mem_map.2 ⟨(pg, x), mem_quiet hs he2.1 hsel, rfl⟩)
             · have hk' := ok_seven (A := pieceOf (spotsOf sy m0) A' pg x) hsp rfl rfl hok
               exact phi_of hsp ⟨q0, by omega, hpq, hfirst, Or.inr (Or.inl ⟨rfl, rfl, (keepS hsA hk' hSW).trans (hS.sub hSW)⟩)⟩
           · refine ⟨{ A' with log := [9] }, ?_, sim_log hs hr [9], fun _ => ?_⟩
             · rw [hz]
               simp only [split, he, if_true]
               exact List.mem_append_right _ (List.mem_singleton.2 rfl)
-            · exact phi_of hsp ⟨q0, by omega, hpq, hfirst, Or.inr (Or.inr (Or.inl ⟨rfl, j, hq0, Nat.lt_succ_self j, by rw [hs.pc]; exact hc, hS, hsel⟩))⟩
+            · have hselV := hsel
+              rw [selM_ref (E := FrameModel.Rom.of m0) hs he2.1 he2.2] at hselV
+              exact phi_of hsp ⟨q0, by omega, hpq, hfirst, Or.inr (Or.inr (Or.inl ⟨rfl, j, hq0, Nat.lt_succ_self j, by rw [hs.pc]; exact hc, hS, hsel, hselV⟩))⟩
       · refine ⟨A', by simp [zoneP, hsp, hl, hc], hs, fun hok => ?_⟩
         have hk' := (ok_one hsp hl hok).2
         exact phi_of hsp ⟨q0, by omega, hpq, hfirst, Or.inl ⟨hl, (keepS hs hk' hW).trans hS⟩⟩
@@ -492,7 +525,7 @@ theorem phi_step (hO : PlacesOK E P) (hap : apartP (spotsOf sy m0) P = true) {m 
         exact phi_of hsp ⟨q0, by omega, hpq, hfirst, Or.inr (Or.inl ⟨hl1, hl2, (keepS hs hk' hSW).trans hS⟩)⟩
     · -- the rest of the clamp's choices
       refine ⟨A', by simp [zoneP, hsp, hl], hs, fun _ => ?_⟩
-      exact phi_of hsp ⟨q0, by omega, hpq, hfirst, Or.inr (Or.inr (Or.inl ⟨hl, c, hc1, by omega, hc3, hc4, hc5⟩))⟩
+      exact phi_of hsp ⟨q0, by omega, hpq, hfirst, Or.inr (Or.inr (Or.inl ⟨hl, c, hc1, by omega, hc3, hc4, hc5, hc6⟩))⟩
     · -- after the scroll handler, before the push
       by_cases hp : A'.pc = (spotsOf sy m0).ip
       · refine ⟨{ A' with log := [2, 2] }, by simp [zoneP, hsp, hl, hp], sim_log hs hr _, fun hok => ?_⟩
@@ -574,7 +607,9 @@ theorem after_QP {E : Env} {P : Places} {r : Machine} {K : List (Nat × UInt8)} 
     {m : Machine} {i : UInt8} (hm : RoomCond E r K m) (hk : ∀ j, SiteOK P (trace m i j)) (hprg : m.prg = m0.prg ∧ m.prgMask = m0.prgMask)
     (ht : ∀ j, (trace m i j).pc ≠ idle → (trace m i j).fdot ≤ dotsPerFrame - 64) :
     (∀ j j', (trace m i j).pc = sy.PlayerSubs → (trace m i j').pc = sy.PlayerSubs → j = j') ∧
-    ∀ j, (trace m i j).pc = sy.PlayerSubs → ClampSide.selM (FrameModel.Rom.of m0) (ClampSide.places sy m0) (trace m i j) = none →
+    ∀ j, (trace m i j).pc = sy.PlayerSubs →
+      (ClampSide.selM (FrameModel.Rom.of m0) (ClampSide.places sy m0) (trace m i j) = none ∨
+        RoomJoin.selR sy m0 (peek (trace m i j) sy.Player_PageLoc) (peek (trace m i j) sy.Player_X_Position) = none) →
       RoomJoin.CollideM sy (trace m i j) (frame m i) := by
   obtain ⟨S, hw, hs, s1, s2, _⟩ := start_of_room h hm
   have hO : PlacesOK C.E C.P := by rw [h.env, h.pl]; exact h.places
@@ -631,11 +666,17 @@ theorem after_QP {E : Env} {P : Places} {r : Machine} {K : List (Nat × UInt8)} 
     subst e0
     rw [hJ3]
     have zero : posP sy (trace m i J) = posP sy (trace m i jq) → RoomJoin.CollideM sy (trace m i jq) (trace m i J) := fun e => ⟨0, Or.inl rfl, by rw [e]; simp⟩
-    rcases hL with ⟨_, hS⟩ | ⟨_, _, hS⟩ | ⟨_, c, _, _, _, hc4, hc5⟩ | ⟨_, hS⟩ | ⟨hl, _⟩ |
+    rcases hL with ⟨_, hS⟩ | ⟨_, _, hS⟩ | ⟨_, c, _, _, _, hc4, hc5, hc6⟩ | ⟨_, hS⟩ | ⟨hl, _⟩ |
       ⟨_, a, b', _, ha2, hb, ⟨hpa, hSa, hga, hra⟩, hin, _, hsame⟩ | ⟨_, hS⟩
     · exact zero (posP_same (hS.sub (fun k h => posS_sub _ k (posB_sub _ k h))))
     · exact zero (posP_same (hS.sub (posB_sub _)))
-    · exact absurd ((selM_same hc4).trans hsel) hc5
+    · rcases hsel with hsel | hsel
+      · exact absurd ((selM_same hc4).trans hsel) hc5
+      · -- the pixel and the page at the routine of the offscreen bits are those of the end of the move
+        have ex : (trace m i c).ram.get! (spotsOf sy m0).cl.x = peek (trace m i jq) sy.Player_X_Position := hc4 _ (by simp [posW, ClampSide.W0])
+        have ep : (trace m i c).ram.get! (spotsOf sy m0).cl.page = peek (trace m i jq) sy.Player_PageLoc := hc4 _ (by simp [posW, ClampSide.W0])
+        rw [ex, ep] at hc6
+        exact absurd hsel hc6
     · exact zero (posP_same (hS.sub (posB_sub _)))
     · exact absurd hl hB22
     · -- the push: `ImpedePosition.routine_return` from its entry `a`; its return comes at or after the first instruction outside it (`b'`)
@@ -684,7 +725,9 @@ theorem push_frame {sy : Syms} {nm : Names} {m0 : Machine} (hcp : checkP sy nm m
     (sites : ∀ j, SiteOK (placesR sy nm m0) (trace m input j)) (hprg : m.prg = m0.prg ∧ m.prgMask = m0.prgMask)
     (ht : ∀ j, (trace m input j).pc ≠ idle → (trace m input j).fdot ≤ dotsPerFrame - 64) :
     (∀ j j', (trace m input j).pc = sy.PlayerSubs → (trace m input j').pc = sy.PlayerSubs → j = j') ∧
-    ∀ j, (trace m input j).pc = sy.PlayerSubs → ClampSide.selM (FrameModel.Rom.of m0) (ClampSide.places sy m0) (trace m input j) = none →
+    ∀ j, (trace m input j).pc = sy.PlayerSubs →
+      (ClampSide.selM (FrameModel.Rom.of m0) (ClampSide.places sy m0) (trace m input j) = none ∨
+        RoomJoin.selR sy m0 (peek (trace m input j) sy.Player_PageLoc) (peek (trace m input j) sy.Player_X_Position) = none) →
       RoomJoin.CollideM sy (trace m input j) (frame m input) :=
   after_QP (RoomVert.okV_of_check hcp) RoomVert.cfgOfV_fin hap hi hidle hm sites hprg ht
 

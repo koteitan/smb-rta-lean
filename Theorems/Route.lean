@@ -1984,7 +1984,8 @@ theorem Run.roomSpeed {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement
 
 /-- **A frame of `room` up to the entering frame comes to its end of the move once; if the clamp at the screen's edge chooses nothing there, it ends with the position
 there plus `256·d` modulo `2²⁴`** (`RoomJoin.CollideM`), on the real machines (round 38): `RoomPush.push_frame`, the walk of the room's whole frame from `PlayerSubs`
-that follows the position through the scroll handler and the push of the collision routine. `hPc`, `hPa` are the checks of `RoomPush`, `hPi` that of
+that follows the position through the scroll handler and the push of the collision routine. Since round 39 also when the clamp chooses nothing for his page and
+pixel there with the room's edges (`RoomJoin.selR`). `hPc`, `hPa` are the checks of `RoomPush`, `hPi` that of
 `ImpedePosition`; `hF` gives the program at the frame's start, `hI` the idle loop -/
 theorem Run.roomPush {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy nm₁ d₁ (PipeTransition.entry m0) es₁)
     (hM : RoomMap.MapFacts sy nmS m0) (hS : RoomMap.startCheckT sy nm₁ d₁ (PipeTransition.entry m0) nmS m0 = true) (hF : RoomMap.startCheckF sy nmS m0 = true)
@@ -1995,7 +1996,9 @@ theorem Run.roomPush {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement 
     (∀ j j', (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j).pc = sy.PlayerSubs → (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j').pc = sy.PlayerSubs →
       j = j') ∧
     ∀ k, (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k).pc = sy.PlayerSubs →
-      ClampSide.selM (FrameModel.Rom.of m0) (ClampSide.places sy m0) (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) = none →
+      (ClampSide.selM (FrameModel.Rom.of m0) (ClampSide.places sy m0) (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) = none ∨
+        RoomJoin.selR sy m0 (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.Player_PageLoc)
+          (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.Player_X_Position) = none) →
       RoomJoin.CollideM sy (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) (PipeTransition.frame (R.room.fm n) (R.room.inAt n)) := by
   obtain ⟨hk0, hk1⟩ := R.roomIdx hC hE
   have hin := (R.chg.run₁ (R.entry₁ hB hK)).inRowsT hT₁ R.chg.ctlFirst₁

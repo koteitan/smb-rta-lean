@@ -259,8 +259,8 @@ How the tree is written:
 
       </details>
     - 🚨 1-1-c-7-7 In a run with no wall hit and no stop, the last takeoff before `t₀` is from the floor and reads the stored speed, and its jump follows `vstep` in the air to a landing on the block with `LowAt` on its low frames (assumed: `Approach`)
-    - 🚨 1-1-c-7-8 Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `offTop`, `offClamp`)
-      <details><summary>7 lines of proved parts (the parent's own assumptions remain)</summary>
+    - 🚨 1-1-c-7-8 Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `offTop`)
+      <details><summary>8 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-c-7-8-1 Every measured run that gets past the block's right end before the entry steps off the block's top or jumps from it, and is on the floor by the entering frame
       - ✅ 1-1-c-7-8-2 The entry comes at least 12 frames after the first frame past the block's right end
@@ -269,6 +269,7 @@ How the tree is written:
       - ✅ 1-1-c-7-8-5 The frame before the entry into the side pipe ends standing on the floor, or in the air one frame of the jump above the floor's height
       - ✅ 1-1-c-7-8-6 In the air below the air threshold a frame keeps the speed and the stored speed at most `A − 1`, and the speed after its end of the move stays or is 0
       - ✅ 1-1-c-7-8-7 A room frame where the clamp at the screen's edge chooses nothing at the end of the move ends at most one pixel from the position there, and one pixel forward only from a speed at most 0
+      - ✅ 1-1-c-7-8-8 On each frame of a slow jump from the block's top that starts left of the block's right end, until it reaches the floor, the clamp at the screen's edge chooses nothing at the end of the move
 
       </details>
     - 🚨 1-1-c-7-9 A jump over the whole block takes off not far past the corner and follows `vstep` in the air; a slow one reads a stored speed below the threshold, and a fast one takes off from the floor and stays near the corner while his feet are low (assumed: `Over`)
@@ -497,8 +498,8 @@ How the tree is written:
     - 🚨 1-1-f-6-14 No enemy is near the flagpole on the frames before the touch: none touches Mario and none is there for him to bounce off
     - 🚨 1-1-f-6-15 Mario comes to the flagpole from the left without going over it and coming back
     - ✅ 1-1-f-6-16 On a real frame that touches the pole, the position at the end of the move before the write is at or right of the left end of the pole's range
-    - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and far side reads at the pole's column come before the area parser reaches the pole, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `tilesCol`, `coinBuf`, `readC`, `ctlKeep`, `stairRow`)
-      <details><summary>22 lines of proved parts (the parent's own assumptions remain)</summary>
+    - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `coinBuf`, `readC`, `ctlKeep`, `stairRow`)
+      <details><summary>23 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-f-6-17-1 A frame-start condition that puts the pole's tiles of a RAM range in the pole's column survives every instruction whose writes pass a value-aware check, and an actual load in that range then meets `TileRead`
       - ✅ 1-1-f-6-17-2 `TileRead` on each instruction of the touch's frame up to the write follows from the map of pole tiles at control and from conditions on single stores and reads
@@ -522,6 +523,7 @@ How the tree is written:
       - ✅ 1-1-f-6-17-20 On a frame that starts with the block objects' offset 0 or 1, no store through an index or a pointer writes the screen buffers' control byte except in the castle's loop of rows and at the store of `RenderUnderPart`
       - ✅ 1-1-f-6-17-21 On the frames before the touch, if the staircase reads its row table inside the table, no store through an index or a pointer writes the screen buffers' control byte except in the castle's loop of rows
       - ✅ 1-1-f-6-17-22 On the frames up to the touch, also after a store of the routine, the mode or the task, no store through an index or a pointer but the parser's writes the block buffer's column except a few stores through a pointer
+      - ✅ 1-1-f-6-17-23 On the touch's frame, a touch needs his position in the pole's range with no condition on the side check's reads far from the pole
 
       </details>
     - 🚨 1-1-f-6-18 On the touch's frame, neither the edge store nor the head's collision brings Mario into the pole's range after the move, and `P₂(g)` is the position at the end of the move (assumed: `edge`)

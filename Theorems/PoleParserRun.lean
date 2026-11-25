@@ -391,6 +391,74 @@ theorem colMono_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : Surface
     (fun n hn n₀ a1 a2 k hk0 hkp hf => amount_run R hN hfr st hfq hk hc0 hF hg htop n hn n₀ a1 a2 k hk0 hkp hf)
     (fun n hn => by rw [← edge_eq]; exact hE n hn) n hn)
 
+/-- **Round 39 (`PoleFloor`): the floor on the touch's frame.** When the parser's column at the start of the touch's frame has come to the pole's, his pixel right after
+the scroll handler's call on that frame is at least the floor `16·colP − 384` px (`PoleFloor.FloorAt`): the parser's invariant there (`colEdge_run`, given as
+`hce`) puts the screen's left edge at least that far, and the clamp keeps him at or right of the edge (`PoleFloor.floor_at`; the frame starts in control with the
+right edge's relation, `SurfaceFrames.OnFrames.relAll` and `edgeLag`, and with the edge below 64,896 px, `OnFrames.readAllB` and `hb`). `hsub`, `hq0`, `hro` are
+the checks on the ROM of the frame's walks to the scroll handler and to the instruction after its call. -/
+theorem floor_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : SurfaceFrames.numbersCheck sy m0 B J = true) (hfr : TopSpeed.frictionCheck sy m0 = true)
+    (st : SurfaceFrames.Start sy B (R.seq 0)) (hfq : PoleJoin.fracCheck sy B.m = true) (hk : FrameKeep.keepCheckOf sy m0 = true) (hc0 : FrameKeep.AtCtl sy m0 (R.seq 0))
+    (hF : ∀ n, n < R.keep.toFrames.ix R.g → SideAcross.FactsAt sy (R.keep.toFrames.all n) (R.keep.toFrames.inp n)) (hg : R.g ≤ SurfaceFrames.farN sy B.m)
+    (hb : posP sy B.m + 16 * (TopSpeed.top sy : Int) * (SurfaceFrames.farN sy B.m : Int) < 64896 * 256)
+    (hsub : SubsOnce.subsCheck sy m0 = true) (hq0 : PoleFloor.qCheck0 sy m0 (peek B.m sy.AreaType) = true) (hro : PoleFloor.rOnceCheck sy m0 = true)
+    (hce : 16 * PoleJoin.parColOf sy m0 (R.keep.fm R.g) ≤ ScrollRule.left16 (ScrollRule.places sy m0) (R.keep.fm R.g) + 384) :
+    PoleSlot.colP (PoleFrame.spotsF sy m0) ≤ PoleJoin.parColOf sy m0 (R.keep.fm R.g) → ∀ n, PoleEntryRule.WriteStep sy (R.keep.fm R.g) (R.keep.pad R.g) n → ∀ j, j ≤ n →
+      PoleFloor.FloorAt (PoleFrame.spotsF sy m0) (PoleFloor.flOf sy m0) (trace (R.keep.fm R.g) (R.keep.pad R.g) j) := by
+  intro hD _ _ j _ hpc
+  have Nm := SurfaceFrames.numbers_of_check hN
+  have hw0 := R.watched₀ st hfq hc0.castle
+  have hst : ∀ n, n < R.keep.toFrames.ix R.g → FrameKeep.StartK sy m0 (R.keep.toFrames.all n) :=
+    fun n hn => (R.keep.toFrames.all_start hk hc0.start hw0 n hn).1
+  have Ar : SurfaceFrames.AreaRun sy m0 R.keep.toFrames (peek B.m sy.AreaType) := R.frames.areaRun Nm st hst hF
+  have h1 := R.one_le
+  have hix : 1 ≤ R.keep.toFrames.ix R.g := R.keep.toFrames.one_le_ix h1 (Nat.le_refl _)
+  have eix : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
+  have h0 : FrameKeep.StartK sy m0 (R.keep.toFrames.fm R.g) := SurfaceFrames.start_fm hst h1 (Nat.le_refl _)
+  have hclE := R.keep.cleanE (R.keep.toFrames.ix R.g - 1) (by omega)
+  have hclK := R.keep.toFrames.cleanAt R.g h1 (Nat.le_refl _)
+  have hAf : CtrlKeep.AreaOK sy (peek B.m sy.AreaType) (R.keep.toFrames.fm R.g) := Ar.all _ (by omega)
+  have harr := R.frames.arrive Nm.ctrl hst h1 (Nat.le_refl _)
+  obtain ⟨kq, hkq, hpq, _, _⟩ := R.frames.touchMove Nm.ctrl Nm.model hfr Nm.idle hst Ar (SurfaceFrames.start_v0 hN st) st.P hg h1
+  have hlag := R.frames.edgeLag Nm.ctrl hst Ar h1 (Nat.le_refl _)
+  have hrel : RightEdge.Rel (ClampSide.places sy m0) (R.keep.toFrames.fm R.g) :=
+    SurfaceFrames.rel_congr hlag (R.frames.relAll Nm.ctrl hst Ar (R.g - 1) (by omega))
+  -- the edge at the touch's frame's start is that of the end of the counted frame before, below 64,896 px
+  have eL := left16_of_eI hlag
+  obtain ⟨_, hr⟩ := R.frames.readAllB Nm.ctrl Nm.model hfr Nm.idle hst Ar (SurfaceFrames.start_v0 hN st) st.P hg (R.g - 1) (by omega)
+  have hb2 := (hr (by omega)).2
+  have hs1 : R.keep.toFrames.all (R.keep.toFrames.ix (R.g - 1)) = R.keep.seq (R.g - 1) := (R.keep.toFrames.at_ix (R.g - 1) (by omega)).symm
+  have hst' := hst (R.keep.toFrames.ix (R.g - 1)) (by have := R.keep.toFrames.ix_mono (R.g - 1) R.g (by omega) (Nat.le_refl _); have := R.keep.toFrames.order (R.g - 1) (by omega); omega)
+  rw [hs1] at hst'
+  have he := surf_edge (sy := sy) (m0 := m0) hst'.prg hst'.mask
+  have hle : SurfaceRead.edgeOf sy (R.keep.seq (R.g - 1)) ≤ SurfaceRead.baseOf sy (R.keep.seq (R.g - 1)) := Int.le_max_right _ _
+  have h16 : (16 : Int) ≤ (TopSpeed.top sy : Int) := by
+    have := (FrameModel.facts_of Nm.model).top16
+    show (16 : Int) ≤ (TopSpeed.top sy : Int)
+    omega
+  have hmul : 16 * (TopSpeed.top sy : Int) * ((R.g - 1 : Nat) : Int) ≤ 16 * (TopSpeed.top sy : Int) * (SurfaceFrames.farN sy B.m : Int) :=
+    Int.mul_le_mul_of_nonneg_left (by omega) (by omega)
+  have hlow : ScrollRule.left16 (ScrollRule.places sy m0) (R.keep.toFrames.fm R.g) + 384 < 65280 := by
+    rw [eL]
+    omega
+  have hfa : ScrollRule.left16 (ScrollRule.places sy m0) (R.keep.toFrames.fm R.g) ≤
+      EdgeStep.pixel16 sy (trace (R.keep.toFrames.fm R.g) (R.keep.toFrames.pad R.g) j) :=
+    PoleFloor.floor_at Nm.ctrl hq0 hro hsub Ar.rc Ar.clampS (PositionKeep.pCheck_parts Ar.pk).2.2.1 Ar.sr (PositionKeep.pCheck_parts Ar.pk).2.2.2.2
+      h0 hclE hclK hAf harr hkq hpq hrel hlow j hpc
+  have hcp : 16 * PoleSlot.colP (PoleFrame.spotsF sy m0) ≤ 16 * PoleJoin.parColOf sy m0 (R.keep.fm R.g) := Nat.mul_le_mul_left 16 hD
+  have ep : PoleEntryRule.px (PoleFrame.spotsF sy m0) (trace (R.keep.fm R.g) (R.keep.pad R.g) j) = EdgeStep.pixel16 sy (trace (R.keep.fm R.g) (R.keep.pad R.g) j) := by
+    have h7 : (PoleFrame.spotsF sy m0).xI = (sy.Player_X_Position &&& 0x7FF).toNat := rfl
+    have h8 : (PoleFrame.spotsF sy m0).pI = (sy.Player_PageLoc &&& 0x7FF).toNat := rfl
+    unfold PoleEntryRule.px EdgeStep.pixel16 peek
+    rw [h7, h8]
+    omega
+  show 16 * PoleSlot.colP (PoleFrame.spotsF sy m0) - 384 ≤ PoleEntryRule.px (PoleFrame.spotsF sy m0) (trace (R.keep.fm R.g) (R.keep.pad R.g) j)
+  rw [ep]
+  have e1 : R.keep.fm R.g = R.keep.toFrames.fm R.g := rfl
+  have e2 : R.keep.pad R.g = R.keep.toFrames.pad R.g := rfl
+  rw [e1] at hce hcp
+  rw [e1, e2]
+  omega
+
 /-- **What the touch's frame needs of the parser** (`PoleJoin.Run.TileColAll`, round 33; up to round 32 it was `TileCol` on the touch's frame, from the field
 `tilesCol` and the parser's invariant there): the column does not go back from frame to frame (`colMono_run`); and at control no byte of the block buffers holds
 a pole's tile (`hNT`, from the rows of the change: `PoleParser.inv₀`), so the slot's map holds there (`PoleSlot.slotMap_of_none`). Round 34: the parser's column
@@ -406,9 +474,17 @@ theorem tilesCol_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : Surfac
     (hL : PoleSlot.colP (PoleFrame.spotsF sy m0) < PoleJoin.parColOf sy m0 (R.seq 0) + 32) (hRg : PoleRing.RingOK (PoleFrame.spotsF sy m0))
     (hcB : PoleBcol.bcolCheck sy m0 = true) (hIB : PoleBcol.BInv (PoleBcol.bcOf sy m0) (R.seq 0))
     (hcY : PoleTileKeep.keepCheckOfY sy m0 = true) (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.seq 0))
-    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) : R.TileColAll := by
+    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0))
+    (hsub : SubsOnce.subsCheck sy m0 = true) (hq0 : PoleFloor.qCheck0 sy m0 v = true) (hro : PoleFloor.rOnceCheck sy m0 = true)
+    (hcF : PoleFloor.floorCheck sy m0 = true) : R.TileColAll := by
   have e0 : R.keep.toFrames.all 0 = R.seq 0 := R.keep.toFrames.seq0.symm
-  refine ⟨colMono_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap, ?_, ?_, hRg, ?_⟩
+  have hce : 16 * PoleJoin.parColOf sy m0 (R.keep.fm R.g) ≤ ScrollRule.left16 (ScrollRule.places sy m0) (R.keep.fm R.g) + 384 := by
+    have h1 := R.keep.toFrames.one_le_ix R.one_le (Nat.le_refl _)
+    have hI := inv_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap (R.keep.toFrames.ix R.g - 1) (by omega)
+    rw [parCol_eq, edge_eq]
+    exact col_le hI.1
+  refine ⟨colMono_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap, ?_, ?_, hRg, ?_,
+    floor_run R hN hfr st hfq hk hc0 hF hg hb hsub (by rw [hv]; exact hq0) hro hce, hcF⟩
   · rw [e0]
     exact PoleSlot.slotMap_of_none hNT
   · rw [e0]
@@ -630,10 +706,12 @@ theorem tilesCol_route {es : List Machine} {rt : StepWrites.Rt} (hS : SideChange
     (hb : posP sy M + 16 * (TopSpeed.top sy : Int) * (SurfaceFrames.farN sy M : Int) < 64896 * 256) {v : UInt8} (hv : peek M sy.AreaType = v)
     (hq : qCheckP sy m0 v = true) (he : eCheckP sy m0 v = true) (hs : checkS sy m0 = true) (hsc : ScrollRule.check sy m0 = true)
     (htop : TopSpeed.top sy ≤ 48) (hcY : PoleTileKeep.keepCheckOfY sy m0 = true) (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.pole.seq 0))
-    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.pole.seq 0)) : R.pole.TileColAll :=
+    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.pole.seq 0))
+    (hsub : SubsOnce.subsCheck sy m0 = true) (hq0 : PoleFloor.qCheck0 sy m0 v = true) (hro : PoleFloor.rOnceCheck sy m0 = true)
+    (hcF : PoleFloor.floorCheck sy m0 = true) : R.pole.TileColAll :=
   tilesCol_run R.pole hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop ⟨(inv₀ hS hT hQ hR hmI hB hK R).1, col₀ hS hT hQ hR hmC hB hK R⟩ (PoleStrict.jv₀ hS hT hQ hR hmJ hB hK R)
     hcC (coinMap₀ hS hT hQ hR hmK hB hK R) hcN (inv₀ hS hT hQ hR hmI hB hK R).2 (low₀ hS hT hQ hR hmL hB hK R) (ring_of_low hmL) hcB
-    (bInv₀ hS hT hQ hR hmB hB hK R) hcY hwb hmap
+    (bInv₀ hS hT hQ hR hmB hB hK R) hcY hwb hmap hsub hq0 hro hcF
 
 end Route
 
