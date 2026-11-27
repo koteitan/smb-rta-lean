@@ -112,7 +112,7 @@ stairRow :  ∀ n, n + 1 < ix g → ∀ k,  StairRow(trace(all n, k))
 
 ## 証明していないこと
 
-* 城の行のループでの `ctlKeep`: ループは城のオブジェクトのデータがくれる行から始まります。
+* 城の行のループでの `ctlKeep`: ループは城のオブジェクトのデータがくれる行から始まります。41 回目: 証明し、フィールドはなくなりました（[城の行のループは画面のバッファの制御バイトを書かない](f-6-17-24-PoleCastle-ja.md)）。
 * `stairRow`: エリアのデータの階段の長さが要ります。
 
 **ファイル。** `Theorems/PoleStair.lean`（新しい）。`Theorems/PoleOffset.lean`（`PoleNear.nCheck` の定義を外へ移した）。`Theorems/PoleJoin.lean`（`ctlKeep`、`stairRow`、`Run.ctlR`、`Run.ctl6`）。`Theorems/PoleParserRun.lean`（3 つの仮定）。`Smbrta/Syms.lean`、`tools/smb-symbols.txt`（シンボル `StaircaseObject`）。`Main.lean`（非公開のルートが 3 つの事実を渡す、`pole-keep stair-check`、`stair-search`、`stair-try`、`pole-keep parser` の数）。

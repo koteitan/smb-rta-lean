@@ -112,7 +112,7 @@ The counter's range at control and a frame that keeps it would give `stairRow`. 
 
 ## What is not proved
 
-* `ctlKeep` in the castle's loop of rows: the loop starts at a row from the castle object's data.
+* `ctlKeep` in the castle's loop of rows: the loop starts at a row from the castle object's data. Round 41: proved, and the field is gone ([the castle's loop of rows misses the screen buffers' control byte](f-6-17-24-PoleCastle.md)).
 * `stairRow`: it needs the staircases' lengths in the area's data.
 
 **Files.** `Theorems/PoleStair.lean` (new); `Theorems/PoleOffset.lean` (the definition of `PoleNear.nCheck` moved out); `Theorems/PoleJoin.lean` (`ctlKeep`, `stairRow`, `Run.ctlR`, `Run.ctl6`); `Theorems/PoleParserRun.lean` (the three hypotheses); `Smbrta/Syms.lean`, `tools/smb-symbols.txt` (the symbol `StaircaseObject`); `Main.lean` (the private route passes the three facts, `pole-keep stair-check`, `stair-search`, `stair-try`, the counters of `pole-keep parser`).

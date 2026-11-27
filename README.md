@@ -501,8 +501,8 @@ How the tree is written:
     - 🚨 1-1-f-6-14 No enemy is near the flagpole on the frames before the touch: none touches Mario and none is there for him to bounce off
     - 🚨 1-1-f-6-15 Mario comes to the flagpole from the left without going over it and coming back
     - ✅ 1-1-f-6-16 On a real frame that touches the pole, the position at the end of the move before the write is at or right of the left end of the pole's range
-    - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `coinBuf`, `readC`, `ctlKeep`, `stairRow`)
-      <details><summary>23 lines of proved parts (the parent's own assumptions remain)</summary>
+    - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `coinBuf`, `readC`, `stairRow`)
+      <details><summary>24 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-f-6-17-1 A frame-start condition that puts the pole's tiles of a RAM range in the pole's column survives every instruction whose writes pass a value-aware check, and an actual load in that range then meets `TileRead`
       - ✅ 1-1-f-6-17-2 `TileRead` on each instruction of the touch's frame up to the write follows from the map of pole tiles at control and from conditions on single stores and reads
@@ -527,6 +527,7 @@ How the tree is written:
       - ✅ 1-1-f-6-17-21 On the frames before the touch, if the staircase reads its row table inside the table, no store through an index or a pointer writes the screen buffers' control byte except in the castle's loop of rows
       - ✅ 1-1-f-6-17-22 On the frames up to the touch, also after a store of the routine, the mode or the task, no store through an index or a pointer but the parser's writes the block buffer's column except a few stores through a pointer
       - ✅ 1-1-f-6-17-23 On the touch's frame, a touch needs his position in the pole's range with no condition on the side check's reads far from the pole
+      - ✅ 1-1-f-6-17-24 On the frames before the touch, if the staircase reads its row table inside the table and the stores after the scroll handler's call miss the area data's pointer, no store of the castle's loop of rows writes the screen buffers' control byte through an index or a pointer
 
       </details>
     - 🚨 1-1-f-6-18 On the touch's frame, neither the edge store nor the head's collision brings Mario into the pole's range after the move, and `P₂(g)` is the position at the end of the move (assumed: `edge`)

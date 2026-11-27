@@ -39,6 +39,7 @@ import Theorems.HurryMusic
 import Theorems.RoomJoin
 import Theorems.PoleJoin
 import Theorems.PoleFloor
+import Theorems.PoleCastle
 import Theorems.PoleJump
 import Theorems.Route
 import Theorems.OpenAfter
@@ -940,6 +941,15 @@ theorem pole_floor_check : PoleFloor.floorCheck sy ctx = true := by native_decid
 theorem pole_floor_q0 : PoleFloor.qCheck0 sy ctx 1 = true := by native_decide
 /-- the walks of a frame in control: the instruction after the scroll handler's call at most once (`PoleFloor.r_once`) -/
 theorem pole_floor_once : PoleFloor.rOnceCheck sy ctx = true := by native_decide
+")
+
+/-- round 41 (`PoleCastle`): the walks of `PoleCastle.ctl_frame` (the castle's loop of rows misses the screen buffers' control byte), above ground -/
+def genPoleCastle (dir : String) : IO Unit :=
+  IO.FS.writeFile s!"{dir}/PoleCastle.lean" ("import Proof.Rom\nimport Theorems.PoleCastle\n" ++ s!"/-! {privateNote} -/\n" ++ "
+open Smbrta Smbrta.Rom
+set_option maxHeartbeats 0
+/-- the walk of the castle's loop from the scroll handler's call, and the two walks before it (`PoleCastle.ctl_frame`), above ground -/
+theorem pole_castle_check : PoleCastle.xCheck sy ctx 1 = true := by native_decide
 ")
 
 /-- The machine-based pole arc uses the movement routine's fixed stack and halt value. -/
@@ -2177,7 +2187,7 @@ theorem flag_check : FlagRule.flagCheck flagCtx (FlagRule.dataOf flagCtx) = true
 theorem flag_checked : FlagRule.Checked flagCtx (FlagRule.dataOf flagCtx) := FlagRule.checked_of_check flag_check
 ")
   -- the whole route
-  IO.FS.writeFile s!"{dir}/Route.lean" ("import Proof.PipeWrites\nimport Proof.RoomJoin\nimport Proof.RoomVert\nimport Proof.RoomStart\nimport Proof.ScreenStart\nimport Proof.PoleJoin\nimport Proof.CastleToLevel\nimport Proof.PipeChangeBound\nimport Proof.PipeChangeEnd\nimport Proof.SideChangeEnd\nimport Proof.FlagRule\nimport Proof.SurfaceFrames\nimport Proof.ScreenPage\nimport Proof.TitleStart\nimport Proof.EntryKeep\nimport Proof.ControlStart\nimport Proof.StartRun\nimport Proof.RoomMap\nimport Proof.LagPause\nimport Proof.Opening\nimport Proof.OpenFrames\nimport Proof.SideEntryEnd\nimport Proof.SideEntryRest\nimport Proof.SideChangeSound\nimport Proof.SidePause\nimport Proof.RoomPause\nimport Proof.AreaJoin\nimport Proof.EntryHeight\nimport Proof.OpenMap\nimport Proof.RoomBlocks\nimport Proof.RoomLand\nimport Proof.OpenAir\nimport Proof.RoomWall\nimport Proof.RoomRunSpeed\nimport Proof.RoomAbsKeep\nimport Proof.RoomSpeedKeep\nimport Proof.RoomPush\nimport Proof.RoomCorner\nimport Proof.RoomHigh\nimport Proof.PoleParser\nimport Proof.PoleParserEnd\nimport Proof.PoleRing\nimport Proof.PoleCoin\nimport Proof.PoleBcol\nimport Proof.PoleNear\nimport Proof.PoleFloor\n" ++ head ["Route", "SurfaceLate", "PoleParserRun", "SideAcrossRun"] ++ s!"
+  IO.FS.writeFile s!"{dir}/Route.lean" ("import Proof.PipeWrites\nimport Proof.RoomJoin\nimport Proof.RoomVert\nimport Proof.RoomStart\nimport Proof.ScreenStart\nimport Proof.PoleJoin\nimport Proof.CastleToLevel\nimport Proof.PipeChangeBound\nimport Proof.PipeChangeEnd\nimport Proof.SideChangeEnd\nimport Proof.FlagRule\nimport Proof.SurfaceFrames\nimport Proof.ScreenPage\nimport Proof.TitleStart\nimport Proof.EntryKeep\nimport Proof.ControlStart\nimport Proof.StartRun\nimport Proof.RoomMap\nimport Proof.LagPause\nimport Proof.Opening\nimport Proof.OpenFrames\nimport Proof.SideEntryEnd\nimport Proof.SideEntryRest\nimport Proof.SideChangeSound\nimport Proof.SidePause\nimport Proof.RoomPause\nimport Proof.AreaJoin\nimport Proof.EntryHeight\nimport Proof.OpenMap\nimport Proof.RoomBlocks\nimport Proof.RoomLand\nimport Proof.OpenAir\nimport Proof.RoomWall\nimport Proof.RoomRunSpeed\nimport Proof.RoomAbsKeep\nimport Proof.RoomSpeedKeep\nimport Proof.RoomPush\nimport Proof.RoomCorner\nimport Proof.RoomHigh\nimport Proof.PoleParser\nimport Proof.PoleParserEnd\nimport Proof.PoleRing\nimport Proof.PoleCoin\nimport Proof.PoleBcol\nimport Proof.PoleNear\nimport Proof.PoleFloor\nimport Proof.PoleCastle\n" ++ head ["Route", "SurfaceLate", "PoleParserRun", "SideAcrossRun"] ++ s!"
 open Smbrta.SideChangeSound in
 /-- the rows of the change out of the side pipe with the sound's bytes in tables: the frames up to control, the state at control above ground, and the machine there as the
 walk of `FrameKeep` needs it, with the rows made once -/
@@ -2224,7 +2234,7 @@ theorem route_1_1 (R : Run sy ctx {pipeN} {pipeD} roomNums (beside ctx) (beforeG
   have hav : peek (above ctx {surfCtl}) sy.AreaType = 1 := by native_decide
   have heb : posP sy (above ctx {surfCtl}) + 16 * (TopSpeed.top sy : Int) * (SurfaceFrames.farN sy (above ctx {surfCtl}) : Int) < 64896 * 256 := by native_decide
   have hTc := PoleParserRun.tilesCol_route side_bound side_sound side_pause ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ pole_parser_rows pole_parser_col pole_parser_jv pole_parser_low pole_coin_rows pole_coin_walk pole_bcol_rows pole_bcol_walk pole_near_walk title_check entry_checks R hst pole_numbers top_frictionCheck pole_frac keep_check hc0 hFa hg heb hav pole_parser_q pole_parser_e pole_parser_s scroll_rule_check pole_top (PoleTileKeep.keepY_of_Z pole_check_z) hw0 hm0
-    (PoleTileKeep.subs_of_Z pole_check_z) pole_floor_q0 pole_floor_once pole_floor_check
+    (PoleTileKeep.subs_of_Z pole_check_z) pole_floor_q0 pole_floor_once pole_floor_check pole_castle_check
   have h₅ := pole_touch_castle R.pole hst hc0 hFa hm0 hw0 hg hTc
   refine level_ge_of_parts (by decide) (by decide) (by decide) pipe_end side_bound side_sound side_pause ⟨screen_facts, screen_timer_same, screen_rt, pipe_end, screen_start, room_pause, pause_index, room_music, map_facts, map_start, map_startF, side_entry_end_check, side_rest_check, area_facts, height_facts, buffer_facts⟩ flag_checked rfl title_check entry_checks R h₁ h₃ ?_
   rcases h₅ with ⟨a, b⟩ | ⟨a, b, c⟩ | ⟨a, b⟩
@@ -16095,9 +16105,50 @@ def poleStairCheck (sy : Syms) (romPath : String) : IO UInt32 := do
   IO.println s!"the check PoleNear.nCheck (from round 38: PoleStair's and PoleUncut's) {okN}, {(← IO.monoMsNow) - t2} ms"
   return if ok && okN && f == 0 then 0 else 1
 
+/-- round 41 (PoleCastle): the walks of `PoleCastle.xCheck` natively (area type 1), and the castle walk's search with its test `okX` (no part of the proof) -/
+def poleCastleCmd (sy : Syms) (romPath : String) (what : String) : IO UInt32 := do
+  let m0 := smb11Start sy (← loadCart romPath)
+  let t0 ← IO.monoMsNow
+  if what == "search" then
+    let (f, fp, sz) ← IO.lazyPure fun _ => PoleCastle.xFails sy m0 1
+    IO.println s!"the castle walk (SideAcross's table) with okX: search fails {f} at {fp}, table {sz} keys, {(← IO.monoMsNow) - t0} ms"
+    flush
+    return if f == 0 then 0 else 1
+  else if what == "pre" then
+    let C0 := PoleCastle.cfgS0 sy m0 (PoleCastle.s0Search sy m0)
+    IO.println s!"the table to the player's routine: {C0.t.size} states, {(C0.t.toList.filter fun A => !PoleCastle.tpA sy A.pc).length} of them with tpA false, {(← IO.monoMsNow) - t0} ms"
+    flush
+    let t1 ← IO.monoMsNow
+    let ok0 ← IO.lazyPure fun _ => PoleCastle.walksOK sy m0 C0 sy.PlayerCtrlRoutine (PoleCastle.tpA sy)
+    IO.println s!"the walk to the player's routine (tpA) {ok0}, {(← IO.monoMsNow) - t1} ms"
+    flush
+    let t2 ← IO.monoMsNow
+    let C1 := SubsOnce.cfgS1 sy m0 (SubsOnce.s1Search sy m0)
+    IO.println s!"the table to the scroll handler's call: {C1.t.size} states, {(C1.t.toList.filter fun A => !PoleCastle.tpS sy A.pc).length} of them with tpS false, {(← IO.monoMsNow) - t2} ms"
+    flush
+    let t3 ← IO.monoMsNow
+    let ok1 ← IO.lazyPure fun _ => PoleCastle.walksOK sy m0 C1 sy.PlayerSubs (PoleCastle.tpS sy)
+    IO.println s!"the walk to the scroll handler's call (tpS) {ok1}, {(← IO.monoMsNow) - t3} ms"
+    flush
+    return if ok0 && ok1 then 0 else 1
+  else if what == "castle" then
+    let ok ← IO.lazyPure fun _ => PoleCastle.castleCheck sy m0 1
+    IO.println s!"the check PoleCastle.castleCheck (area type 1) {ok}, {(← IO.monoMsNow) - t0} ms"
+    flush
+    return if ok then 0 else 1
+  else if what == "check" then
+    let ok ← IO.lazyPure fun _ => PoleCastle.xCheck sy m0 1
+    IO.println s!"the check PoleCastle.xCheck (area type 1) {ok}, {(← IO.monoMsNow) - t0} ms"
+    flush
+    return if ok then 0 else 1
+  else
+    IO.println "pole-keep castle search|pre|castle|check"
+    return 2
+
 /-- the commands `pole-keep check FM2 [N]`, `pole-keep search` and `pole-keep parser FM2 [N]` (outside the main match, which is at the C compiler's nesting limit) -/
 def poleKeepCmd (sy : Syms) (rom : String) : List String → IO UInt32
   | ["floor", what] => poleFloorCmd sy rom what
+  | ["castle", what] => poleCastleCmd sy rom what
   | ["stair-check"] => poleStairCheck sy rom
   | ["uncut-check"] => poleUncutCheck sy rom
   | ["stair-try", mode] => poleStairTry sy rom mode
@@ -22435,6 +22486,8 @@ def usage : String := "usage: smbrta [--config FILE] [--poke NAME=VALUE]... COMM
   pole-keep check FM2 [N]             KeepB (the two bytes of PoleTileKeep) on every instruction of real frames, the bytes at the frame starts, the zone stores
   pole-keep search                    the walk of the touch's frame of PoleTileKeep: the search, then the checks keepCheckOfY and poleCheckZ
   pole-keep parser FM2 [N]            measuring: the area parser's column against the screen's left edge, and the stores of a pole's tile
+  pole-keep castle WHAT               round 41 (PoleCastle): search (the castle walk with okX: its failures), pre (the two walks before the scroll handler's call),
+                                      castle (castleCheck), check (xCheck), natively, area type 1
   pole-keep stair-check               the walk of PoleStair (the staircase's index split by stairRow): the search, then sCheck and PoleNear.nCheck
   pole-keep stair-search [EX]         the search of PoleStair with the pcs EX allowed too: the failing states
   pole-keep uncut-check               the walk of PoleUncut (B with no cut at the stores of the routine, the mode or the task): the search, uCheck, nCheck
@@ -28016,8 +28069,8 @@ def main (args : List String) : IO UInt32 := do
   | ["run", fm2] => runMovie sy rom fm2 fceuxSkip
   | ["run", fm2, k] => runMovie sy rom fm2 k.toNat!
   | ["gen-rom"] => genRom sy rom dir
-  | ["gen-proofs"] => do let r ← genProofs sy rom dir false; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleNear dir; genPoleFloor dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
-  | ["gen-proofs", "--full"] => do let r ← genProofs sy rom dir true; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleNear dir; genPoleFloor dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
+  | ["gen-proofs"] => do let r ← genProofs sy rom dir false; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleNear dir; genPoleFloor dir; genPoleCastle dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
+  | ["gen-proofs", "--full"] => do let r ← genProofs sy rom dir true; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleNear dir; genPoleFloor dir; genPoleCastle dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
   | ["phys-validate", r, l] => physValidate sy rom r.toNat! l.toNat! 0 0
   | ["phys-validate", r, l, b, p] =>
     physValidate sy rom r.toNat! l.toNat! ((hexDecode b).toList.headD 0) p.toNat!

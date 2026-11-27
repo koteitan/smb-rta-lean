@@ -326,7 +326,7 @@ theorem invJ_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : SurfaceFra
     (hcC : PoleCoin.coinCheck sy m0 = true) (hmK : PoleTileWalk.ColMap (PoleCoin.coinOf sy m0).Q (R.seq 0))
     (hcN : PoleNear.nCheck sy m0 = true) (hcB : PoleBcol.bcolCheck sy m0 = true) (hIB : PoleBcol.BInv (PoleBcol.bcOf sy m0) (R.seq 0))
     (hcY : PoleTileKeep.keepCheckOfY sy m0 = true) (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.seq 0))
-    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) :
+    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) (hcX : PoleCastle.xCheck sy m0 v = true) :
     ∀ n, n < R.keep.toFrames.ix R.g →
       (Inv (places sy m0) 384 (R.keep.toFrames.all n) ∧ ColOK sy m0 (R.keep.toFrames.all n)) ∧ PoleLag.JY (valsOf (places sy m0) (R.keep.toFrames.all n)) := by
   subst hv
@@ -341,7 +341,7 @@ theorem invJ_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : SurfaceFra
   refine PoleStrict.invJ_onFrames R.keep.toFrames hk hc0.start hw0 Nm.ctrl hq Ar.eq he hs hsc Nm.idle (by rw [e0]; exact h0) (by rw [e0]; exact PoleLag.jy_of_jv hJ)
     (fun n hn k => cleanPI_of_E (R.keep.cleanE n (by omega) k)) (fun n hn => Ar.all n (by omega))
     (fun n hn n₀ a1 a2 _ k hk hpc j hj hf => cut_of_posW Nm.ctrl Ar R.frames hst hn a1 a2 hk hpc hj hf)
-    (fun n hn n₀ a1 a2 k hpu hf => Or.inl (R.ctl6 hk hcC hc0.start hw0 hmK hcN hcB hIB hcY hwb hmap n (by omega) k hpu hf))
+    (fun n hn n₀ a1 a2 k hpu hf => Or.inl (R.ctl6 hk hcC hc0.start hw0 hmK hcN hcB hIB hcY hwb hmap Nm.ctrl Ar hcX n (by omega) k hpu hf))
     (fun n hn n₀ a1 a2 k hk0 hkp hf => amount_run R hN hfr st hfq hk hc0 hF hg htop n hn n₀ a1 a2 k hk0 hkp hf)
     (fun n hn => by rw [← edge_eq]; exact hE n hn)
 
@@ -355,9 +355,9 @@ theorem inv_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : SurfaceFram
     (hcC : PoleCoin.coinCheck sy m0 = true) (hmK : PoleTileWalk.ColMap (PoleCoin.coinOf sy m0).Q (R.seq 0))
     (hcN : PoleNear.nCheck sy m0 = true) (hcB : PoleBcol.bcolCheck sy m0 = true) (hIB : PoleBcol.BInv (PoleBcol.bcOf sy m0) (R.seq 0))
     (hcY : PoleTileKeep.keepCheckOfY sy m0 = true) (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.seq 0))
-    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) :
+    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) (hcX : PoleCastle.xCheck sy m0 v = true) :
     ∀ n, n < R.keep.toFrames.ix R.g → Inv (places sy m0) 384 (R.keep.toFrames.all n) ∧ ColOK sy m0 (R.keep.toFrames.all n) :=
-  fun n hn => (invJ_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap n hn).1
+  fun n hn => (invJ_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap hcX n hn).1
 
 /-- **The parser's column does not go back** from a frame's start to the next one up to the touch's frame (round 33): the weak rule of each frame
 (`PoleStrict.ruleW_onFrames`, under the conditions of `invJ_run`) keeps the column or adds one (`PoleStrict.col_of_ruleW`) -/
@@ -370,7 +370,7 @@ theorem colMono_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : Surface
     (hcC : PoleCoin.coinCheck sy m0 = true) (hmK : PoleTileWalk.ColMap (PoleCoin.coinOf sy m0).Q (R.seq 0))
     (hcN : PoleNear.nCheck sy m0 = true) (hcB : PoleBcol.bcolCheck sy m0 = true) (hIB : PoleBcol.BInv (PoleBcol.bcOf sy m0) (R.seq 0))
     (hcY : PoleTileKeep.keepCheckOfY sy m0 = true) (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.seq 0))
-    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) :
+    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) (hcX : PoleCastle.xCheck sy m0 v = true) :
     ∀ n, n + 1 < R.keep.toFrames.ix R.g →
       PoleJoin.parColOf sy m0 (R.keep.toFrames.all n) ≤ PoleJoin.parColOf sy m0 (R.keep.toFrames.all (n + 1)) := by
   subst hv
@@ -387,7 +387,7 @@ theorem colMono_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : Surface
     (by rw [e0]; exact PoleLag.jy_of_jv hJ)
     (fun n hn k => cleanPI_of_E (R.keep.cleanE n (by omega) k)) (fun n hn => Ar.all n (by omega))
     (fun n hn n₀ a1 a2 _ k hk hpc j hj hf => cut_of_posW Nm.ctrl Ar R.frames hst hn a1 a2 hk hpc hj hf)
-    (fun n hn n₀ a1 a2 k hpu hf => Or.inl (R.ctl6 hk hcC hc0.start hw0 hmK hcN hcB hIB hcY hwb hmap n (by omega) k hpu hf))
+    (fun n hn n₀ a1 a2 k hpu hf => Or.inl (R.ctl6 hk hcC hc0.start hw0 hmK hcN hcB hIB hcY hwb hmap Nm.ctrl Ar hcX n (by omega) k hpu hf))
     (fun n hn n₀ a1 a2 k hk0 hkp hf => amount_run R hN hfr st hfq hk hc0 hF hg htop n hn n₀ a1 a2 k hk0 hkp hf)
     (fun n hn => by rw [← edge_eq]; exact hE n hn) n hn)
 
@@ -476,14 +476,14 @@ theorem tilesCol_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : Surfac
     (hcY : PoleTileKeep.keepCheckOfY sy m0 = true) (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.seq 0))
     (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0))
     (hsub : SubsOnce.subsCheck sy m0 = true) (hq0 : PoleFloor.qCheck0 sy m0 v = true) (hro : PoleFloor.rOnceCheck sy m0 = true)
-    (hcF : PoleFloor.floorCheck sy m0 = true) : R.TileColAll := by
+    (hcF : PoleFloor.floorCheck sy m0 = true) (hcX : PoleCastle.xCheck sy m0 v = true) : R.TileColAll := by
   have e0 : R.keep.toFrames.all 0 = R.seq 0 := R.keep.toFrames.seq0.symm
   have hce : 16 * PoleJoin.parColOf sy m0 (R.keep.fm R.g) ≤ ScrollRule.left16 (ScrollRule.places sy m0) (R.keep.fm R.g) + 384 := by
     have h1 := R.keep.toFrames.one_le_ix R.one_le (Nat.le_refl _)
-    have hI := inv_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap (R.keep.toFrames.ix R.g - 1) (by omega)
+    have hI := inv_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap hcX (R.keep.toFrames.ix R.g - 1) (by omega)
     rw [parCol_eq, edge_eq]
     exact col_le hI.1
-  refine ⟨colMono_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap, ?_, ?_, hRg, ?_,
+  refine ⟨colMono_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap hcX, ?_, ?_, hRg, ?_,
     floor_run R hN hfr st hfq hk hc0 hF hg hb hsub (by rw [hv]; exact hq0) hro hce, hcF⟩
   · rw [e0]
     exact PoleSlot.slotMap_of_none hNT
@@ -506,10 +506,10 @@ theorem colEdge_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : Surface
     (hcC : PoleCoin.coinCheck sy m0 = true) (hmK : PoleTileWalk.ColMap (PoleCoin.coinOf sy m0).Q (R.seq 0))
     (hcN : PoleNear.nCheck sy m0 = true) (hcB : PoleBcol.bcolCheck sy m0 = true) (hIB : PoleBcol.BInv (PoleBcol.bcOf sy m0) (R.seq 0))
     (hcY : PoleTileKeep.keepCheckOfY sy m0 = true) (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.seq 0))
-    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) :
+    (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0)) (hcX : PoleCastle.xCheck sy m0 v = true) :
     16 * PoleJoin.parColOf sy m0 (R.keep.fm R.g) ≤ ScrollRule.left16 (ScrollRule.places sy m0) (R.keep.fm R.g) + 384 := by
   have h1 := R.keep.toFrames.one_le_ix R.one_le (Nat.le_refl _)
-  have hI := inv_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap (R.keep.toFrames.ix R.g - 1) (by omega)
+  have hI := inv_run R hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop h0 hJ hcC hmK hcN hcB hIB hcY hwb hmap hcX (R.keep.toFrames.ix R.g - 1) (by omega)
   rw [parCol_eq, edge_eq]
   exact col_le hI.1
 
@@ -708,10 +708,10 @@ theorem tilesCol_route {es : List Machine} {rt : StepWrites.Rt} (hS : SideChange
     (htop : TopSpeed.top sy ≤ 48) (hcY : PoleTileKeep.keepCheckOfY sy m0 = true) (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.pole.seq 0))
     (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.pole.seq 0))
     (hsub : SubsOnce.subsCheck sy m0 = true) (hq0 : PoleFloor.qCheck0 sy m0 v = true) (hro : PoleFloor.rOnceCheck sy m0 = true)
-    (hcF : PoleFloor.floorCheck sy m0 = true) : R.pole.TileColAll :=
+    (hcF : PoleFloor.floorCheck sy m0 = true) (hcX : PoleCastle.xCheck sy m0 v = true) : R.pole.TileColAll :=
   tilesCol_run R.pole hN hfr st hfq hk hc0 hF hg hb hv hq he hs hsc htop ⟨(inv₀ hS hT hQ hR hmI hB hK R).1, col₀ hS hT hQ hR hmC hB hK R⟩ (PoleStrict.jv₀ hS hT hQ hR hmJ hB hK R)
     hcC (coinMap₀ hS hT hQ hR hmK hB hK R) hcN (inv₀ hS hT hQ hR hmI hB hK R).2 (low₀ hS hT hQ hR hmL hB hK R) (ring_of_low hmL) hcB
-    (bInv₀ hS hT hQ hR hmB hB hK R) hcY hwb hmap hsub hq0 hro hcF
+    (bInv₀ hS hT hQ hR hmB hB hK R) hcY hwb hmap hsub hq0 hro hcF hcX
 
 end Route
 
