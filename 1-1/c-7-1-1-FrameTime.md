@@ -7,7 +7,7 @@
 * `longer`: the frame does not end in the 728 instructions after it comes to the player's routine. Now it comes from the frame's time: `SiteOK` (already assumed, `chg.roomSites`) puts every instruction away from the idle loop 6000 dots before the frame's end, and the walks of the movement show that each of their steps keeps the frame then.
 * `far`, the upper half: `P + 2048 < 2²⁴`. Before `t₀` he is left of the goal (`first`), and the goal is left of the mouth (`slow_mouth`, `air_pos`), on page 0.
 
-The lower half of `far` stayed, as a field of `RoomRun` on one machine: `2048 ≤ P` at the start of each frame up to `t₀`. It is now a theorem from a weaker field, `farNear` ([The position stays at 8 px or more](c-7-1-3-RoomFar.md), item 1-1-c-7-1-3). The state at the player's routine in `CleanR` and `ReadR` is now proved too, but the values that decide which ([The room's frames at the player's routine](c-7-1-2-RoomCut.md), item 1-1-c-7-1-2).
+The lower half of `far` stayed, as a field of `RoomRun` on one machine: `2048 ≤ P` at the start of each frame up to `t₀`. It is now a theorem from a weaker field, `farNear` ([The position stays at 8 px or more](c-7-1-3-RoomFar.md), item 1-1-c-7-1-3). Since round 43 `far_of` takes `t₀ < C + 111` (`C + goalF + aboveF`), because `farNear` is asked only on the frames before `C + 111`. This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11). The state at the player's routine in `CleanR` and `ReadR` is now proved too, but the values that decide which ([The room's frames at the player's routine](c-7-1-2-RoomCut.md), item 1-1-c-7-1-2).
 
 `R` is the player's routine, `tr(j)` the machine `j` instructions into the frame from `M`, `idle` the room's idle loop (a `JMP` to itself), `dot` the dot in the frame.
 
@@ -19,7 +19,7 @@ clean_frameR :  modelOK,  CleanR(M, n₀),  H(tr(n₀)) = H(M),  InTime(M, n₀)
                 →  hs(end) = hstep(hs(M), in),   P(end) = P(M) + 16·v(end)
 frame_readR  :  modelOK,  frictionCheck,  ReadR(M, n₀),  H(tr(n₀)) = H(M),  InTime(M, n₀),  the same range
                 →  the frame is a TopSpeed.Frame
-far_of       :  C ≤ n < t₀  →  2048 ≤ P(fm(n))  ∧  P(fm(n)) + 2048 < 2²⁴
+far_of       :  t₀ < C + 111,  C ≤ n < t₀  →  2048 ≤ P(fm(n))  ∧  P(fm(n)) + 2048 < 2²⁴
 t0_le_E      :  t₀ ≤ E
 inTime_of    :  C ≤ n < t₀,  pc(tr(arr(n))) = R  →  InTime(fm(n), arr(n))
 ```
@@ -44,7 +44,7 @@ Lean: `Theorems/FrameTime.lean` (`InTime`, `CleanR`, `ReadR`, `clean_frameR`, `f
 
 ## Assumptions (not proved in Lean)
 
-* `far` is no longer a field: it is proved from `farNear`, a condition only on the frames that start within 3.5 px right of 8 px ([The position stays at 8 px or more](c-7-1-3-RoomFar.md)).
+* `far` is no longer a field: when `t₀ < C + 111` it is proved from `farNear`, a condition only on the frames before `C + 111` that start within 3.5 px right of 8 px ([The position stays at 8 px or more](c-7-1-3-RoomFar.md)).
 * `SiteOK` on each instruction of the room's frames (`chg.roomSites`, item 1-1-d-2-4-2), as before.
 * The rest of `CleanR` and `ReadR`: the values at the player's routine that decide whether the frame follows the model (the stored speed, the mask, the collision bits), and what the frame does from the scroll handler on (`after`, `collide`). The rest of the state there and the arrival are proved now, from the definition of the room's frames, which end not paused (the field `unpaused` is gone: [A run that pauses in the room](c-7-1-4-RoomLag.md); [The room's frames at the player's routine](c-7-1-2-RoomCut.md)).
 

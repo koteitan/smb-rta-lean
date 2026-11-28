@@ -33,8 +33,8 @@ air_frame :  C ≤ n < E  ∧  (st(fm n) ≠ 0 ∨ a jump at R)  ∧  SlowAt(fm 
                (16·(A − 1) ≤ P(fm n)  →  P(F) ≤ P(fm n) + 16·(A − 1))
              ∧ (P(fm n) + 16·(A − 1) < 2²⁴  →  P(fm n) − 16·(A − 1) − 256 ≤ P(F))
              ∧ (n + 1 < E  →  SlowAt(F))
-slow_start :  T + 1 < t0, a slow takeoff at T + 1, the frames after it before t0 in the air  →  ∀ i,  T + i ≤ t0 − 1  →  SlowAt(fm(T + i))
-slow_run   :  D + 1 = t0,  D + aboveS = E,  SlowAt(fm D),  every frame from D on in a slow jump  →
+slow_start :  t0 < C + 111,  T + 1 < t0, a slow takeoff at T + 1, the frames after it before t0 in the air  →  ∀ i,  T + i ≤ t0 − 1  →  SlowAt(fm(T + i))
+slow_run   :  t0 < C + 111,  D + 1 = t0,  D + aboveS = E,  SlowAt(fm D),  every frame from D on in a slow jump  →
                ∀ i < aboveS,  P(D + i + 1) ≤ P(D + i) + 16·(A − 1)
 ```
 
@@ -52,7 +52,7 @@ A walk of the room's whole frame (the abstract machine of `RoomMap`, as `RoomAbs
 * `slow_start`: the stand at `T` ends `SlowAt`. The takeoff's stored speed is that of the stand's end, and it is below `A` (the check `slowAbs`: a takeoff from the block's top with the fall force of a slow takeoff (`slowF`) read a stored speed below `A`). At the end of a frame before `t0` the stored speed is `|v|` or the speed is 0 (`absOr0`, round 33), so `|v| ≤ s ≤ A − 1`. The takeoff and the frames in the air up to `t0 − 1` keep `SlowAt` (`air_frame`, with `clean` after their end of the move).
 * `slow_run`: frame `t0` is one of `clean`; the frames after it are those of the field `offCollide` (since round 38 `collideP_of`, from the walk `InRoom.push` and the field `offClamp`; since round 39 from the walk and the window of the position, `selR_window`). The position stays at least 8 px and far below the end of its range (`NumFacts.slow_low`, `slow_hi`), so the move `16·v` does not wrap.
 
-`off_arc` (the slow case) uses `slow_run` in place of `offSlow`; its conclusion and that of `off_gap_of` (`t0 < E ∧ t0 + aboveF ≤ E + 1`) are unchanged. `off_arc` and `off_gap_of` now take the state at first control (`StartAt`), for `absOr0`.
+`off_arc` (the slow case) uses `slow_run` in place of `offSlow`; its conclusion and that of `off_gap_of` (`t0 < E ∧ t0 + aboveF ≤ E + 1`) are unchanged. `off_arc` and `off_gap_of` now take the state at first control (`StartAt`), for `absOr0`. Since round 43 `slow_start`, `slow_run`, `off_arc` and `off_gap_of` also take `t0 < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t0 ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t0 ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## The fields
 

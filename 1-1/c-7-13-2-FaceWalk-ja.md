@@ -19,10 +19,10 @@ InRoom.face（本物の機械で証明: Route.Run.roomFace）:
   C ≤ n,  n + 1 < E,  T_k.pc = PlayerCtrlRoutine,  T_k.frame = fm(n).frame,  FaceIn(T_k)   →   fd(end(n)) = fd(T_k)
 
 facing_of（証明。RoomCore.facing）:
-  C ≤ n < C + fall,  inp(n + 1).st ≠ 0 ∨ inp(n + 1).jump   →   fd(hs(n + 1)) = fd(hs(n))
+  t₀ < C + 111,  C ≤ n < C + fall,  inp(n + 1).st ≠ 0 ∨ inp(n + 1).jump   →   fd(hs(n + 1)) = fd(hs(n))
 ```
 
-`inp(n + 1)` はプレイヤーのルーチンで読みます（`read_inp`）。そこで `st ≠ 0` なら状態は 1 か 2 です（`InRoom.cut`: 状態は 0、1、2 のどれか）。`jump` なら状態は 0 で `a = 1`、`p = 0` です（`faceIn_of_read`）。プレイヤーのルーチンでの向きはフレームの始まりの向きです（`InRoom.before`）。前のフィールドは `facing_of` と同じものを、前提 `¬Follow(n)` を 1 つ多くして求めていました。`facing_of` はその前提を使いません。
+`inp(n + 1)` はプレイヤーのルーチンで読みます（`read_inp`）。そこで `st ≠ 0` なら状態は 1 か 2 です（`InRoom.cut`: 状態は 0、1、2 のどれか）。`jump` なら状態は 0 で `a = 1`、`p = 0` です（`faceIn_of_read`）。プレイヤーのルーチンでの向きはフレームの始まりの向きです（`InRoom.before`）。前のフィールドは `facing_of` と同じものを、前提 `¬Follow(n)` を 1 つ多くして求めていました。`facing_of` はその前提を使いません。ラウンド 43 から、`facing_of` は `t₀ < C + 111` をとります（`t₀` はかたまりの右端を越えた最初のフレーム、`C + 111` は `C + goalF + aboveF`）。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 ## 歩きのしくみ
 

@@ -32,6 +32,8 @@ low_by（証明。これらのフレームでフィールドを使わない）:
   C ≤ n ≤ C + 43 ∧ n ≤ t₀  →  P(n) ≤ lowB(n − C)
 ```
 
+実際の走りでは、`RoomCore.low_floor`、`low_jump`、`push_one` は `RoomRun.low_floor_of`、`low_jump_of`、`push_one_of` から来ます（`RoomRun.toCore` の中）。ラウンド 43 から、これらは `t₀ < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
+
 ROM の確認が 2 つあり、非公開の `room_corner_facts` で `native_decide` で確かめます。
 
 ```

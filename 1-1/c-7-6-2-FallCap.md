@@ -9,9 +9,11 @@ Since round 33 ([The stored speed after a frame that follows the model](c-7-4-4-
 `ab(n)` is the stored speed that frame `n + 1` reads at its player's routine (`read_ab`), `A` the air threshold (1.5625 px a frame), `hs(n)` the horizontal state at the end of frame `n`, `Φ` the potential of `Potential`.
 
 ```
-RoomRun.cap_fall :  d ≤ fall,  C + d ≤ t0  →  |v(C + d)| < A  ∧  (d < fall  ∧  st(C + d) = 0  →  Φ(hs(C + d)) ≤ stopPhi)
-RoomRun.ab_fall  :  d ≤ fall,  C + d < t0,  no frame k ∈ (C, C + d] masked  →  ab(C + d) < A
+RoomRun.cap_fall :  t0 < C + 111,  d ≤ fall,  C + d ≤ t0  →  |v(C + d)| < A  ∧  (d < fall  ∧  st(C + d) = 0  →  Φ(hs(C + d)) ≤ stopPhi)
+RoomRun.ab_fall  :  t0 < C + 111,  d ≤ fall,  C + d < t0,  no frame k ∈ (C, C + d] masked  →  ab(C + d) < A
 ```
+
+Since round 43 `cap_fall` and `ab_fall` take `t0 < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t0 ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t0 ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 A frame `k` is masked (`MaskedAt`) when it comes to its player's routine with the stored speed `|v|` but not in the state `FrameModel.AtCtrl`: the side it presses is masked by the collision bits.
 

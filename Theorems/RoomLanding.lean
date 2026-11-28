@@ -10,36 +10,36 @@ variable (r : RoomRun sy m N S b lim)
 /-- With no wall there is no stand strictly before the landing frame.
 Uses stand_off_of (the field stand_wall and stand_first) and fall_first, and never land_at/floor_at_of. -/
 theorem no_stand_before_land (H : Checks sy m N) (hr : r.InRoom)
-    (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) :
+    (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) :
     ∀ j, r.C < j → j < r.C+N.fall → (r.fr.vs j).st ≠ 0 := by
   obtain ⟨_,_,_,_⟩ := fall_ok H.first
   have hhit := H.nums.hit_ge
   intro j h1 h2 h3
   obtain ⟨i, i1, i2, i3, i4⟩ := first_of (P := fun j => (r.fr.vs j).st = 0) (r.C + N.fall) ⟨j, h1, h2, h3⟩
-  have h5 := r.fall_first H hr st (n := i) (by omega) i2 (fun k a b => i4 k a b)
+  have h5 := r.fall_first H hr st he (n := i) (by omega) i2 (fun k a b => i4 k a b)
   obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
-  exact r.stand_off_of H hr st i' (by omega) (by omega) (Or.inl (by omega)) i3 h5 (hw i' (by omega) (by omega))
+  exact r.stand_off_of H hr st he i' (by omega) (by omega) (Or.inl (by omega)) i3 h5 (hw i' (by omega) (by omega))
 
 /-- The last prelanding vertical state belongs to the existing fall layer,
 without using the missing landing-state field. -/
 theorem before_land_mem (H : Checks sy m N) (hr : r.InRoom)
-    (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) :
+    (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) :
     r.fr.vs (r.C+(N.fall-1)) ∈ fallLayer sy m N.vStart (N.fall-1) := by
   obtain ⟨hf,hfs,_,_⟩ := fall_ok H.first
-  apply r.fall_mem H hr st (N.fall-1) (by omega)
+  apply r.fall_mem H hr st he (N.fall-1) (by omega)
   intro j hj hk
-  exact r.no_stand_before_land H hr st hw j hj (by omega)
+  exact r.no_stand_before_land H hr st he hw j hj (by omega)
 
 /-- The final fall step still has two alternatives; choosing the actual landing
 requires the foot call and its caller's branch, not floor_at_of. -/
 theorem before_land_step (H : Checks sy m N) (hr : r.InRoom)
-    (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) :
+    (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) :
     let v := vstepR sy m (r.fr.vs (r.C+(N.fall-1))) (r.fr.a (r.C+N.fall))
     r.fr.vs (r.C+N.fall) = v ∨
       Jump.falling v = true ∧ r.fr.vs (r.C+N.fall) = VertAir.land v := by
   obtain ⟨hf,hfs,_,_⟩ := fall_ok H.first
-  obtain ⟨_,h⟩ := r.fall_next H hr st (d := N.fall-1) (by omega)
-    (fun j hj hk => r.no_stand_before_land H hr st hw j hj (by omega))
+  obtain ⟨_,h⟩ := r.fall_next H hr st he (d := N.fall-1) (by omega)
+    (fun j hj hk => r.no_stand_before_land H hr st he hw j hj (by omega))
   have eq : r.C+(N.fall-1)+1 = r.C+N.fall := by omega
   simpa only [eq] using h
 

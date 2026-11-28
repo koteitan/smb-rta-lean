@@ -17,11 +17,11 @@ after_G    :  フレームが G に来て、プレイヤーのルーチンの中
 wall_frame :  条件があり、フレームがプレイヤーのルーチンの中で終わる  →  フレームの終わりで
               st ≠ 0  ∨  (st = 0 ∧ y = yF)  ∨  v = 0
 neg_of_check : inD(s),  V(s) ≤ −standV  （standV = 256 · 14: 速さ −14 以下、1 フレーム 0.875 ピクセル）  →  ∀ i ∈ inputs,  sbyte(hstep(s, i).v) < 0  ∧  hstep(s, i).v ∈ speeds
-not_follow_of : n + 1 < C + 34,  st(vs(n + 1)) = 0,  フレーム n + 1 が arr(n) 以降のある PlayerSubs j に来る  (hQ),
+not_follow_of : t₀ < C + 111,  n + 1 < C + 34,  st(vs(n + 1)) = 0,  フレーム n + 1 が arr(n) 以降のある PlayerSubs j に来る  (hQ),
                 (arr(n) 以降の PlayerSubs のどの j でも:  v(trace j) ∈ speeds  →  フレームの終わりの v = 0)  (hq)   →   ¬Follow(n)
 ```
 
-`not_follow_of` が使うのはフィールド `stand_fast` と `clean`、そして `neg_of_check`（`w = standV`）です。`stand_wall` は使いません。`hq` は、移動の終わりで `wall_at` のほかの条件が成り立つとき、`wall_frame` がそのフレームで与えるものです。
+`not_follow_of` が使うのはフィールド `stand_fast` と `clean`、そして `neg_of_check`（`w = standV`）です。`stand_wall` は使いません。ラウンド 43 から、`t0_far` と `far_inD` のために `t₀ < C + 111` をとります（`t₀` はかたまりの右端を越えた最初のフレーム、`C + 111` は `C + goalF + aboveF`）。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。`hq` は、移動の終わりで `wall_at` のほかの条件が成り立つとき、`wall_frame` がそのフレームで与えるものです。
 
 なので、移動の終わりが条件を満たす部屋のフレームは、速さが 0 でないまま床のほかに立って終わることはありません。
 

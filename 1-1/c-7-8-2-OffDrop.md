@@ -9,9 +9,9 @@ The field `Off` of [Joining the bonus room](c-5-RoomJoin.md) (item 1-1-c-7-8) sa
 `vE(n)` is the vertical state at the end of the room's frame `n`, read from the machine (`RoomRun.vE`): the height `y`, the state `st` (0 standing, 1 in a jump, 2 falling), the vertical speed and its fraction, the two forces `vf`, `vfd`, the jump's origin. `y_top` is the standing height on the block's top, 48 px above the floor's `y_floor`.
 
 ```
-RoomRun.off_gap_of :  t0 < E  ∧  t0 + aboveF ≤ E + 1          (aboveF = 13: the entry comes at least 12 frames after t0)
+RoomRun.off_gap_of :  t0 < C + 111  →  t0 < E  ∧  t0 + aboveF ≤ E + 1   (aboveF = 13: the entry comes at least 12 frames after t0)
 RoomCore.off_gap   :  the same, a fact of RoomCore in place of the field Off of way
-entry_ge           :  C + goalF + aboveF ≤ E                  (from past_late: C + goalF < t0; unchanged: E ≥ C + 111)
+entry_ge           :  C + goalF + aboveF ≤ E                  (if t0 < C + 111 from off_gap_of and past_late: C + goalF < t0, else from t0 ≤ E; unchanged: E ≥ C + 111)
 ```
 
 The walks of the room's frames hold up to the frame before the entry, not only up to `t0`. So the vertical bytes after `t0` are followed on the real frames:
@@ -58,7 +58,7 @@ offStand :  st(vE(t0 − 1)) = 0  →  vf = vfd  ∧  vfd ∈ forces  ∧  origi
 topEnd   :  (st(vE(t0 − 1)) = 0  ∧  y(vE(t0 − 1)) = y_top)  ∨  ∃ x ∈ arcStart(y_top),  ∃ j w,  x →ʲ w  ∧  vE(t0 − 1) = w.s  ∧  y(w.s) < y_top
 ```
 
-Since round 42 `topEnd` is a theorem (item 1-1-c-7-8-10, [Before `t0`: five facts of single frames in place of `topEnd`](c-7-8-10-TopBand.md)), from the fields `sideStep`, `topStep`, `floorEnd`, `standLow`, `slowJump` and the check `topRun`.
+Since round 42 `topEnd` is a theorem (item 1-1-c-7-8-10, [Before `t0`: five facts of single frames in place of `topEnd`](c-7-8-10-TopBand.md)), from the fields `sideStep`, `topStep`, `floorEnd`, `standLow`, `slowJump` and the check `topRun`. Since round 43 (item 1-1-c-7-8-11, [Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md)) `off_gap_of` takes the premise `t0 < C + goalF + aboveF`, and the five fields are asked only on the frames before `C + goalF + aboveF` (`floorEnd` and `standLow` are false on later frames), `slowJump` is a theorem from the one-frame field `fastTake`, and `RoomRun.entry_ge` gives the entry's bound at once when `t0` is later.
 
 **Round 36: a narrowing that was not kept.** A form of the two fields with the premises `E + 1 < t0 + aboveF` (`offTop`) and `E = t0 − 1 + aboveS` (`offSlow`) was enough for `off_gap_of`, by contradiction. But with the facts that are proved, those two forms together say exactly `t0 + aboveF ≤ E + 1`, the conclusion of `off_gap_of`: they would assume the result, not a fact of single frames. So the fields keep their form of round 34. No measured run enters fewer than 12 frames after `t0` (`room-off-back FM2 400`, `room-off-ways FM2 300`; the least `E − t0` is 12, the movie's).
 

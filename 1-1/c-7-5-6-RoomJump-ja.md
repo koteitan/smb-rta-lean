@@ -13,7 +13,7 @@ vert_jump      :  AtV(x),  st(x) = 0,  A(x) = 1,  A'(x) = 0
                   →  ∃ k ≤ moveLen:  pc(x_k) = Q,  vs(x_k) = jumpOff(y(x), ab(x)),  st(x_k) = 1,  vy(x_k) < 0
 jump_frame     :  RoomCond(M)、SiteOK、AtV(tr(k))、jump(readIn(tr(k))) = true、rt(end) = rt_room   →   vs(end) = jumpOff(y(M), ab(tr(k)))
 vjump_of       :  C ≤ n < t₀,  n + 1 < E,  jump(n + 1) = true   →   ∃ s,  vs(n + 1) = jumpOff(y(vs(n)), s)
-stand_late     :  C ≤ n,  n + 1 < C + 34,  st(vs(n + 1)) = 0,  ¬OnFloor(vs(n + 1))   →   C + 15 ≤ n + 1          （stand_wall、wall、wall_far から）
+stand_late     :  t₀ < C + 111,  C ≤ n,  n + 1 < C + 34,  st(vs(n + 1)) = 0,  ¬OnFloor(vs(n + 1))   →   C + 15 ≤ n + 1          （stand_wall、wall、wall_far から）
 
 anyNext(s)     =  next(s)  ∪  { jumpOff(y(s), v)  |  v = 0, …, 255 }      st(s) = 0 のとき                  （next は RoomStand のページ）
                =  next(s)                                                 ほかのとき
@@ -22,10 +22,12 @@ lands(L)       =  { land(vstepR(s, a))  |  s ∈ L,  a,  falling(vstepR(s, a)) }
 anyCheck       :  空の集まりから 1 フレームずつ d = 0, …, 33:  d で初めて見た状態はどれも anyOk を満たす。
                   その anyNext の状態と、15 ≤ d + 1 なら lands(layer(d)) のうち、まだ見ていないものが d + 1 で初めて見た状態
 any_ok         :  15 ≤ d',  q(d') ∈ lands(layer(d' − 1)),  ∀ j ∈ [d', n): q(j + 1) ∈ anyNext(q(j)),  n < 34   →   anyOk(q(n))
-any_next       :  C ≤ n,  n + 1 < C + 34,  anyOk(vs(n))   →   vs(n + 1) ∈ anyNext(vs(n))
-fall_any       :  C ≤ n < C + 34   →   ¬OnFloor(vs(n))
-fall_long_of   :  C ≤ n < C + 34   →   ¬OnFloor(vs(n))          （跳ばないときは fall_nojump。これは 2 つのフィールドを使わない。ほかは fall_any）
+any_next       :  t₀ < C + 111,  C ≤ n,  n + 1 < C + 34,  anyOk(vs(n))   →   vs(n + 1) ∈ anyNext(vs(n))
+fall_any       :  t₀ < C + 111,  C ≤ n < C + 34   →   ¬OnFloor(vs(n))
+fall_long_of   :  t₀ < C + 111,  C ≤ n < C + 34   →   ¬OnFloor(vs(n))          （跳ばないときは fall_nojump。これは 2 つのフィールドを使わない。ほかは fall_any）
 ```
+
+ラウンド 43 から、`stand_late`、`any_next`、`fall_any`、`fall_long_of` は `t₀ < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 ## フィールド
 

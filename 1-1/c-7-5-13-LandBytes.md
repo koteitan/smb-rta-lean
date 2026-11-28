@@ -11,10 +11,12 @@ flag(q) = ref's flag (= 0)                       at every PlayerSubs q of a fram
 yhigh(fe C) = 1                                  at first control                                      (StartAt.high)
 yhigh(M) = 1  →  yhigh(Q) = yhigh(vRunR(vs M, a))                                                       (RoomFall.high_frame, InRoom.high)
           and  vy(vstepR(vs M, a)) ≥ 0  →  yhigh(frame end) = yhigh(vRunR(vs M, a))
-∀ d < 34,  yhigh(fm (C + d)) = 1                                                                        (RoomRun.high_fall)
+t₀ < C + 111  →  ∀ d < 34,  yhigh(fm (C + d)) = 1                                                                        (RoomRun.high_fall)
 ```
 
 `vRunR(s, a)` is the machine of `vstepR` after the movement routine: the reference machine of `vstep` with the vertical bytes `s` and A pressed or not (`VertModel.vRun`).
+
+Since round 43 `high_fall` takes `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## How it is proved
 

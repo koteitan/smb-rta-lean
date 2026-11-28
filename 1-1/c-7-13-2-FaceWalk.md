@@ -19,10 +19,10 @@ InRoom.face (proved on the real machines: Route.Run.roomFace):
   C ≤ n,  n + 1 < E,  T_k.pc = PlayerCtrlRoutine,  T_k.frame = fm(n).frame,  FaceIn(T_k)   →   fd(end(n)) = fd(T_k)
 
 facing_of (proved; RoomCore.facing):
-  C ≤ n < C + fall,  inp(n + 1).st ≠ 0 ∨ inp(n + 1).jump   →   fd(hs(n + 1)) = fd(hs(n))
+  t₀ < C + 111,  C ≤ n < C + fall,  inp(n + 1).st ≠ 0 ∨ inp(n + 1).jump   →   fd(hs(n + 1)) = fd(hs(n))
 ```
 
-`inp(n + 1)` is read at the player's routine (`read_inp`): `st ≠ 0` there means the state 1 or 2 (`InRoom.cut`: the state is 0, 1 or 2), and `jump` means the state 0 with `a = 1` and `p = 0` (`faceIn_of_read`). At the player's routine the facing is that of the frame's start (`InRoom.before`). The old field asked the same as `facing_of`, with one more premise `¬Follow(n)`; `facing_of` does not need it.
+`inp(n + 1)` is read at the player's routine (`read_inp`): `st ≠ 0` there means the state 1 or 2 (`InRoom.cut`: the state is 0, 1 or 2), and `jump` means the state 0 with `a = 1` and `p = 0` (`faceIn_of_read`). At the player's routine the facing is that of the frame's start (`InRoom.before`). The old field asked the same as `facing_of`, with one more premise `¬Follow(n)`; `facing_of` does not need it. Since round 43 `facing_of` takes `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## How the walk works
 

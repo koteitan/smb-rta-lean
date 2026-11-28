@@ -32,6 +32,8 @@ low_by (proved; no field is used any more on these frames):
   C ≤ n ≤ C + 43 ∧ n ≤ t₀  →  P(n) ≤ lowB(n − C)
 ```
 
+For a real run, `RoomCore.low_floor`, `low_jump` and `push_one` come from `RoomRun.low_floor_of`, `low_jump_of` and `push_one_of` (in `RoomRun.toCore`), which since round 43 take `t₀ < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
+
 Two checks on the ROM, by `native_decide` in the private `room_corner_facts`:
 
 ```

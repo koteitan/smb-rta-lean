@@ -35,9 +35,9 @@ FrameModel.frame_readQL (proved, with the ROM check frictionLowCheck):
   (V₁ = 256·v₁ + f₁ after the animation routine, V₂ = 256·v₂ + f₂ at Q, amax = 456)
 
 RoomRun.fall_left (proved):
-  C ≤ k < C + 34,  (∀ j, C < j < k → st(j) ≠ 0)   →   P(k) + 256 < c_P
+  t₀ < C + 111,  C ≤ k < C + 34,  (∀ j, C < j < k → st(j) ≠ 0)   →   P(k) + 256 < c_P
 
-RoomCore.stand_hit (new fact, proved by RoomRun.stand_hit_of):
+RoomCore.stand_hit (new fact, proved by RoomRun.stand_hit_of when t₀ < C + 111):
   C ≤ n,  n + 1 < C + 34,  n < C + 15,  (∀ j, C ≤ j < n → Follow(j)),  ¬Follow(n),
   (∀ j, C < j ≤ n → st(j) ≠ 0),  st(n + 1) = 0     →   P(n) ≤ standP
 
@@ -48,6 +48,8 @@ stand_fast (field, narrowed):
   C ≤ n,  n + 1 < C + 34,  (Follow(n) ∨ ∃ j, C < j ≤ n ∧ st(j) = 0),  st(n + 1) = 0   →   standV ≤ −V(n)
   (before: the same without the third premise)
 ```
+
+Since round 43 `fall_left` and `stand_hit_of` take `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## The proofs
 

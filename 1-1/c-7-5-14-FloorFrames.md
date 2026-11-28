@@ -9,12 +9,14 @@ The field `vfloor` of [Joining the bonus room](c-5-RoomJoin.md) said: with no wa
 `yF` is the floor's height (176), `yhigh` the vertical page, `vy` the vertical speed, `fm(n)` the machine where frame `n + 1` begins, `Q` the end of the frame's move (the first `PlayerSubs`).
 
 ```
-jump(n + 1),  OnFloor(vs n)   →   vs(n + 1) = jumpOffR(yF, ab) = x.s  for some  x ∈ arcStart(yF)                    (takeoff_of)
-no jump,  OnFloor(vs n),  yhigh(fm n) = 1,  vy(vs n) ≥ 0
+t₀ < C + 111,  jump(n + 1),  OnFloor(vs n)   →   vs(n + 1) = jumpOffR(yF, ab) = x.s  for some  x ∈ arcStart(yF)                    (takeoff_of)
+t₀ < C + 111,  no jump,  OnFloor(vs n),  yhigh(fm n) = 1,  vy(vs n) ≥ 0
           →   OnFloor(vs(n + 1))  ∧  vy(vs(n + 1)) = 0  ∧  yhigh(fm(n + 1)) = 1                                    (stay_of)
-∀ e ≤ d,  OnFloor(vs(C + 34 + e))   →   yhigh(fm(C + 34 + d)) = 1  ∧  vy(vs(C + 34 + d)) = 0                         (floor_run)
-NoWall,  C + 34 ≤ n < C + 49,  ∀ j ∈ [C + 34, n],  OnFloor(vs j)   →   VFrame(n)                                     (vfloor_of)
+t₀ < C + 111,  ∀ e ≤ d,  OnFloor(vs(C + 34 + e))   →   yhigh(fm(C + 34 + d)) = 1  ∧  vy(vs(C + 34 + d)) = 0                         (floor_run)
+t₀ < C + 111,  NoWall,  C + 34 ≤ n < C + 49,  ∀ j ∈ [C + 34, n],  OnFloor(vs j)   →   VFrame(n)                                     (vfloor_of)
 ```
+
+Since round 43 these four theorems take `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`), and so do `gnd_in_of`, `q_pos`, `landQ_pos` and `land_end_of`. This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## How it is proved
 

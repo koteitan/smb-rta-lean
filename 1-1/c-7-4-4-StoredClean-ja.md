@@ -25,16 +25,16 @@ FrameModel.stored_pathF（証明、StoredClean）:
   R で AtFrame,  storedOK
     →   ∃ k,  (stepN k R).pc = PlayerSubs  ∧  (そこで xa = |v|  ∨  (AirNoSide  ∧  そこでの xa, v は R のもの))
 
-RoomRun.end_cleanW（証明）:   C ≤ n,  n + 1 < t0,  CleanW(n)   →   xa(fe(n + 1)) = |v(fe(n + 1))|
-RoomRun.ab_cleanW（証明）:    C ≤ n,  n + 1 < t0,  CleanW(n)   →   ab(n + 1) = |v(n + 1)|
+RoomRun.end_cleanW（証明）:   t0 < C + 111,  C ≤ n,  n + 1 < t0,  CleanW(n)   →   xa(fe(n + 1)) = |v(fe(n + 1))|
+RoomRun.ab_cleanW（証明）:    t0 < C + 111,  C ≤ n,  n + 1 < t0,  CleanW(n)   →   ab(n + 1) = |v(n + 1)|
 
-RoomRun.absOr0（証明）:       C ≤ n < t0   →   xa(fe(n)) = |v(fe(n))|  ∨  v(fe(n)) = 0
+RoomRun.absOr0（証明）:       t0 < C + 111,  C ≤ n < t0   →   xa(fe(n)) = |v(fe(n))|  ∨  v(fe(n)) = 0
 
 RoomRun.ab_stale（証明）:
-  C ≤ n,  n + 1 < t0,  ReadW(n),  Stale(n)
+  t0 < C + 111,  C ≤ n,  n + 1 < t0,  ReadW(n),  Stale(n)
     →   256 · ab(n + 1) ≤ 255 + amax   ∨   (AirNoSide(n)  ∧  ab(n + 1) = ab(n))
 
-RoomCore.stop_run（証明: RoomRun.stop_run_of。いまは C + 37 から）:
+RoomCore.stop_run（t0 < C + 111 のとき証明: RoomRun.stop_run_of。いまは C + 37 から）:
   C + 37 ≤ n + 1,  n < C + 40,  rs(n) = 0,  |v(n)| < R,  ∀ i ∈ inputs, |hstep(hs(n − 1), i).v| < R,  ¬Follow(n)
     →   rs(n + 1) = 0
   （前は C + 34 ≤ n で、最後の前提は n ≠ C + 34 のときだけ）
@@ -52,6 +52,8 @@ NumFacts.amax_air（ROM のチェック）:   amax + 255 < 256 · A
 ```
 
 `T(n − 1)` で `AtV` があるとき（部屋の歩きがくれる）、`¬AtCtrl(n − 1) ∧ ¬Stale(n − 1)` は、そこで押している向きが隠されていることです。それで 2 つのフィールドを求めるのは 2 種類のフレーム `n` だけです。保存された速さが `|v|` で押している向きが隠された状態でプレイヤーのルーチンに来るフレームと、空中で左も右も押さずに古い保存された速さで来るフレームです。新しいフィールドはどちらも前より少ないフレームで求めます: 新しい前提から古い前提が出ます。
+
+ラウンド 43 から、上の `RoomRun` の 4 つの定理と `stop_run_of` は `t0 < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t0 ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t0 ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 ## しくみ
 

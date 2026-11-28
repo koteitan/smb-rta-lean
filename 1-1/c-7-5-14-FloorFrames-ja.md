@@ -9,12 +9,14 @@
 `yF` は床の高さ（176）、`yhigh` は縦のページ、`vy` は縦の速さです。`fm(n)` はフレーム `n + 1` が始まる機械、`Q` はフレームの移動の終わり（最初の `PlayerSubs`）です。
 
 ```
-jump(n + 1),  OnFloor(vs n)   →   vs(n + 1) = jumpOffR(yF, ab) = x.s  （ある x ∈ arcStart(yF)）                     (takeoff_of)
-ジャンプなし,  OnFloor(vs n),  yhigh(fm n) = 1,  vy(vs n) ≥ 0
+t₀ < C + 111,  jump(n + 1),  OnFloor(vs n)   →   vs(n + 1) = jumpOffR(yF, ab) = x.s  （ある x ∈ arcStart(yF)）                     (takeoff_of)
+t₀ < C + 111,  ジャンプなし,  OnFloor(vs n),  yhigh(fm n) = 1,  vy(vs n) ≥ 0
           →   OnFloor(vs(n + 1))  ∧  vy(vs(n + 1)) = 0  ∧  yhigh(fm(n + 1)) = 1                                    (stay_of)
-∀ e ≤ d,  OnFloor(vs(C + 34 + e))   →   yhigh(fm(C + 34 + d)) = 1  ∧  vy(vs(C + 34 + d)) = 0                         (floor_run)
-NoWall,  C + 34 ≤ n < C + 49,  ∀ j ∈ [C + 34, n],  OnFloor(vs j)   →   VFrame(n)                                     (vfloor_of)
+t₀ < C + 111,  ∀ e ≤ d,  OnFloor(vs(C + 34 + e))   →   yhigh(fm(C + 34 + d)) = 1  ∧  vy(vs(C + 34 + d)) = 0                         (floor_run)
+t₀ < C + 111,  NoWall,  C + 34 ≤ n < C + 49,  ∀ j ∈ [C + 34, n],  OnFloor(vs j)   →   VFrame(n)                                     (vfloor_of)
 ```
+
+ラウンド 43 から、この 4 つの定理は `t₀ < C + 111` をとります（`t₀` はかたまりの右端を越えた最初のフレーム、`C + 111` は `C + goalF + aboveF`）。`gnd_in_of`、`q_pos`、`landQ_pos`、`land_end_of` も同じです。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 ## 証明のしかた
 

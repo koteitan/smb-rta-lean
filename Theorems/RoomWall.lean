@@ -1083,9 +1083,9 @@ open RoomJoin
 end** (`hq`: what `wall_frame` gives where the other conditions of `wall_at` hold). Under `Follow` the speed at the frame's end is that of `hstep`. The field `stand_fast`
 puts the frame before a stand in the fall at `V ≤ −standV`, so `neg` (`neg_of_check`) makes that speed negative and one of `speeds`. The field `clean` makes the speed at
 the frame's end the speed at the end of the move, or 0; it is not 0, so it is the speed at the end of the move, and `hq` gives 0 at the end: a contradiction. Uses the fields
-`stand_fast`, `clean`, `read_hs`, `farNear` (through `far_inD`), not `stand_wall`. -/
+`stand_fast`, `clean`, `read_hs`, `farNear` (through `far_inD`, which since round 43 takes `t0 < C + goalF + aboveF`), not `stand_wall`. -/
 theorem not_follow_of {sy : Syms} {m : Machine} {N : Nums} {S : FrameKeep.RealRun} {b lim : Nat} (r : RoomRun sy m N S b lim) (H : RoomJoin.Checks sy m N)
-    (hr : r.InRoom) (st : StartAt sy N (r.fe r.C))
+    (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF)
     (neg : ∀ s, Potential.inD sy s = true → Potential.V s ≤ -N.standV → ∀ i ∈ Potential.inputs,
       sbyte (Potential.hstep sy m s i).v < 0 ∧ (Potential.hstep sy m s i).v ∈ speeds)
     {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.fall) (h0 : (r.fr.vs (n + 1)).st = 0)
@@ -1096,12 +1096,12 @@ theorem not_follow_of {sy : Syms} {m : Machine} {N : Nums} {S : FrameKeep.RealRu
     ¬Follow sy m r.fr n := by
   intro hf
   have hle := H.nums.fall_le
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have ht : n < r.t0 := by omega
   have hsf := r.stand_fast n hC h1 (Or.inl hf) h0
   have hD : Potential.inD sy (r.fr.hs n) = true := by
-    have h := (r.far_inD H hr st (n - r.C) (by omega)).2
+    have h := (r.far_inD H hr st he (n - r.C) (by omega)).2
     rwa [show r.C + (n - r.C) = n by omega] at h
   have hn := neg (r.fr.hs n) hD (by omega) (r.fr.inp (n + 1)) hf.1
   rw [← hf.2.1] at hn

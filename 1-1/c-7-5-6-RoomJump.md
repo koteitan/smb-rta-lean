@@ -13,7 +13,7 @@ vert_jump      :  AtV(x),  st(x) = 0,  A(x) = 1,  A'(x) = 0
                   →  ∃ k ≤ moveLen:  pc(x_k) = Q,  vs(x_k) = jumpOff(y(x), ab(x)),  st(x_k) = 1,  vy(x_k) < 0
 jump_frame     :  RoomCond(M),  SiteOK,  AtV(tr(k)),  jump(readIn(tr(k))) = true,  rt(end) = rt_room   →   vs(end) = jumpOff(y(M), ab(tr(k)))
 vjump_of       :  C ≤ n < t₀,  n + 1 < E,  jump(n + 1) = true   →   ∃ s,  vs(n + 1) = jumpOff(y(vs(n)), s)
-stand_late     :  C ≤ n,  n + 1 < C + 34,  st(vs(n + 1)) = 0,  ¬OnFloor(vs(n + 1))   →   C + 15 ≤ n + 1          (from stand_wall, wall, wall_far)
+stand_late     :  t₀ < C + 111,  C ≤ n,  n + 1 < C + 34,  st(vs(n + 1)) = 0,  ¬OnFloor(vs(n + 1))   →   C + 15 ≤ n + 1          (from stand_wall, wall, wall_far)
 
 anyNext(s)     =  next(s)  ∪  { jumpOff(y(s), v)  |  v = 0, …, 255 }      if st(s) = 0                  (next: the page of RoomStand)
                =  next(s)                                                 otherwise
@@ -22,10 +22,12 @@ lands(L)       =  { land(vstepR(s, a))  |  s ∈ L,  a,  falling(vstepR(s, a)) }
 anyCheck       :  frame by frame d = 0, …, 33, from no state:  each state first seen at d meets anyOk;
                   its states of anyNext, and lands(layer(d)) if 15 ≤ d + 1, not yet seen, are the states first seen at d + 1
 any_ok         :  15 ≤ d',  q(d') ∈ lands(layer(d' − 1)),  ∀ j ∈ [d', n): q(j + 1) ∈ anyNext(q(j)),  n < 34   →   anyOk(q(n))
-any_next       :  C ≤ n,  n + 1 < C + 34,  anyOk(vs(n))   →   vs(n + 1) ∈ anyNext(vs(n))
-fall_any       :  C ≤ n < C + 34   →   ¬OnFloor(vs(n))
-fall_long_of   :  C ≤ n < C + 34   →   ¬OnFloor(vs(n))          (with no jump: fall_nojump, which uses neither field;  else fall_any)
+any_next       :  t₀ < C + 111,  C ≤ n,  n + 1 < C + 34,  anyOk(vs(n))   →   vs(n + 1) ∈ anyNext(vs(n))
+fall_any       :  t₀ < C + 111,  C ≤ n < C + 34   →   ¬OnFloor(vs(n))
+fall_long_of   :  t₀ < C + 111,  C ≤ n < C + 34   →   ¬OnFloor(vs(n))          (with no jump: fall_nojump, which uses neither field;  else fall_any)
 ```
+
+Since round 43 `stand_late`, `any_next`, `fall_any` and `fall_long_of` take `t₀ < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## The fields
 

@@ -15,21 +15,21 @@ fallCheck  :  0 < 34 < 51,   P₁ + 16·v_top·51 < goalP,
                  st(t) = 2,   VDrop(s, t),   falling(t) → VDrop(s, land(t)),
                  d + 1 < 34 → falling(t) → y(land(t)) ≠ y_ground,
                  d + 1 = 34 → falling(t) ∧ y(land(t)) = y_ground
-t0_far     :  C + 51 < t₀
-fall_mem   :  d < 51,   ∀ j ∈ (C, C + d]: st(vs(j)) ≠ 0   →   vs(C + d) ∈ L_d
+t0_far     :  t₀ < C + 111   →   C + 51 < t₀
+fall_mem   :  t₀ < C + 111,  d < 51,   ∀ j ∈ (C, C + d]: st(vs(j)) ≠ 0   →   vs(C + d) ∈ L_d
 fall_next  :  the same   →   vs(C + d + 1) = t  ∨  (falling(t) ∧ vs(C + d + 1) = land(t)),     t = vstepR(vs(C + d), a(C + d + 1))
-vfall_first:  C ≤ n,  n + 1 < C + 51,  ∀ j ∈ (C, n]: st(vs(j)) ≠ 0   →   VDrop(vs(n), vs(n + 1))
-fall_first :  C ≤ n < C + 34,  ∀ j ∈ (C, n): st(vs(j)) ≠ 0   →   ¬OnFloor(vs(n))
-fall_long_of: C ≤ n < C + 34   →   ¬OnFloor(vs(n))                                           (now from the frames with no jump, and fall_any of item 1-1-c-7-5-6)
-vfall_of   :  C ≤ n,  n + 1 < C + 51,  st(vs(n)) ≠ 1,  no jump on frames C + 1 … n + 1   →   VDrop(vs(n), vs(n + 1))   (now from the frames with no jump)
-floor_at_of:  NoWall   →   OnFloor(vs(C + 34))                                               (with stand_wall, land_at_of)
+vfall_first:  t₀ < C + 111,  C ≤ n,  n + 1 < C + 51,  ∀ j ∈ (C, n]: st(vs(j)) ≠ 0   →   VDrop(vs(n), vs(n + 1))
+fall_first :  t₀ < C + 111,  C ≤ n < C + 34,  ∀ j ∈ (C, n): st(vs(j)) ≠ 0   →   ¬OnFloor(vs(n))
+fall_long_of: t₀ < C + 111,  C ≤ n < C + 34   →   ¬OnFloor(vs(n))                                           (now from the frames with no jump, and fall_any of item 1-1-c-7-5-6)
+vfall_of   :  t₀ < C + 111,  C ≤ n,  n + 1 < C + 51,  st(vs(n)) ≠ 1,  no jump on frames C + 1 … n + 1   →   VDrop(vs(n), vs(n + 1))   (now from the frames with no jump)
+floor_at_of:  t₀ < C + 111,  NoWall   →   OnFloor(vs(C + 34))                                               (with stand_wall, land_at_of)
 ```
 
-`P₁` is the right end of the start position, `v_top` the top speed, `goalP` the block's right end. `t0_far` says that the frames up to `C + 51` are before `t₀`, where the room's walks speak of every frame.
+`P₁` is the right end of the start position, `v_top` the top speed, `goalP` the block's right end. `t0_far` says that the frames up to `C + 51` are before `t₀`, where the room's walks speak of every frame. Since round 43 the theorems from `t0_far` to `floor_at_of` take `t₀ < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## The fields
 
-Removed from `RoomRun` (now fields of `RoomCore`, proved by `RoomRun.toCore`):
+Removed from `RoomRun` (now fields of `RoomCore`, proved by `RoomRun.toCore` when `t₀ < C + 111`):
 
 * `fall_long`: he is not on the floor before `C + 34`.
 * `vfall`: before `C + 51`, a frame with no jump, not in a jump state, is `VDrop`.

@@ -25,16 +25,16 @@ FrameModel.stored_pathF (proved, StoredClean):
   AtFrame at R,  storedOK
     →   ∃ k,  (stepN k R).pc = PlayerSubs  ∧  (xa = |v| there  ∨  (AirNoSide  ∧  xa, v there are those of R))
 
-RoomRun.end_cleanW (proved):   C ≤ n,  n + 1 < t0,  CleanW(n)   →   xa(fe(n + 1)) = |v(fe(n + 1))|
-RoomRun.ab_cleanW (proved):    C ≤ n,  n + 1 < t0,  CleanW(n)   →   ab(n + 1) = |v(n + 1)|
+RoomRun.end_cleanW (proved):   t0 < C + 111,  C ≤ n,  n + 1 < t0,  CleanW(n)   →   xa(fe(n + 1)) = |v(fe(n + 1))|
+RoomRun.ab_cleanW (proved):    t0 < C + 111,  C ≤ n,  n + 1 < t0,  CleanW(n)   →   ab(n + 1) = |v(n + 1)|
 
-RoomRun.absOr0 (proved):       C ≤ n < t0   →   xa(fe(n)) = |v(fe(n))|  ∨  v(fe(n)) = 0
+RoomRun.absOr0 (proved):       t0 < C + 111,  C ≤ n < t0   →   xa(fe(n)) = |v(fe(n))|  ∨  v(fe(n)) = 0
 
 RoomRun.ab_stale (proved):
-  C ≤ n,  n + 1 < t0,  ReadW(n),  Stale(n)
+  t0 < C + 111,  C ≤ n,  n + 1 < t0,  ReadW(n),  Stale(n)
     →   256 · ab(n + 1) ≤ 255 + amax   ∨   (AirNoSide(n)  ∧  ab(n + 1) = ab(n))
 
-RoomCore.stop_run (proved: RoomRun.stop_run_of; now from C + 37 on):
+RoomCore.stop_run (proved when t0 < C + 111: RoomRun.stop_run_of; now from C + 37 on):
   C + 37 ≤ n + 1,  n < C + 40,  rs(n) = 0,  |v(n)| < R,  ∀ i ∈ inputs, |hstep(hs(n − 1), i).v| < R,  ¬Follow(n)
     →   rs(n + 1) = 0
   (before: C + 34 ≤ n, and the last premise only for n ≠ C + 34)
@@ -52,6 +52,8 @@ NumFacts.amax_air (ROM check):   amax + 255 < 256 · A
 ```
 
 With `AtV` at `T(n − 1)` (the room's walks give it), `¬AtCtrl(n − 1) ∧ ¬Stale(n − 1)` says that the side he presses is masked there. So the two fields are asked only on two kinds of frames `n`: a frame that comes to its player's routine with the stored speed `|v|` and the pressed side masked, and a frame with a stale stored speed in the air with neither Left nor Right. Each new field asks fewer frames than before: its premises imply the old ones.
+
+Since round 43 the four theorems of `RoomRun` above and `stop_run_of` take `t0 < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t0 ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t0 ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## How it goes
 

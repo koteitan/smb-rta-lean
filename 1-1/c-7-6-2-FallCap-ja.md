@@ -9,9 +9,11 @@
 `ab(n)` はフレーム `n + 1` がプレイヤーのルーチンで読む保存された速さ（`read_ab`）、`A` は空中のしきい値（1 フレームに 1.5625 px）、`hs(n)` はフレーム `n` の終わりの水平の状態、`Φ` は `Potential` のポテンシャルです。
 
 ```
-RoomRun.cap_fall :  d ≤ fall,  C + d ≤ t0  →  |v(C + d)| < A  ∧  (d < fall  ∧  st(C + d) = 0  →  Φ(hs(C + d)) ≤ stopPhi)
-RoomRun.ab_fall  :  d ≤ fall,  C + d < t0,  (C, C + d] に向きを隠されたフレーム k がない  →  ab(C + d) < A
+RoomRun.cap_fall :  t0 < C + 111,  d ≤ fall,  C + d ≤ t0  →  |v(C + d)| < A  ∧  (d < fall  ∧  st(C + d) = 0  →  Φ(hs(C + d)) ≤ stopPhi)
+RoomRun.ab_fall  :  t0 < C + 111,  d ≤ fall,  C + d < t0,  (C, C + d] に向きを隠されたフレーム k がない  →  ab(C + d) < A
 ```
+
+ラウンド 43 から、`cap_fall` と `ab_fall` は `t0 < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t0 ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t0 ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 フレーム `k` が向きを隠される（`MaskedAt`）のは、保存された速さが `|v|` でプレイヤーのルーチンに来て、状態 `FrameModel.AtCtrl` でないときです。押している向きが当たりのビットで隠されています。
 

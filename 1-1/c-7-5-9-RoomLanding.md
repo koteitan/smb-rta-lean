@@ -2,7 +2,7 @@
 
 # The prelanding state and the foot-call connection
 
-This is a partial result. Under `NoWall`, `RoomRun.no_stand_before_land` excludes standing before the landing frame. `before_land_mem` places the last state in the existing fall layer. `before_land_step` gives the two alternatives for the final step: the vertical move or its landing. They use `stand_wall` and existing fall results, but never `land_at` or `floor_at_of`. The latter explicitly uses `land_at`, so it cannot prove that missing field.
+This is a partial result. Under `NoWall` and `t₀ < C + 111`, `RoomRun.no_stand_before_land` excludes standing before the landing frame. `before_land_mem` places the last state in the existing fall layer. `before_land_step` gives the two alternatives for the final step: the vertical move or its landing. They use `stand_wall` and existing fall results, but never `land_at` or `floor_at_of`. The latter explicitly uses `land_at`, so it cannot prove that missing field. Since round 43 the three theorems take `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 `RoomCollision.readAddress_from_coords` and `returned_map_from_coords` express the cell and returned map byte using movement-end coordinates when they agree with the actual call entry. They do not prove that agreement and add no Run field.
 

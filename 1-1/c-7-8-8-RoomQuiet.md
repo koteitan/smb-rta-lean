@@ -53,7 +53,7 @@ collideP_of :  C ≤ n < E  ∧  (in the air, or a jump starts)  ∧  SlowAt(fm 
                →  ∀ j ≥ arr n,  pc(j) = PlayerSubs  →  CollideP(trace j, F)
 ```
 
-The last line of hypotheses replaces the round 38 hypothesis "`selM = none` at every end of the move". The conclusions of `slow_run`, `off_arc`, `off_gap_of` and `route_1_1` (`1748 + j ≤ L`) are unchanged.
+The last line of hypotheses replaces the round 38 hypothesis "`selM = none` at every end of the move". The conclusions of `slow_run`, `off_arc`, `off_gap_of` and `route_1_1` (`1748 + j ≤ L`) are unchanged. Since round 43 `slow_run`, `off_arc` and `off_gap_of` take `t0 < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t0 ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t0 ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 The arithmetic of `collideP_of` is in two lemmas on plain integers (`window_step`, `collide_tail`). Each `omega` in the context of `collideP_of` takes about 8 s of the kernel; with them the public check of `RoomJoin.lean` takes 128 s and at most 6.6 GB (round 38: 133 s, 7.7 GB).
 

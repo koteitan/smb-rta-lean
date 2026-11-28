@@ -15,21 +15,21 @@ fallCheck  :  0 < 34 < 51,   P₁ + 16·v_top·51 < goalP,
                  st(t) = 2,   VDrop(s, t),   falling(t) → VDrop(s, land(t)),
                  d + 1 < 34 → falling(t) → y(land(t)) ≠ y_ground,
                  d + 1 = 34 → falling(t) ∧ y(land(t)) = y_ground
-t0_far     :  C + 51 < t₀
-fall_mem   :  d < 51,   ∀ j ∈ (C, C + d]: st(vs(j)) ≠ 0   →   vs(C + d) ∈ L_d
+t0_far     :  t₀ < C + 111   →   C + 51 < t₀
+fall_mem   :  t₀ < C + 111,  d < 51,   ∀ j ∈ (C, C + d]: st(vs(j)) ≠ 0   →   vs(C + d) ∈ L_d
 fall_next  :  同じ条件   →   vs(C + d + 1) = t  ∨  (falling(t) ∧ vs(C + d + 1) = land(t)),     t = vstepR(vs(C + d), a(C + d + 1))
-vfall_first:  C ≤ n,  n + 1 < C + 51,  ∀ j ∈ (C, n]: st(vs(j)) ≠ 0   →   VDrop(vs(n), vs(n + 1))
-fall_first :  C ≤ n < C + 34,  ∀ j ∈ (C, n): st(vs(j)) ≠ 0   →   ¬OnFloor(vs(n))
-fall_long_of: C ≤ n < C + 34   →   ¬OnFloor(vs(n))                                           （今は跳ばないフレームと、項目 1-1-c-7-5-6 の fall_any から）
-vfall_of   :  C ≤ n,  n + 1 < C + 51,  st(vs(n)) ≠ 1,  フレーム C + 1 … n + 1 で跳ばない   →   VDrop(vs(n), vs(n + 1))   （今は跳ばないフレームから）
-floor_at_of:  NoWall   →   OnFloor(vs(C + 34))                                               （stand_wall、land_at_of と）
+vfall_first:  t₀ < C + 111,  C ≤ n,  n + 1 < C + 51,  ∀ j ∈ (C, n]: st(vs(j)) ≠ 0   →   VDrop(vs(n), vs(n + 1))
+fall_first :  t₀ < C + 111,  C ≤ n < C + 34,  ∀ j ∈ (C, n): st(vs(j)) ≠ 0   →   ¬OnFloor(vs(n))
+fall_long_of: t₀ < C + 111,  C ≤ n < C + 34   →   ¬OnFloor(vs(n))                                           （今は跳ばないフレームと、項目 1-1-c-7-5-6 の fall_any から）
+vfall_of   :  t₀ < C + 111,  C ≤ n,  n + 1 < C + 51,  st(vs(n)) ≠ 1,  フレーム C + 1 … n + 1 で跳ばない   →   VDrop(vs(n), vs(n + 1))   （今は跳ばないフレームから）
+floor_at_of:  t₀ < C + 111,  NoWall   →   OnFloor(vs(C + 34))                                               （stand_wall、land_at_of と）
 ```
 
-`P₁` は最初の位置の右端、`v_top` は最高速、`goalP` はかたまりの右端です。`t0_far` は、`C + 51` までのフレームが `t₀` より前だと言います。そこでは部屋の歩きがどのフレームについても言います。
+`P₁` は最初の位置の右端、`v_top` は最高速、`goalP` はかたまりの右端です。`t0_far` は、`C + 51` までのフレームが `t₀` より前だと言います。そこでは部屋の歩きがどのフレームについても言います。ラウンド 43 から、`t0_far` から `floor_at_of` までの定理は `t₀ < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 ## フィールド
 
-`RoomRun` からなくしたもの（今は `RoomCore` のフィールドで、`RoomRun.toCore` が証明します）:
+`RoomRun` からなくしたもの（今は `RoomCore` のフィールドで、`t₀ < C + 111` のとき `RoomRun.toCore` が証明します）:
 
 * `fall_long`: `C + 34` より前は床にいない。
 * `vfall`: `C + 51` より前で、ジャンプの状態でなく跳ばないフレームは `VDrop`。

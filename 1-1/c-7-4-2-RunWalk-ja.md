@@ -20,14 +20,14 @@ run_frame（証明、RoomRunSpeed）:
 InRoom.run（本物の機械で証明: Route.Run.roomRun）:
   C ≤ n,  n + 1 < E,  T_k.pc = PlayerCtrlRoutine,  T_k.frame = fm(n).frame,  RunIn(T_k)   →   rs(end(n)) = 0
 
-RoomCore.stop_run（証明: RoomRun.stop_run_of。前はフィールド）:
+RoomCore.stop_run（t₀ < C + 111 のとき証明: RoomRun.stop_run_of。前はフィールド）:
   C + 34 ≤ n < C + 40,  rs(n) = 0,  |v(n)| < R,  ¬Follow(n)   →   rs(n + 1) = 0
 
 ab_run（新しいフィールド）:
   C + 37 ≤ n + 1,  n < C + 40,  rs(n) = 0,  ¬Follow(n),  st(n) = 0,  inp(n + 1).jump = false,  ab(n) ≠ |v(n)|   →   ab(n) < R
 ```
 
-前のフィールドは `C + 34 ≤ n < C + 40, rs(n) = 0, ¬Follow(n) → rs(n + 1) = 0` でした。`RoomCore.stop_run` には前提が 1 つ多くあります: `|v(n)| < R`。使うのは `rs_of_safe` と `no_wall_back` だけで、どちらも `safeFrom` からこれを知っています。
+前のフィールドは `C + 34 ≤ n < C + 40, rs(n) = 0, ¬Follow(n) → rs(n + 1) = 0` でした。`RoomCore.stop_run` には前提が 1 つ多くあります: `|v(n)| < R`。使うのは `rs_of_safe` と `no_wall_back` だけで、どちらも `safeFrom` からこれを知っています。ラウンド 43 から、`stop_run_of` は `t₀ < C + 111` をとります（`t₀` はかたまりの右端を越えた最初のフレーム、`C + 111` は `C + goalF + aboveF`）。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 `stop_run_of` の筋道。プレイヤーのルーチンでの `RunningSpeed` はフレームの始めのもの（`InRoom.before`）なので 0 で、状態は 0、1、2 のどれか（`InRoom.cut`）です。空中と、地面で A を新しく押したときは、それが `RunIn` です。地面でジャンプがないとき、保存された速さはそこで読まれます（`read_ab`）。それは `|v(n)| < R` か、`C + 37` より前なら空中のしきい値より下（フィールド `ab_early` と `AirFastSpeed ≤ RunSpeedMin`。`CleanR` のフレームは `hstep` に従うので、このフレームは `CleanR` でない）か、`C + 37` からはフィールド `ab_run` で `R` より下です。すると `InRoom.run` で `rs(n + 1) = 0` です。
 

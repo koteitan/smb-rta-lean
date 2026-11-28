@@ -2,7 +2,7 @@
 
 # 着地直前の状態と足の呼び出しへの接続
 
-部分結果です。`RoomRun.no_stand_before_land` は `NoWall` のもとで着地のフレームより前に立たないことを証明します。`before_land_mem` は最後の直前状態が既存の落下の集合にあることを、`before_land_step` は最後の一歩が移動のままか着地かの二択になることを与えます。`stand_wall` と既存の落下の結果は使いますが、`land_at` と `floor_at_of` は使いません。`floor_at_of` は内部で `land_at` を使うため、その逆向きの証明には使えません。
+部分結果です。`RoomRun.no_stand_before_land` は `NoWall` と `t₀ < C + 111` のもとで着地のフレームより前に立たないことを証明します。`before_land_mem` は最後の直前状態が既存の落下の集合にあることを、`before_land_step` は最後の一歩が移動のままか着地かの二択になることを与えます。`stand_wall` と既存の落下の結果は使いますが、`land_at` と `floor_at_of` は使いません。`floor_at_of` は内部で `land_at` を使うため、その逆向きの証明には使えません。ラウンド 43 から、3 つの定理は `t₀ < C + 111` をとります（`t₀` はかたまりの右端を越えた最初のフレーム、`C + 111` は `C + goalF + aboveF`）。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 `RoomCollision.readAddress_from_coords` と `returned_map_from_coords` は、呼び出しの入口の座標が移動後の座標と同じなら、実際の添字を使って移動後の位置で読み出し先と地図の返り値を表せることを証明します。座標が保たれること自体の証明ではなく、新しい Run のフィールドにもしていません。
 

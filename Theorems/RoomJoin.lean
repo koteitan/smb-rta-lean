@@ -1132,8 +1132,11 @@ structure RoomRun (sy : Syms) (m : Machine) (N : Nums) (S : FrameKeep.RealRun) (
   clean : ∀ n, C ≤ n → n < t0 → CleanW sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n) (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)) ∨
     (Stop sy m N fr (n + 1) ∧ ReadW sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n) (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)))
   /-- a frame up to `t0` that starts at most `16·top + 256` right of 8 px (and at 8 px or more) ends at 8 px or more: the left wall keeps him there. The frames that start
-  further right end there by the bound on one frame's move (`RoomRun.far_inD`). The old field `far` (every frame starts at 8 px or more) -/
-  farNear : ∀ n, C ≤ n → n + 1 < t0 → 2048 ≤ posP sy (startAt sy m S b lim C n) → posP sy (startAt sy m S b lim C n) < 2048 + 16 * (top sy : Int) + 256 →
+  further right end there by the bound on one frame's move (`RoomRun.far_inD`). The old field `far` (every frame starts at 8 px or more). Since round 43 (page
+  `1-1/c-7-8-11-WallClimb.md`) asked only on the frames before `C + goalF + aboveF`: on later frames it is FALSE on a real run (`room-wall-top`: after stands on the
+  left wall high above the floor he goes above the screen's top, where the collision routine does not push him out of the left wall, and a frame that starts at 8.2 px
+  ends at 7.4 px). `RoomRun.far_inD` and the theorems that use it take `t0 < C + goalF + aboveF` -/
+  farNear : ∀ n, C ≤ n → n + 1 < t0 → n < C + N.goalF + N.aboveF → 2048 ≤ posP sy (startAt sy m S b lim C n) → posP sy (startAt sy m S b lim C n) < 2048 + 16 * (top sy : Int) + 256 →
     2048 ≤ posP sy (PipeTransition.frame (startAt sy m S b lim C n) (inpAt sy m S b lim C n))
   /-- a frame before `hitF` that does not follow the model reads a stored speed below the air threshold. Since round 32 (page `1-1/c-7-6-1-EarlyFall.md`) asked only from the
   end of the fall on (frames `C + fall + 1` and `C + fall + 2`): `RoomCore.ab_of`, the only user since round 33, asks no other frame. Since round 33 (page
@@ -1180,24 +1183,37 @@ structure RoomRun (sy : Syms) (m : Machine) (N : Nums) (S : FrameKeep.RealRun) (
     fr.inp (n + 1) = FrameModel.readIn sy (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n) (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)))
   /-- (round 42, page `1-1/c-7-8-10-TopBand.md`) (b) a frame before `t0` from a low state (`TopBand.Low`: neither in the air above the block's top nor standing at
   its height) left of the block's left column (`blockP`) to a low state ends left of it: the block's left side stops him below its top. With `topStep`, `floorEnd`,
-  `standLow` and `slowJump` in place of the field `topEnd` (rounds 40 and 41, page `1-1/c-7-8-9-TopEnd.md`: at the end of frame `t0 − 1` he stands on the block's top or is in a jump
-  from it above the top), which `RoomRun.topEnd_of_steps` proves from the five; from round 34 to round 39 the field `offTop` (page `1-1/c-7-8-2-OffDrop.md`) -/
-  sideStep : ∀ n, C ≤ n → n + 1 < t0 → TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C n)) → fr.P n < blockP sy →
+  `standLow` and `fastTake` in place of the field `topEnd` (rounds 40 and 41, page `1-1/c-7-8-9-TopEnd.md`: at the end of frame `t0 − 1` he stands on the block's top or is in a jump
+  from it above the top), which `RoomRun.topEnd_of_steps` proves from the five; from round 34 to round 39 the field `offTop` (page `1-1/c-7-8-2-OffDrop.md`). Since round 43
+  (page `1-1/c-7-8-11-WallClimb.md`) the five are asked only on the frames before `C + goalF + aboveF`: the theorems that use them take `t0 < C + goalF + aboveF`,
+  and with a later `t0` the entry's bound follows from `t0 ≤ E` alone (`RoomRun.entry_ge`) -/
+  sideStep : ∀ n, C ≤ n → n + 1 < t0 → n < C + N.goalF + N.aboveF → TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C n)) → fr.P n < blockP sy →
     TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))) → fr.P (n + 1) < blockP sy
   /-- (round 42) (c) a frame before `t0` from a state in the air above the block's top, or from a stand at its height, to a low state ends left of the block's left
-  column: a frame that comes down to the top's height over the block lands on it -/
-  topStep : ∀ n, C ≤ n → n + 1 < t0 → ¬TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C n)) →
+  column: a frame that comes down to the top's height over the block lands on it. Since round 43 asked only on the frames before `C + goalF + aboveF` -/
+  topStep : ∀ n, C ≤ n → n + 1 < t0 → n < C + N.goalF + N.aboveF → ¬TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C n)) →
     TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))) → fr.P (n + 1) < blockP sy
   /-- (round 42) (d) every frame before `t0` ends with the height's byte at most the floor's height: a fall at the floor's height lands, and he does not leave the
-  screen's top (where the byte wraps) -/
-  floorEnd : ∀ n, C ≤ n → n < t0 → (VertModel.vsOf sy (endAt sy m S b lim C n)).y.toNat ≤ groundY sy
-  /-- (round 42) (e) every stand before `t0` is at most one row above the block's top's height: higher on the left wall he does not stand -/
-  standLow : ∀ n, C ≤ n → n < t0 → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 0 → standY sy N.h ≤ (VertModel.vsOf sy (endAt sy m S b lim C n)).y.toNat + 16
-  /-- (round 42) (f) a frame before `t0` that starts in a jump from a height other than the floor's and the block's top's moves him at most `16·(A − 1)` (the air
-  speed below the threshold) to the right: such a stand is on the left wall or at the block's left side, where a side stops him -/
-  slowJump : ∀ n, C ≤ n → n + 1 < t0 → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 1 →
-    (VertModel.vsOf sy (endAt sy m S b lim C n)).origin.toNat ≠ groundY sy → (VertModel.vsOf sy (endAt sy m S b lim C n)).origin.toNat ≠ standY sy N.h →
-    fr.P (n + 1) ≤ fr.P n + 16 * ((sy.AirFastSpeed.toNat : Int) - 1)
+  screen's top (where the byte wraps). Since round 43 asked only on the frames before `C + goalF + aboveF`: on later frames it is FALSE on real runs (`room-wall-top`: a run
+  that climbs the left wall by jumps from its stands goes above the screen's top, where the byte is above the floor's height, and then enters the side pipe) -/
+  floorEnd : ∀ n, C ≤ n → n < t0 → n < C + N.goalF + N.aboveF → (VertModel.vsOf sy (endAt sy m S b lim C n)).y.toNat ≤ groundY sy
+  /-- (round 42) (e) every stand before `t0` is at most one row above the block's top's height. Since round 43 asked only on the frames before `C + goalF + aboveF`:
+  on later frames it is FALSE on real runs (`room-wall-top`: stands on the left wall at 0, 64, 80 and 96 px, by jumps from earlier stands on the wall, in runs that enter) -/
+  standLow : ∀ n, C ≤ n → n < t0 → n < C + N.goalF + N.aboveF → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 0 →
+    standY sy N.h ≤ (VertModel.vsOf sy (endAt sy m S b lim C n)).y.toNat + 16
+  /-- (round 43, page `1-1/c-7-8-11-WallClimb.md`) (f) a takeoff frame before `t0` that reads a stored speed at or above the air threshold `A`, from a stand whose takeoff
+  has an origin other than the floor's and the block's top's height, ends below the threshold (`SlowAt`): such a stand is on the left wall or at the block's left side,
+  where a side has stopped him. Asked only on the frames before `C + goalF + aboveF`. In place of the field `slowJump` (round 42: every later frame of such a jump moves at most
+  `16·(A − 1)`), which `RoomRun.slowJump_of` proves from it: a takeoff below the threshold ends `SlowAt` (`slow_take`, `air_frame`), and `SlowAt` stays through the
+  jump (`slow_keep`) -/
+  fastTake : ∀ n, C ≤ n → n + 1 < t0 → n < C + N.goalF + N.aboveF → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 0 →
+    (FrameModel.readIn sy (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n)
+      (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)))).jump = true →
+    (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))).origin.toNat ≠ groundY sy →
+    (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))).origin.toNat ≠ standY sy N.h →
+    sy.AirFastSpeed.toNat ≤ (peek (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n)
+      (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n))) sy.Player_XSpeedAbsolute).toNat →
+    SlowAt sy (endAt sy m S b lim C (n + 1))
 
 section
 variable {sy : Syms} {m : Machine} {N : Nums} {S : FrameKeep.RealRun} {b lim : Nat}
@@ -5894,8 +5910,8 @@ theorem step_far (H : Checks sy m N) (hr : r.InRoom) {n : Nat} (hC : r.C ≤ n) 
 
 /-- **At the start of each frame before `t0` he is at 8 px or more, and the state is in the domain**: at first control from the room's start (`start_far`) and the
 domain's check; then each frame keeps both, by `step_far`, and by `farNear` near the left end. The frames that end paused in between keep the position
-(`InRoom.keep`) -/
-theorem far_inD (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) :
+(`InRoom.keep`). Since round 43 only when `t0 < C + goalF + aboveF` (`he`): `farNear` is asked only on the frames before `C + goalF + aboveF` -/
+theorem far_inD (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
     ∀ d, r.C + d < r.t0 → 2048 ≤ posP sy (r.fm (r.C + d)) ∧ inD sy (r.fr.hs (r.C + d)) = true
   | 0, h0 => by
     have hE := r.t0_le_E H hr
@@ -5911,55 +5927,55 @@ theorem far_inD (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
       exact h.1.1
   | d + 1, hd => by
     have hE := r.t0_le_E H hr
-    obtain ⟨h1, h2⟩ := far_inD H hr st d (by omega)
+    obtain ⟨h1, h2⟩ := far_inD H hr st he d (by omega)
     obtain ⟨_, h4, h5⟩ := r.step_far H hr (n := r.C + d) (by omega) (by omega) h1 h2
     rw [show r.C + (d + 1) = r.C + d + 1 by omega]
     refine ⟨?_, h5⟩
     rw [(hr.keep (r.C + d + 1) (by omega) (by omega)).2.1, r.next (n := r.C + d) (by omega) (r.ups_lt hr (by omega) (by omega))]
     by_cases hn : posP sy (r.fm (r.C + d)) < 2048 + 16 * (top sy : Int) + 256
-    · exact r.farNear (r.C + d) (by omega) (by omega) h1 hn
+    · exact r.farNear (r.C + d) (by omega) (by omega) (by omega) h1 hn
     · omega
 
 /-- **The position at the start of each frame before `t0` is away from both ends of its range** -/
-theorem far_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (ht : n < r.t0) :
+theorem far_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (ht : n < r.t0) :
     2048 ≤ posP sy (r.fm n) ∧ posP sy (r.fm n) + 2048 < 0x1000000 := by
-  have h := (r.far_inD H hr st (n - r.C) (by omega)).1
+  have h := (r.far_inD H hr st he (n - r.C) (by omega)).1
   rw [show r.C + (n - r.C) = n by omega] at h
   exact r.far_up H hr hC ht h
 
 /-- a frame that follows the model follows `hstep`: `FrameModel.clean_frameR`, with the frame's time and the position's range -/
-theorem follow_of_clean (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h2 : n < r.t0)
+theorem follow_of_clean (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h2 : n < r.t0)
     (hc : FrameModel.CleanR sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (r.fm n) (r.inAt n) (r.arr n)) : Follow sy m r.fr n :=
-  r.follow_of_far H hr hC h2 (r.far_of H hr st hC h2).1 hc
+  r.follow_of_far H hr hC h2 (r.far_of H hr st he hC h2).1 hc
 
 /-- each frame follows `hstep` or leaves him stopped -/
-theorem frames_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ n, r.C ≤ n → n < r.t0 → Follow sy m r.fr n ∨ Stop sy m N r.fr (n + 1) := by
+theorem frames_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ n, r.C ≤ n → n < r.t0 → Follow sy m r.fr n ∨ Stop sy m N r.fr (n + 1) := by
   intro n h1 h2
   rcases r.clean n h1 h2 with h3 | h3
-  · exact Or.inl (r.follow_of_clean H hr st h1 h2 (r.cleanR_of H hr h1 h2 h3))
+  · exact Or.inl (r.follow_of_clean H hr st he h1 h2 (r.cleanR_of H hr h1 h2 h3))
   · exact Or.inr h3.1
 
 /-- every frame up to `t0` is in the domain -/
-theorem inD_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ d, r.C + d ≤ r.t0 → inD sy (r.fr.hs (r.C + d)) = true
+theorem inD_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ d, r.C + d ≤ r.t0 → inD sy (r.fr.hs (r.C + d)) = true
   | 0, _ => by
     have h := H.roomOk
     simp only [roomCheck, Bool.and_eq_true] at h
     rw [show r.C + 0 = r.C from rfl, r.start_hs st]
     exact h.1.1
   | d + 1, h => by
-    obtain ⟨h1, h2⟩ := r.far_inD H hr st d (by omega)
+    obtain ⟨h1, h2⟩ := r.far_inD H hr st he d (by omega)
     rw [show r.C + (d + 1) = r.C + d + 1 by omega]
     exact (r.step_far H hr (n := r.C + d) (by omega) (by omega) h1 h2).2.2
 
 /-- every frame moves him at most the top speed: a frame that follows `hstep` by the bound on its domain -/
-theorem move_top_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ n, r.C ≤ n → n < r.t0 → r.fr.P (n + 1) ≤ r.fr.P n + 16 * (top sy : Int) := by
+theorem move_top_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ n, r.C ≤ n → n < r.t0 → r.fr.P (n + 1) ≤ r.fr.P n + 16 * (top sy : Int) := by
   intro n h1 h2
   obtain ⟨idle, hT⟩ := r.inTime_of H hr
-  have hdn := r.inD_of H hr st (n - r.C) (by omega)
+  have hdn := r.inD_of H hr st he (n - r.C) (by omega)
   rw [show r.C + (n - r.C) = n by omega] at hdn
   rcases r.clean n h1 h2 with h3 | h3
-  · have hf := r.follow_of_clean H hr st h1 h2 (r.cleanR_of H hr h1 h2 h3)
-    have hd := r.inD_of H hr st (n + 1 - r.C) (by omega)
+  · have hf := r.follow_of_clean H hr st he h1 h2 (r.cleanR_of H hr h1 h2 h3)
+    have hd := r.inD_of H hr st he (n + 1 - r.C) (by omega)
     rw [show r.C + (n + 1 - r.C) = n + 1 by omega] at hd
     simp only [inD, TopSpeed.inSpeed, Bool.and_eq_true, decide_eq_true_eq] at hd
     have h4 := hd.1.1.1
@@ -5967,7 +5983,7 @@ theorem move_top_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
     omega
   · -- a `TopSpeed.Frame`: `Frame.bound`, from the domain
     have hR := r.readR_of H hr h1 h2 hdn h3.2
-    obtain ⟨f, e1, _, e3, _, _, e6⟩ := FrameModel.frame_readR H.model H.fric hR (r.before_of H hr h1 h2 hR.at_frame.pc) (hT n h1 h2 hR.at_frame.pc) (r.far_of H hr st h1 h2)
+    obtain ⟨f, e1, _, e3, _, _, e6⟩ := FrameModel.frame_readR H.model H.fric hR (r.before_of H hr h1 h2 hR.at_frame.pc) (hT n h1 h2 hR.at_frame.pc) (r.far_of H hr st he h1 h2)
     have hE := r.t0_le_E H hr
     have hd := hdn
     rw [r.hs_fm hr h1 (by omega) (by omega)] at hd
@@ -6144,9 +6160,9 @@ theorem vs_start (hr : r.InRoom) : r.fr.vs r.C ∈ N.vStart := by
   exact hr.vstart
 
 /-- **The frames before `standF` are before `t0`**: each frame moves him at most the top speed (`move_top_of`) from the start (`start_P`) -/
-theorem t0_far (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : r.C + N.standF < r.t0 := by
+theorem t0_far (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : r.C + N.standF < r.t0 := by
   obtain ⟨_, _, hf, _⟩ := fall_ok H.first
-  have hmv := r.move_top_of H hr st
+  have hmv := r.move_top_of H hr st he
   have hP1 := (r.start_P st).2
   have hp := r.past
   have h0 := r.t0_ge
@@ -6174,14 +6190,14 @@ theorem t0_far (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)
     omega
 
 /-- **Up to the first stand the state is a state of the first fall** -/
-theorem fall_mem (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) :
+theorem fall_mem (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
     ∀ d, d < N.standF → (∀ j, r.C < j → j ≤ r.C + d → (r.fr.vs j).st ≠ 0) → r.fr.vs (r.C + d) ∈ fallLayer sy m N.vStart d
   | 0, _, _ => r.vs_start hr
   | d + 1, h1, h2 => by
-    have ih := fall_mem H hr st d (by omega) (fun j a b => h2 j a (by omega))
+    have ih := fall_mem H hr st he d (by omega) (fun j a b => h2 j a (by omega))
     have hok := (fall_ok H.first).2.2.2 d (by omega) _ ih
     have hst := (fallOk_spec hok).1
-    have hfar := r.t0_far H hr st
+    have hfar := r.t0_far H hr st he
     have hE := r.t0_le_E H hr
     obtain ⟨_, h3⟩ := r.vair_of H hr (n := r.C + d) (by omega) (by omega) (by omega) (by rw [hst]; decide)
     rw [show r.C + (d + 1) = r.C + d + 1 by omega]
@@ -6192,23 +6208,23 @@ theorem fall_mem (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
       exact h2 (r.C + d + 1) (by omega) (by omega) (by rw [e]; rfl)
 
 /-- the frame after a state of the first fall: the check holds on the state, and the frame is `vstepR` or its landing -/
-theorem fall_next (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {d : Nat} (hd : d < N.standF)
+theorem fall_next (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {d : Nat} (hd : d < N.standF)
     (hn : ∀ j, r.C < j → j ≤ r.C + d → (r.fr.vs j).st ≠ 0) :
     fallOk sy m N d (r.fr.vs (r.C + d)) = true ∧
     (r.fr.vs (r.C + d + 1) = vstepR sy m (r.fr.vs (r.C + d)) (r.fr.a (r.C + d + 1)) ∨
      (falling (vstepR sy m (r.fr.vs (r.C + d)) (r.fr.a (r.C + d + 1))) = true ∧
       r.fr.vs (r.C + d + 1) = VertAir.land (vstepR sy m (r.fr.vs (r.C + d)) (r.fr.a (r.C + d + 1))))) := by
-  have hok := (fall_ok H.first).2.2.2 d hd _ (r.fall_mem H hr st d hd hn)
+  have hok := (fall_ok H.first).2.2.2 d hd _ (r.fall_mem H hr st he d hd hn)
   have hst := (fallOk_spec hok).1
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   exact ⟨hok, (r.vair_of H hr (n := r.C + d) (by omega) (by omega) (by omega) (by rw [hst]; decide)).2⟩
 
 /-- **`vfall` before the first stand**: a frame of the first fall is `VDrop` -/
-theorem vfall_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.standF)
+theorem vfall_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.standF)
     (hn : ∀ j, r.C < j → j ≤ n → (r.fr.vs j).st ≠ 0) : VDrop (r.fr.vs n) (r.fr.vs (n + 1)) := by
   obtain ⟨d, rfl⟩ : ∃ d, n = r.C + d := ⟨n - r.C, by omega⟩
-  obtain ⟨hok, h2⟩ := r.fall_next H hr st (d := d) (by omega) hn
+  obtain ⟨hok, h2⟩ := r.fall_next H hr st he (d := d) (by omega) hn
   obtain ⟨_, s2, s3, _, _⟩ := fallStep_spec ((fallOk_spec hok).2 (r.fr.a (r.C + d + 1)))
   rcases h2 with e | ⟨hf, e⟩
   · rw [e]
@@ -6217,19 +6233,19 @@ theorem vfall_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
     exact s3 hf
 
 /-- **`fall_long` up to the first stand**: a frame of the first fall before `C + fall`, or the stand that ends it, is not on the floor -/
-theorem fall_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.fall)
+theorem fall_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.fall)
     (hn : ∀ j, r.C < j → j < n → (r.fr.vs j).st ≠ 0) : ¬OnFloor sy (r.fr.vs n) := by
   obtain ⟨_, hfs, _, _⟩ := fall_ok H.first
   obtain ⟨d, rfl⟩ : ∃ d, n = r.C + d := ⟨n - r.C, by omega⟩
   intro hfl
   cases d with
   | zero =>
-    have hs := (fallOk_spec ((fall_ok H.first).2.2.2 0 (by omega) _ (r.fall_mem H hr st 0 (by omega) (fun j a b => by omega)))).1
+    have hs := (fallOk_spec ((fall_ok H.first).2.2.2 0 (by omega) _ (r.fall_mem H hr st he 0 (by omega) (fun j a b => by omega)))).1
     have h3 := hfl.1
     rw [hs] at h3
     exact absurd h3 (by decide)
   | succ d =>
-    obtain ⟨hok, h2⟩ := r.fall_next H hr st (d := d) (by omega) (fun j a b => hn j a (by omega))
+    obtain ⟨hok, h2⟩ := r.fall_next H hr st he (d := d) (by omega) (fun j a b => hn j a (by omega))
     obtain ⟨s1, _, _, s4, _⟩ := fallStep_spec ((fallOk_spec hok).2 (r.fr.a (r.C + d + 1)))
     rw [show r.C + (d + 1) = r.C + d + 1 by omega] at hfl
     rcases h2 with e | ⟨hf, e⟩
@@ -6280,11 +6296,11 @@ theorem faceIn_of_read {T : Machine} (hst : peek T sy.Player_State ∈ [(0 : UIn
 /-- **`facing`** (round 29): before the end of the fall a frame with an air input or a jump input keeps the facing. The input is read at the player's routine
 (`read_inp`): the state there is 1 or 2 (`InRoom.cut`), or 0 with a new press of A (`faceIn_of_read`). `InRoom.face` says that such a frame ends with the facing it
 had at the player's routine, and that is the facing at the frame's start (`InRoom.before`). No condition on `hstep` -/
-theorem facing_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ n, r.C ≤ n → n < r.C + N.fall →
+theorem facing_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ n, r.C ≤ n → n < r.C + N.fall →
     (r.fr.inp (n + 1)).st ≠ 0 ∨ (r.fr.inp (n + 1)).jump = true → (r.fr.hs (n + 1)).fd = (r.fr.hs n).fd := by
   intro n hC h1 hin
   have hle := H.nums.fall_le
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have ht : n < r.t0 := by omega
   have hpc := r.arrive H hr hC ht
@@ -6302,7 +6318,7 @@ routine the stored speed is `|v|` and the side he presses is not masked. Then th
 at the end of frame `n` with the input of frame `n + 1`. At the end of the move the stored speed is `|v|` (`FrameModel.stored_path`) and the speed is `hstep`'s
 (`FrameModel.move_model`), at the same instruction (`InRoom.absAfter`: the frame comes there once); from there to the frame's end no step writes the stored speed
 (`InRoom.absAfter`), and from the frame's end to the next player's routine neither (`InRoom.absKeep`, `InRoom.absBefore`) -/
-theorem ab_fresh (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (ht : n + 1 < r.t0)
+theorem ab_fresh (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (ht : n + 1 < r.t0)
     (hrw : ReadW sy (r.fm n) (r.inAt n) (r.arr n))
     (hat : FrameModel.AtCtrl sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n))) :
     r.fr.ab (n + 1) = (sbyte (hstep sy m (r.fr.hs n) (r.fr.inp (n + 1))).v).natAbs := by
@@ -6311,7 +6327,7 @@ theorem ab_fresh (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
   obtain ⟨idle, hT⟩ := r.inTime_of H hr
   have hTn := hT n hC (by omega) hpc
   have hdn : inD sy (r.fr.hs n) = true := by
-    have h := r.inD_of H hr st (n - r.C) (by omega)
+    have h := r.inD_of H hr st he (n - r.C) (by omega)
     rwa [show r.C + (n - r.C) = n by omega] at h
   have hF : FrameModel.AtFrame sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) :=
     ⟨hat.good, hat.pc, hat.s, hat.eng, hat.area, hat.st, hat.spring, hat.swim, hat.size, hrw.coll, r.speed_of H hr hC (by omega) hdn⟩
@@ -6347,7 +6363,7 @@ theorem ab_fresh (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
 /-- **The end of a frame that follows the model** (round 33, page `1-1/c-7-4-4-StoredClean.md`): the room's frame `n + 1` follows the model (`CleanW`); then it ends
 with the stored speed `|v|`. At the end of the move the stored speed is `|v|` (`FrameModel.stored_pathM`: from the state `AtCtrl`, with the collision bits known only on
 the side he presses); the frame comes there once, and from there to the frame's end no step writes the stored speed (`InRoom.absAfter`) nor the speed (`CleanW.after`) -/
-theorem end_cleanW (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (ht : n + 1 < r.t0)
+theorem end_cleanW (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (ht : n + 1 < r.t0)
     (hcw : CleanW sy (r.fm n) (r.inAt n) (r.arr n)) :
     peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.Player_XSpeedAbsolute = TopSpeed.absB (peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.Player_X_Speed) := by
   have hE := r.t0_le_E H hr
@@ -6355,7 +6371,7 @@ theorem end_cleanW (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe 
   obtain ⟨idle, hT⟩ := r.inTime_of H hr
   have hTn := hT n hC (by omega) hpc
   have hdn : inD sy (r.fr.hs n) = true := by
-    have h := r.inD_of H hr st (n - r.C) (by omega)
+    have h := r.inD_of H hr st he (n - r.C) (by omega)
     rwa [show r.C + (n - r.C) = n by omega] at h
   have hat := (r.cleanR_of H hr hC (by omega) hcw).at_ctrl
   -- the end of the move: the stored speed `|v|`
@@ -6370,7 +6386,7 @@ theorem end_cleanW (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe 
 
 /-- **The stored speed after a frame that follows the model** (round 33): the room's frame `n + 1` follows the model (`CleanW`). Then the stored speed that frame `n + 2`
 reads is `|v|` at the end of frame `n + 1`: `end_cleanW`, and from the frame's end to the next player's routine no step writes it (`InRoom.absKeep`, `InRoom.absBefore`) -/
-theorem ab_cleanW (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (ht : n + 1 < r.t0)
+theorem ab_cleanW (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (ht : n + 1 < r.t0)
     (hcw : CleanW sy (r.fm n) (r.inAt n) (r.arr n)) :
     r.fr.ab (n + 1) = (sbyte (r.fr.hs (n + 1)).v).natAbs := by
   have hE := r.t0_le_E H hr
@@ -6380,14 +6396,14 @@ theorem ab_cleanW (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
   have e4 := r.next hC (r.ups_lt hr hC (by omega))
   rw [r.read_ab (n + 1) (by omega) ht]
   change (peek (PipeEntryRule.trace (r.fm (n + 1)) (r.inAt (n + 1)) (r.arr (n + 1))) sy.Player_XSpeedAbsolute).toNat = _
-  rw [e2, e3, e4, r.end_cleanW H hr st hC ht hcw, SurfaceFrames.absB_natAbs, r.hs_fe (n := n + 1) (by omega) (by omega), e4]
+  rw [e2, e3, e4, r.end_cleanW H hr st he hC ht hcw, SurfaceFrames.absB_natAbs, r.hs_fe (n := n + 1) (by omega) (by omega), e4]
   rfl
 
 /-- **At the end of each frame of the room before `t0` the stored speed is `|v|`, or the speed is 0** (round 33). At first control the stored speed is 0 and the speed 0
 (`StartAt`). A frame that follows the model ends with `|v|` (`end_cleanW`). A frame that stops him comes to its end of the move with the stored speed `|v|`, or (in the air
 with neither Left nor Right) with the speed and the stored speed of its player's routine, which are those of the frame before's end (`FrameModel.stored_pathF`); then the
 collision routine leaves the speed or sets it to 0 (`FrameModel.Collide`), and no step writes the stored speed (`InRoom.absAfter`) -/
-theorem absOr0 (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ d, r.C + d < r.t0 →
+theorem absOr0 (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ d, r.C + d < r.t0 →
     (peek (r.fe (r.C + d)) sy.Player_XSpeedAbsolute = TopSpeed.absB (peek (r.fe (r.C + d)) sy.Player_X_Speed) ∨ peek (r.fe (r.C + d)) sy.Player_X_Speed = 0)
   | 0, _ => by
     right
@@ -6398,7 +6414,7 @@ theorem absOr0 (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)
     rw [e2, e]
     rfl
   | d + 1, h => by
-    have ih := absOr0 H hr st d (by omega)
+    have ih := absOr0 H hr st he d (by omega)
     have hE := r.t0_le_E H hr
     generalize hn : r.C + d = n at ih
     rw [show r.C + (d + 1) = n + 1 by omega]
@@ -6407,12 +6423,12 @@ theorem absOr0 (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)
     have e4 := r.next hC (r.ups_lt hr hC (by omega))
     rw [e4]
     rcases r.clean n hC (by omega) with hcw | ⟨_, hrw⟩
-    · exact Or.inl (r.end_cleanW H hr st hC ht hcw)
+    · exact Or.inl (r.end_cleanW H hr st he hC ht hcw)
     · have hpc := r.arrive H hr hC (by omega)
       obtain ⟨idle, hT⟩ := r.inTime_of H hr
       have hTn := hT n hC (by omega) hpc
       have hdn : inD sy (r.fr.hs n) = true := by
-        have h := r.inD_of H hr st (n - r.C) (by omega)
+        have h := r.inD_of H hr st he (n - r.C) (by omega)
         rwa [show r.C + (n - r.C) = n by omega] at h
       have hv := r.atV_of H hr hC (by omega)
       have hF : FrameModel.AtFrame sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) :=
@@ -6456,7 +6472,7 @@ theorem stale_arith {v₁ f f₁ v₂ f₂ A : Int} (hf : 0 ≤ f ∧ f ≤ 255)
 stored speed is not `|v|`. Then the frame before ended with the speed 0 (`absOr0`), so the frame's friction starts from the speed 0 with a fraction: at the end of the
 move the speed is at most one adder and a fraction either way (`FrameModel.frame_readQL`), and the stored speed is its size (`FrameModel.stored_pathF`, `InRoom.absAfter`):
 `256·ab(n + 1) ≤ 255 + amax`. Or, in the air with neither Left nor Right, the stored speed is that of the player's routine: `ab(n + 1) = ab(n)` -/
-theorem ab_stale (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (ht : n + 1 < r.t0)
+theorem ab_stale (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (ht : n + 1 < r.t0)
     (hrw : ReadW sy (r.fm n) (r.inAt n) (r.arr n))
     (hsl : peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.Player_XSpeedAbsolute ≠
       TopSpeed.absB (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.Player_X_Speed)) :
@@ -6468,10 +6484,10 @@ theorem ab_stale (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
   obtain ⟨idle, hT⟩ := r.inTime_of H hr
   have hTn := hT n hC (by omega) hpc
   have hdn : inD sy (r.fr.hs n) = true := by
-    have h := r.inD_of H hr st (n - r.C) (by omega)
+    have h := r.inD_of H hr st he (n - r.C) (by omega)
     rwa [show r.C + (n - r.C) = n by omega] at h
   -- the frame before ended with the speed 0
-  have hJ := r.absOr0 H hr st (n - r.C) (by omega)
+  have hJ := r.absOr0 H hr st he (n - r.C) (by omega)
   rw [show r.C + (n - r.C) = n by omega] at hJ
   have eA : peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.Player_XSpeedAbsolute = peek (r.fe n) sy.Player_XSpeedAbsolute := by
     rw [hr.absBefore n hC (by omega) _ hpc, hr.absKeep n hC (by omega)]
@@ -6502,7 +6518,7 @@ theorem ab_stale (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
     -- the friction from the speed 0: one adder and a fraction
     have hR := r.readR_of H hr hC (by omega) hdn hrw
     obtain ⟨f, kB, e1, e2, _, _, _, _, hpcB, hfB, _, ev2, _, hlow⟩ := FrameModel.frame_readQL H.model H.fric H.fricLow hR
-      (r.before_of H hr hC (by omega) hR.at_frame.pc) (hT n hC (by omega) hR.at_frame.pc) (r.far_of H hr st hC (by omega))
+      (r.before_of H hr hC (by omega) hR.at_frame.pc) (hT n hC (by omega) hR.at_frame.pc) (r.far_of H hr st he hC (by omega))
     have hjB : r.arr n + kB = r.arr n + k₁ := by
       rcases Nat.lt_trichotomy (r.arr n + kB) (r.arr n + k₁) with h | h | h
       · exact absurd q1 (uniq _ _ h hpcB f0.2)
@@ -6527,7 +6543,7 @@ speed at the start, or below the threshold: after a frame that follows the model
 state `AtCtrl` it is the size of `hstep`'s speed from the state before (round 32, `ab_fresh`), below the threshold by the premise `hP`; after a stop with a stale stored
 speed it is at most one adder and a fraction (round 33, `ab_stale`); on the other frames the field `ab_run`. So `InRoom.run` says that the frame ends with
 `RunningSpeed` 0. Since round 33 only from `hitF` on, so `ab_early` is not used -/
-theorem stop_run_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (h1 : r.C + N.hitF ≤ n + 1) (h2 : n < r.C + N.runF)
+theorem stop_run_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (h1 : r.C + N.hitF ≤ n + 1) (h2 : n < r.C + N.runF)
     (hrs : (r.fr.hs n).rs = 0) (hv : (sbyte (r.fr.hs n).v).natAbs < sy.RunSpeedMin.toNat)
     (hP : ∀ i ∈ inputs, (sbyte (hstep sy m (r.fr.hs (n - 1)) i).v).natAbs < sy.RunSpeedMin.toNat)
     (hf : ¬Follow sy m r.fr n) : (r.fr.hs (n + 1)).rs = 0 := by
@@ -6536,7 +6552,7 @@ theorem stop_run_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
   have htwo := hN.hit_two
   have hvf := hN.vf
   have hrl := hN.run_le
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have hC : r.C ≤ n := by omega
   have ht : n + 1 < r.t0 := by omega
@@ -6595,17 +6611,17 @@ theorem stop_run_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
           rw [Nat.add_sub_cancel] at hP
           rcases r.clean n' (by omega) (by omega) with hcw | ⟨_, hrw⟩
           · -- round 33: after a frame that follows the model the stored speed is `|v|` (`ab_cleanW`), against `hs`
-            exact absurd (r.ab_cleanW H hr st (by omega) (by omega) hcw) hs
+            exact absurd (r.ab_cleanW H hr st he (by omega) (by omega) hcw) hs
           · -- round 32: the frame before stops him and comes to its player's routine in the state `AtCtrl` (`ab_fresh`)
             by_cases hat : FrameModel.AtCtrl sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (PipeEntryRule.trace (r.fm n') (r.inAt n') (r.arr n'))
-            · rw [r.ab_fresh H hr st (by omega) (by omega) hrw hat]
+            · rw [r.ab_fresh H hr st he (by omega) (by omega) hrw hat]
               apply hP
               rw [r.read_inp (n := n') (by omega) (by omega)]
               exact readIn_mem sy _
             · -- round 33: a stale stored speed: the friction from the speed 0 (`ab_stale`); else the field `ab_run`
               by_cases habs : peek (PipeEntryRule.trace (r.fm n') (r.inAt n') (r.arr n')) sy.Player_XSpeedAbsolute = TopSpeed.absB (peek (PipeEntryRule.trace (r.fm n') (r.inAt n') (r.arr n')) sy.Player_X_Speed)
               · exact r.ab_run (n' + 1) h1 h2 hrs hf hvs hj' hs (by rw [Nat.add_sub_cancel]; exact hat) (by rw [Nat.add_sub_cancel]; exact Or.inl habs)
-              · rcases r.ab_stale H hr st (by omega) (by omega) hrw habs with h5 | ⟨h5, h6, _⟩
+              · rcases r.ab_stale H hr st he (by omega) (by omega) hrw habs with h5 | ⟨h5, h6, _⟩
                 · omega
                 · exact r.ab_run (n' + 1) h1 h2 hrs hf hvs hj' hs (by rw [Nat.add_sub_cancel]; exact hat) (by rw [Nat.add_sub_cancel]; exact Or.inr ⟨h5, h6⟩)
       have hread := r.read_ab n hC (by omega)
@@ -6623,10 +6639,10 @@ theorem stop_run_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
 
 /-- **`air_in`**: a frame before `standF` that starts in the air has an air input. The input is read from the machine (`read_inp`), and at the player's routine the
 player's state is that of the frame's start (`InRoom.stR`): so not 0, and no jump; and every input read from a machine is one of `inputs` (`readIn_mem`) -/
-theorem air_in_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ n, r.C ≤ n → n < r.C + N.standF → (r.fr.vs n).st ≠ 0 →
+theorem air_in_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ n, r.C ≤ n → n < r.C + N.standF → (r.fr.vs n).st ≠ 0 →
     AirIn (r.fr.inp (n + 1)) := by
   intro n hC h1 hst
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have hv0 : r.fr.vs n = VertModel.vsOf sy (r.fm n) := r.vs_fm hr hC (by omega) (by omega)
   have hst' : peek (r.fm n) sy.Player_State ≠ 0 := by
@@ -6660,9 +6676,9 @@ theorem vstand_of (H : Checks sy m N) (hr : r.InRoom) {n : Nat} (hC : r.C ≤ n)
   exact hr.stand n hC hE hst' (r.arr n) (r.arrive H hr hC ht) (r.jump_read hC ht hj)
 
 /-- **With no jump the frame goes to a next state of `noJumpNext`**: standing as `StandNext` allows (`vstand_of`), in the air `vstepR` or its landing (`vair_of`) -/
-theorem nj_next (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {d : Nat} (hd : d + 1 < N.standF) (hj : (r.fr.inp (r.C + d + 1)).jump = false) :
+theorem nj_next (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {d : Nat} (hd : d + 1 < N.standF) (hj : (r.fr.inp (r.C + d + 1)).jump = false) :
     r.fr.vs (r.C + (d + 1)) ∈ noJumpNext sy m (r.fr.vs (r.C + d)) := by
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   rw [show r.C + (d + 1) = r.C + d + 1 by omega]
   by_cases hs : (r.fr.vs (r.C + d)).st = 0
@@ -6670,22 +6686,22 @@ theorem nj_next (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
   · exact mem_noJumpNext_air hs (r.vair_of H hr (n := r.C + d) (by omega) (by omega) (by omega) hs).2
 
 /-- **With no jump since first control the check holds on the state**: `noJumpOk`, and not on the floor before `fall` -/
-theorem nj_ok (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (hn : n + 1 < r.C + N.standF)
+theorem nj_ok (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (hn : n + 1 < r.C + N.standF)
     (hj : ∀ j, r.C ≤ j → j < n → (r.fr.inp (j + 1)).jump = false) :
     noJumpOk sy m (r.fr.vs n) = true ∧ (n < r.C + N.fall → ¬OnFloor sy (r.fr.vs n)) := by
   have h := noJump_ok H.nojump (fun d => r.fr.vs (r.C + d)) (by simpa using r.vs_start hr) (n := n - r.C) (by omega)
-    (fun d hd => r.nj_next H hr st (by omega) (hj _ (by omega) (by omega)))
+    (fun d hd => r.nj_next H hr st he (by omega) (hj _ (by omega) (by omega)))
   simp only [show r.C + (n - r.C) = n by omega] at h
   exact ⟨h.1, fun h1 => h.2 (by omega)⟩
 
 /-- **`vfall`**: a frame with no jump since first control, from a state that is not in a jump, is `VDrop`. Standing it ends as `StandNext` allows (`vstand_of`); in the
 air the check of the frames with no jump gives it (`noJumpCheck`) -/
-theorem vfall_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ n, r.C ≤ n → n + 1 < r.C + N.standF → (r.fr.vs n).st ≠ 1 →
+theorem vfall_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ n, r.C ≤ n → n + 1 < r.C + N.standF → (r.fr.vs n).st ≠ 1 →
     (∀ j, r.C ≤ j → j ≤ n → (r.fr.inp (j + 1)).jump = false) → VDrop (r.fr.vs n) (r.fr.vs (n + 1)) := by
   intro n hC h1 _ h3
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
-  have hok := (r.nj_ok H hr st hC h1 (fun j a b => h3 j a (by omega))).1
+  have hok := (r.nj_ok H hr st he hC h1 (fun j a b => h3 j a (by omega))).1
   by_cases hs : (r.fr.vs n).st = 0
   · exact (r.vstand_of H hr hC (by omega) (by omega) hs (h3 n hC (Nat.le_refl _))).vdrop
   · have hs2 : (r.fr.vs n).st = 2 ∧ ∀ a, (vstepR sy m (r.fr.vs n) a).st = 2 ∧ VDrop (r.fr.vs n) (vstepR sy m (r.fr.vs n) a) ∧
@@ -6711,23 +6727,23 @@ theorem vfall_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
       exact a3 hf
 
 /-- **With no jump he is not on the floor during the fall**: the check of the frames with no jump -/
-theorem fall_nojump (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.fall)
+theorem fall_nojump (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.fall)
     (hj : ∀ j, r.C ≤ j → j < n → (r.fr.inp (j + 1)).jump = false) : ¬OnFloor sy (r.fr.vs n) := by
   obtain ⟨_, hfs, _, _⟩ := fall_ok H.first
-  exact (r.nj_ok H hr st hC (by omega) hj).2 h1
+  exact (r.nj_ok H hr st he hC (by omega) hj).2 h1
 
 /-! ### The first stand of the fall -/
 
 /-- the position at the end of frame `C + d` of the first `standF` frames is at most `d` frames of the top speed right of the start's right end -/
-theorem P_upto (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) :
+theorem P_upto (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
     ∀ d, d ≤ N.standF → r.fr.P (r.C + d) ≤ (room sy N).P1 + 16 * (top sy : Int) * (d : Int)
   | 0, _ => by
     have := (r.start_P st).2
     simpa using this
   | d + 1, hd => by
-    have ih := P_upto H hr st d (by omega)
-    have hfar := r.t0_far H hr st
-    have hm := r.move_top_of H hr st (r.C + d) (by omega) (by omega)
+    have ih := P_upto H hr st he d (by omega)
+    have hfar := r.t0_far H hr st he
+    have hm := r.move_top_of H hr st he (r.C + d) (by omega) (by omega)
     rw [show r.C + (d + 1) = r.C + d + 1 by omega]
     have e : 16 * (top sy : Int) * ((d + 1 : Nat) : Int) = 16 * (top sy : Int) * (d : Int) + 16 * (top sy : Int) := by
       push_cast
@@ -6741,13 +6757,13 @@ theorem P_upto (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)
 0 and the coordinate below `X`, if `n + 1 − C ≤ d` and `d` frames of the top speed from the start, and one pixel more, are left of `X` on the first page. The frame is
 `CleanW` (from the scroll handler on nothing writes the position) or `ReadW` (the frame's end is within 1 px of the scroll handler's position, `FrameModel.Collide`); the
 end of the frame is at most `n + 1 − C` frames of the top speed right of the start (`P_upto`) -/
-theorem q_pos (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n d X : Nat} (hC : r.C ≤ n) (ht : n < r.t0) (hd : n + 1 - r.C ≤ d)
+theorem q_pos (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n d X : Nat} (hC : r.C ≤ n) (ht : n < r.t0) (hd : n + 1 - r.C ≤ d)
     (hdS : d ≤ N.standF) (hX : (room sy N).P1 + 16 * (top sy : Int) * (d : Int) + 256 < 256 * (X : Int)) (hX2 : X ≤ 256) {j : Nat} (hj : r.arr n ≤ j)
     (hq : (PipeEntryRule.trace (r.fm n) (r.inAt n) j).pc = sy.PlayerSubs) :
     (PipeEntryRule.trace (r.fm n) (r.inAt n) j).ram.get! (FrameModel.I sy.Player_PageLoc) = 0 ∧
       ((PipeEntryRule.trace (r.fm n) (r.inAt n) j).ram.get! (FrameModel.I sy.Player_X_Position)).toNat < X := by
   have hE := r.t0_le_E H hr
-  have hup := r.P_upto H hr st (n + 1 - r.C) (by omega)
+  have hup := r.P_upto H hr st he (n + 1 - r.C) (by omega)
   have hend : r.fr.P (n + 1) = posP sy (PipeTransition.frame (r.fm n) (r.inAt n)) := by
     rw [r.P_fe (n := n + 1) (by omega) (by omega), r.next hC (r.ups_lt hr hC (by omega))]
   rw [show r.C + (n + 1 - r.C) = n + 1 by omega, hend] at hup
@@ -6755,7 +6771,7 @@ theorem q_pos (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C))
     rcases r.clean n hC ht with hc | ⟨_, hc⟩
     · have e := FrameModel.posP_congr (sy := sy) ((r.cleanR_of H hr hC ht hc).after j hj hq)
       omega
-    · have hd' := (r.far_inD H hr st (n - r.C) (by omega)).2
+    · have hd' := (r.far_inD H hr st he (n - r.C) (by omega)).2
       rw [show r.C + (n - r.C) = n by omega] at hd'
       have hc' := (r.readR_of H hr hC ht hd' hc).collide j hj hq
       rcases hc'.P with e | e | ⟨e, _⟩ <;> omega
@@ -6776,34 +6792,34 @@ theorem q_pos (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C))
     omega
 
 /-- **The page and the horizontal coordinate at the end of the move of the landing frame**: `q_pos` for frame `C + fall`, with `landP` -/
-theorem landQ_pos (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {j : Nat} (hj : r.arr (r.C + (N.fall - 1)) ≤ j)
+theorem landQ_pos (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {j : Nat} (hj : r.arr (r.C + (N.fall - 1)) ≤ j)
     (hq : (PipeEntryRule.trace (r.fm (r.C + (N.fall - 1))) (r.inAt (r.C + (N.fall - 1))) j).pc = sy.PlayerSubs) :
     (PipeEntryRule.trace (r.fm (r.C + (N.fall - 1))) (r.inAt (r.C + (N.fall - 1))) j).ram.get! (FrameModel.I sy.Player_PageLoc) = 0 ∧
       ((PipeEntryRule.trace (r.fm (r.C + (N.fall - 1))) (r.inAt (r.C + (N.fall - 1))) j).ram.get! (FrameModel.I sy.Player_X_Position)).toNat < N.landX := by
   obtain ⟨hf0, hfs, _, _⟩ := fall_ok H.first
-  have hfar := r.t0_far H hr st
-  exact r.q_pos H hr st (d := N.fall) (by omega) (by omega) (by omega) (by omega) H.landP.1 H.landP.2 hj hq
+  have hfar := r.t0_far H hr st he
+  exact r.q_pos H hr st he (d := N.fall) (by omega) (by omega) (by omega) (by omega) H.landP.1 H.landP.2 hj hq
 
 /-- **The vertical page is 1 through the first fall**, at the start of each of its frames: it is 1 at first control (`StartAt.high`); the frames between keep it
 (`InRoom.keepH`); a frame of the first fall does not rise and ends with the vertical page of the machine of `vstepR` after the movement routine (`InRoom.high`), which is
 1 (`highCheck`) -/
-theorem high_upto (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {D : Nat} (hD : D ≤ N.fall)
+theorem high_upto (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {D : Nat} (hD : D ≤ N.fall)
     (hns : ∀ j, r.C < j → j < r.C + D → (r.fr.vs j).st ≠ 0) : ∀ d, d < D → peek (r.fm (r.C + d)) sy.Player_Y_HighPos = 1
   | 0, _ => by
     obtain ⟨hf0, hfs, _, _⟩ := fall_ok H.first
-    have hfar := r.t0_far H hr st
+    have hfar := r.t0_far H hr st he
     have hE := r.t0_le_E H hr
     rw [Nat.add_zero, hr.keepH r.C (Nat.le_refl _) (by omega)]
     exact st.high
   | d + 1, hd => by
     obtain ⟨hf0, hfs, _, _⟩ := fall_ok H.first
-    have hfar := r.t0_far H hr st
+    have hfar := r.t0_far H hr st he
     have hE := r.t0_le_E H hr
-    have ih := high_upto H hr st hD hns d (by omega)
+    have ih := high_upto H hr st he hD hns d (by omega)
     have hC : r.C ≤ r.C + d := by omega
     have ht : r.C + d < r.t0 := by omega
     have hE' : r.C + d + 1 < r.E := by omega
-    have hmem := r.fall_mem H hr st d (by omega) (fun j a b => hns j a (by omega))
+    have hmem := r.fall_mem H hr st he d (by omega) (fun j a b => hns j a (by omega))
     have hv0 : r.fr.vs (r.C + d) = VertModel.vsOf sy (r.fm (r.C + d)) := r.vs_fm hr hC (by omega) (by omega)
     have hok := (fall_ok H.first).2.2.2 d (by omega) _ hmem
     have hst' : peek (r.fm (r.C + d)) sy.Player_State ≠ 0 := by
@@ -6818,19 +6834,19 @@ theorem high_upto (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
     exact hend.trans (hc _).2
 
 /-- **The vertical page is 1 through the first fall** (`high_upto` up to its end) -/
-theorem high_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C))
+theorem high_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF)
     (hns : ∀ j, r.C < j → j < r.C + N.fall → (r.fr.vs j).st ≠ 0) : ∀ d, d < N.fall → peek (r.fm (r.C + d)) sy.Player_Y_HighPos = 1 :=
-  r.high_upto H hr st (Nat.le_refl _) hns
+  r.high_upto H hr st he (Nat.le_refl _) hns
 
 /-- at a `PlayerSubs` of frame `n + 1` before `t0` the position is at most 1 px right of the frame's end: the frame is `CleanW` (from the scroll handler on nothing
 writes the position) or `ReadW` (`FrameModel.Collide`), as in `q_pos` -/
-theorem q_le_end (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (ht : n < r.t0) {j : Nat} (hj : r.arr n ≤ j)
+theorem q_le_end (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (ht : n < r.t0) {j : Nat} (hj : r.arr n ≤ j)
     (hq : (PipeEntryRule.trace (r.fm n) (r.inAt n) j).pc = sy.PlayerSubs) :
     posP sy (PipeEntryRule.trace (r.fm n) (r.inAt n) j) ≤ posP sy (PipeTransition.frame (r.fm n) (r.inAt n)) + 256 := by
   rcases r.clean n hC ht with hc | ⟨_, hc⟩
   · have e := FrameModel.posP_congr (sy := sy) ((r.cleanR_of H hr hC ht hc).after j hj hq)
     omega
-  · have hd' := (r.far_inD H hr st (n - r.C) (by omega)).2
+  · have hd' := (r.far_inD H hr st he (n - r.C) (by omega)).2
     rw [show r.C + (n - r.C) = n by omega] at hd'
     have hc' := (r.readR_of H hr hC ht hd' hc).collide j hj hq
     rcases hc'.P with e | e | ⟨e, _⟩ <;> omega
@@ -6940,16 +6956,16 @@ theorem wall_firstR (H : Checks sy m N) (st : StartAt sy N (r.fe r.C)) {h : Nat}
   have h4 := H.nums.wall_two
   omega
 
-theorem anchor_atR (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {h : Nat} (h1 : r.C ≤ h) (h2 : h + 1 < r.C + N.hitF) (h3 : ¬Follow sy m r.fr h)
+theorem anchor_atR (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {h : Nat} (h1 : r.C ≤ h) (h2 : h + 1 < r.C + N.hitF) (h3 : ¬Follow sy m r.fr h)
     (h4 : ∀ j, r.C ≤ j → j < h → Follow sy m r.fr j) (ht : h < r.t0) :
     ∀ d, h + 1 + d ≤ r.C + N.runF + 1 → h + 1 + d ≤ r.t0 → ∃ a, RoomCore.Anchor sy m N r.fr r.C (h + 1 + d) a
   | 0, _, _ => by
     have hw := r.wall h h1 h2 h3
-    have hs := (r.frames_of H hr st h h1 ht).resolve_left h3
+    have hs := (r.frames_of H hr st he h h1 ht).resolve_left h3
     exact ⟨h + 1, r.wall_firstR H st h1 h4 hw.before, by omega, hw.after, ⟨hs.1, hs.2.1, fun h5 => absurd hw.run h5⟩, hw.run,
       fun i h5 h6 => by omega⟩
   | d + 1, h5, h6 => by
-    obtain ⟨a, ha⟩ := anchor_atR H hr st h1 h2 h3 h4 ht d (by omega) (by omega)
+    obtain ⟨a, ha⟩ := anchor_atR H hr st he h1 h2 h3 h4 ht d (by omega) (by omega)
     rw [show h + 1 + (d + 1) = h + 1 + d + 1 by omega] at h6 ⊢
     have hC : r.C ≤ h + 1 + d := by omega
     by_cases hf : Follow sy m r.fr (h + 1 + d)
@@ -6973,7 +6989,7 @@ theorem anchor_atR (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe 
             rw [← hk] at h10
             have h11 := hn.wall_late
             omega
-      have hs := (r.frames_of H hr st _ hC (by omega)).resolve_left hf
+      have hs := (r.frames_of H hr st he _ hC (by omega)).resolve_left hf
       exact ⟨h + 1 + d + 1, by have := ha.ge; have := ha.le; omega, by omega, hw.after,
         ⟨hs.1, hs.2.1, fun h7 => absurd hw.run h7⟩, hw.run, fun i h7 h8 => by omega⟩
 
@@ -6983,17 +6999,17 @@ before the stand. With no hit, the frames of the fall are air frames (`air_in_of
 (`fall_runR`); after a hit, the last wall frame and the potential from there (`anchor_atR`, `anchor_PR`). The check `WallFacts.fallQ`. The lemmas `start_fallR`,
 `psiP_startR`, `fall_runR`, `anchor_PR`, `left_farR`, `wall_firstR`, `anchor_atR` are those of `RoomCore` with the fields of `RoomRun`: `RoomCore`'s use `stand_off`
 and `fall_long`, whose proofs use `stand_first` -/
-theorem fall_left (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {k : Nat} (h1 : r.C ≤ k) (h2 : k < r.C + N.fall)
+theorem fall_left (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {k : Nat} (h1 : r.C ≤ k) (h2 : k < r.C + N.fall)
     (hns : ∀ j, r.C < j → j < k → (r.fr.vs j).st ≠ 0) : r.fr.P k + 256 < cornerP sy := by
   have hN := H.nums
   have hg := hN.hit_ge
   have hA := hN.air_pos
   have hle := hN.fall_le
   have hQ := H.standW.fallQ
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   by_cases hall : ∀ j, r.C ≤ j → j < k → Follow sy m r.fr j
   · have hair : ∀ i, r.C ≤ i → i < r.C + (k - r.C) → Follow sy m r.fr i ∧ AirIn (r.fr.inp (i + 1)) := fun i h4 h5 => by
-      refine ⟨hall i h4 (by omega), r.air_in_of H hr st i h4 (by omega) ?_⟩
+      refine ⟨hall i h4 (by omega), r.air_in_of H hr st he i h4 (by omega) ?_⟩
       by_cases he : i = r.C
       · rw [he, (r.start_v st).1]; decide
       · exact hns i (by omega) (by omega)
@@ -7007,7 +7023,7 @@ theorem fall_left (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
     have hP1 := (r.start_P st).2
     omega
   · obtain ⟨h, h4, h5, h6, h7⟩ := RoomCore.first_hit _ hall
-    obtain ⟨a, ha⟩ := r.anchor_atR H hr st h4 (by omega) h6 h7 (by omega) (k - (h + 1)) (by have := hN.hit_run; omega) (by omega)
+    obtain ⟨a, ha⟩ := r.anchor_atR H hr st he h4 (by omega) h6 h7 (by omega) (k - (h + 1)) (by have := hN.hit_run; omega) (by omega)
     rw [show h + 1 + (k - (h + 1)) = k by omega] at ha
     have h8 := r.anchor_PR H ha
     have hge := ha.ge
@@ -7026,12 +7042,12 @@ vertical page 1 (`highCheck`, `high_upto`, `InRoom.high`), the height from 32 to
 meets `WallF` (its height is one of the first fall, `ysFall`) and the frame ends with the state not 0 (`InRoom.wall`). With x at most 12, `Q` meets `WallQ`, and the frame
 ends with the state not 0, or standing at the floor's height, or with the speed 0 (`InRoom.wall`): each is false. Uses the fields `stand_fast`, `clean`, `wall`, `late` and
 those of `far_inD`, `t0_far`; not `stand_wall` -/
-theorem stand_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.fall)
+theorem stand_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.fall)
     (hns : ∀ j, r.C < j → j ≤ n → (r.fr.vs j).st ≠ 0) (h0 : (r.fr.vs (n + 1)).st = 0) (hnf : ¬OnFloor sy (r.fr.vs (n + 1))) : ¬Follow sy m r.fr n := by
   intro hf
   obtain ⟨hf0, hfs, _, _⟩ := fall_ok H.first
   have hle := H.nums.fall_le
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have W := H.standW
   obtain ⟨d, rfl⟩ : ∃ d, n = r.C + d := ⟨n - r.C, by omega⟩
@@ -7040,7 +7056,7 @@ theorem stand_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
   have hE' : r.C + d + 1 < r.E := by omega
   have hd : d < N.fall := by omega
   -- the speed at the frame's end: `hstep`'s, a byte from 129 on
-  have hD : inD sy (r.fr.hs (r.C + d)) = true := (r.far_inD H hr st d (by omega)).2
+  have hD : inD sy (r.fr.hs (r.C + d)) = true := (r.far_inD H hr st he d (by omega)).2
   have hsf := r.stand_fast (r.C + d) hC' h1 (Or.inl hf) h0
   have hneg := negJ_of_check W.sp H.normI W.neg1 W.neg2 W.neg3 (r.fr.hs (r.C + d)) hD (by omega) (r.fr.inp (r.C + d + 1)) hf.1
   rw [← hf.2.1] at hneg
@@ -7050,7 +7066,7 @@ theorem stand_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
   rw [hv] at hneg
   have hne := speed_byte_ne hneg
   -- the state at frame `n`: one of the first fall, in the air
-  have hmem := r.fall_mem H hr st d (by omega) hns
+  have hmem := r.fall_mem H hr st he d (by omega) hns
   have hv0 : r.fr.vs (r.C + d) = VertModel.vsOf sy (r.fm (r.C + d)) := r.vs_fm hr hC' (by omega) (by omega)
   have hok := (fall_ok H.first).2.2.2 d (by omega) _ hmem
   have hst' : peek (r.fm (r.C + d)) sy.Player_State ≠ 0 := by
@@ -7069,15 +7085,15 @@ theorem stand_first (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
   have hs2 := (fallStep_spec ((fallOk_spec hok').2 a)).1
   -- the vertical page at `Q`
   have hhi : peek (PipeEntryRule.trace (r.fm (r.C + d)) (r.inAt (r.C + d)) j) sy.Player_Y_HighPos = 1 := by
-    have hh := r.high_upto H hr st (D := d + 1) (by omega) (fun j a b => hns j a (by omega)) d (by omega)
+    have hh := r.high_upto H hr st he (D := d + 1) (by omega) (fun j a b => hns j a (by omega)) d (by omega)
     have e := ((hr.high (r.C + d) hC' hE' hst' (r.arr (r.C + d)) hcl hp1 hp2 hh).1 j hkj hq hfj)
     rw [e, ha]
     exact (highCheck_spec H.high hd hmem' a).2
   -- the page and x at `Q`: left of the block's corner (`fall_left`)
   have hPe : r.fr.P (r.C + d + 1) = posP sy (PipeTransition.frame (r.fm (r.C + d)) (r.inAt (r.C + d))) := by
     rw [r.P_fe (n := r.C + d + 1) (by omega) (by omega), r.next hC' (r.ups_lt hr hC' (by omega))]
-  have hfl := r.fall_left H hr st (k := r.C + d + 1) (by omega) h1 (fun j a b => hns j a (by omega))
-  have hQe := r.q_le_end H hr st hC' ht hkj hq
+  have hfl := r.fall_left H hr st he (k := r.C + d + 1) (by omega) h1 (fun j a b => hns j a (by omega))
+  have hQe := r.q_le_end H hr st he hC' ht hkj hq
   have hcx := H.corner.cx
   have hcx5 := H.corner.cx5
   have hpx := page_x_of (sy := sy) (X := cornerX sy) (q := PipeEntryRule.trace (r.fm (r.C + d)) (r.inAt (r.C + d)) j) (by omega) (by omega)
@@ -7178,12 +7194,12 @@ first page (`standX`). There the vertical bytes are those of the first fall (`fa
 height from 32 to one above the floor's (`wallYCheck`, `wallYCheckX`). So with x from 13 to 16 the frame would end with the state not 0 (`InRoom.wall` with `WallX`): x is at
 most 12. So the move takes him left by at most that speed, one adder and a fraction (`frame_readQL`, `standX`). Uses the fields `wall` and `clean`; not `stand_P`,
 `stand_fast`, `stand_wall` -/
-theorem stand_hit_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.fall)
+theorem stand_hit_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.fall)
     (hW : n < r.C + N.wallF) (hall : ∀ j, r.C ≤ j → j < n → Follow sy m r.fr j) (hnf : ¬Follow sy m r.fr n)
     (hns : ∀ j, r.C < j → j ≤ n → (r.fr.vs j).st ≠ 0) (h0 : (r.fr.vs (n + 1)).st = 0) : r.fr.P n ≤ N.standP := by
   have hle := H.nums.fall_le
   have hhit := H.nums.hit_ge
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have W := H.standW
   have eg : gFast sy m = amax sy m := rfl
@@ -7193,20 +7209,20 @@ theorem stand_hit_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.f
   have hE' : r.C + d + 1 < r.E := by omega
   have hd : d < N.fall := by omega
   -- a `TopSpeed.Frame` with the friction's lower bound
-  have hD : inD sy (r.fr.hs (r.C + d)) = true := r.inD_of H hr st d (by omega)
+  have hD : inD sy (r.fr.hs (r.C + d)) = true := r.inD_of H hr st he d (by omega)
   rcases r.clean (r.C + d) hC' ht with hc | ⟨_, hc⟩
-  · exact absurd (r.follow_of_clean H hr st hC' ht (r.cleanR_of H hr hC' ht hc)) hnf
+  · exact absurd (r.follow_of_clean H hr st he hC' ht (r.cleanR_of H hr hC' ht hc)) hnf
   have hR := r.readR_of H hr hC' ht hD hc
   obtain ⟨idle, hT⟩ := r.inTime_of H hr
   obtain ⟨f, kB, e1, e2, e3, _, _, _, hpcB, hfB, eP2, _, _, hlow⟩ := FrameModel.frame_readQL H.model H.fric H.fricLow hR
-    (r.before_of H hr hC' ht hR.at_frame.pc) (hT (r.C + d) hC' ht hR.at_frame.pc) (r.far_of H hr st hC' ht)
+    (r.before_of H hr hC' ht hR.at_frame.pc) (hT (r.C + d) hC' ht hR.at_frame.pc) (r.far_of H hr st he hC' ht)
   have eV : V (r.fr.hs (r.C + d)) = 256 * f.v + f.f := by
     rw [e1, e2, r.hs_fm hr hC' (by omega) (by omega)]
     rfl
   have eP : r.fr.P (r.C + d) = f.P := by rw [r.P_fm hr hC' (by omega) (by omega), e3]
   -- the speed at the start: at most the potential from the start
   have hJ0 : J sy m (r.fr.hs r.C) (phi sy m (room sy N).s0) := by
-    refine ⟨by simpa using r.inD_of H hr st 0 (by omega), by rw [r.start_hs st]; exact Int.le_refl _, fun h => absurd ?_ h⟩
+    refine ⟨by simpa using r.inD_of H hr st he 0 (by omega), by rw [r.start_hs st]; exact Int.le_refl _, fun h => absurd ?_ h⟩
     rw [r.start_hs st]
     rfl
   have hJ := J_runR r H.air.pot d r.C _ hJ0 (fun i h3 h4 => hall i h3 (by omega))
@@ -7223,7 +7239,7 @@ theorem stand_hit_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.f
   have hmove := f.move
   have han := f.anim
   -- the end of the move: the one `PlayerSubs` of `InRoom.wall`
-  have hmem := r.fall_mem H hr st d (by omega) hns
+  have hmem := r.fall_mem H hr st he d (by omega) hns
   have hv0 : r.fr.vs (r.C + d) = VertModel.vsOf sy (r.fm (r.C + d)) := r.vs_fm hr hC' (by omega) (by omega)
   have hok := (fall_ok H.first).2.2.2 d (by omega) _ hmem
   have hst' : peek (r.fm (r.C + d)) sy.Player_State ≠ 0 := by
@@ -7244,7 +7260,7 @@ theorem stand_hit_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.f
   have hyx := wallYCheckX_spec W.yX (by omega) hmem' a
   have hs2 := (fallStep_spec ((fallOk_spec hok').2 a)).1
   have hhi : peek (PipeEntryRule.trace (r.fm (r.C + d)) (r.inAt (r.C + d)) j) sy.Player_Y_HighPos = 1 := by
-    have hh := r.high_upto H hr st (D := d + 1) (by omega) (fun j a b => hns j a (by omega)) d (by omega)
+    have hh := r.high_upto H hr st he (D := d + 1) (by omega) (fun j a b => hns j a (by omega)) d (by omega)
     have e := ((hr.high (r.C + d) hC' hE' hst' (r.arr (r.C + d)) hcl hp1 hp2 hh).1 j hkj hq hfj)
     rw [e, ha]
     exact (highCheck_spec H.high hd hmem' a).2
@@ -7288,7 +7304,7 @@ theorem stand_hit_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.f
 
 /-- **He stands away from the floor before `standF` only at the end of a frame that does not follow `hstep`**: the first stand of the fall by `stand_first`, the
 others by the field `stand_wall` -/
-theorem stand_off_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) :
+theorem stand_off_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
     ∀ n, r.C ≤ n → n + 1 < r.C + N.standF →
       (n + 1 < r.C + N.fall ∨ ∃ j, r.C < j ∧ j ≤ n ∧ (r.fr.vs j).st = 0 ∧ ∀ l, j ≤ l → l ≤ n → (r.fr.inp (l + 1)).jump = false) → (r.fr.vs (n + 1)).st = 0 →
       ¬OnFloor sy (r.fr.vs (n + 1)) → ¬Follow sy m r.fr n := by
@@ -7296,7 +7312,7 @@ theorem stand_off_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.f
   by_cases h : ∃ j, r.C < j ∧ j ≤ n ∧ (r.fr.vs j).st = 0
   · exact r.stand_wall n hC h1 h hs h0 hf
   · rcases hs with h2 | ⟨j, h2, h3, h4, _⟩
-    · exact r.stand_first H hr st hC h2 (fun j a b c => h ⟨j, a, b, c⟩) h0 hf
+    · exact r.stand_first H hr st he hC h2 (fun j a b c => h ⟨j, a, b, c⟩) h0 hf
     · exact absurd ⟨j, h2, h3, h4⟩ h
 
 /-! ### The frames from the first stand on, with any input -/
@@ -7304,12 +7320,12 @@ theorem stand_off_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.f
 /-- **The first frames have no stand away from the floor**: a stand away from the floor at the end of frame `n + 1`, before the end of the fall, is at frame `C + wallF` or
 later. The frame does not follow `hstep` (`stand_off_of`: for the first stand `stand_first`), so the first frame that does not is by then; it is stopped at the left wall (the field `wall`), and the
 wall is too far from the start for the frames before `wallF − 1` (`wall_far`) -/
-theorem stand_late (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.fall) (h0 : (r.fr.vs (n + 1)).st = 0)
+theorem stand_late (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.fall) (h0 : (r.fr.vs (n + 1)).st = 0)
     (hf : ¬OnFloor sy (r.fr.vs (n + 1))) : r.C + N.wallF ≤ n + 1 := by
   have hN := H.nums
   have hfl := hN.fall_le
   have hhit := hN.hit_ge
-  have hnf : ¬Follow sy m r.fr n := r.stand_off_of H hr st n hC (by omega) (Or.inl h1) h0 hf
+  have hnf : ¬Follow sy m r.fr n := r.stand_off_of H hr st he n hC (by omega) (Or.inl h1) h0 hf
   obtain ⟨h, h4, h5, h6, h7⟩ := RoomCore.first_hit (sy := sy) (m := m) (fr := r.fr) (C := r.C) (n + 1) (fun hall => hnf (hall n hC (by omega)))
   have hw := r.wall h h4 (by omega) h6
   -- the wall is far from the start
@@ -7354,9 +7370,9 @@ theorem vjump_of (H : Checks sy m N) (hr : r.InRoom) {n : Nat} (hC : r.C ≤ n) 
 
 /-- **The input of a frame before `standF` that starts standing** is one of `inputs`, with the state 0: it is read from the machine (`read_inp`), and at the player's
 routine the player's state is that of the frame's start (`InRoom.stR`) -/
-theorem gnd_in_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.standF) (hst : (r.fr.vs n).st = 0) :
+theorem gnd_in_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.standF) (hst : (r.fr.vs n).st = 0) :
     r.fr.inp (n + 1) ∈ inputs ∧ (r.fr.inp (n + 1)).st = 0 := by
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have hv0 : r.fr.vs n = VertModel.vsOf sy (r.fm n) := r.vs_fm hr hC (by omega) (by omega)
   have hst' : peek (r.fm n) sy.Player_State = 0 := by
@@ -7373,23 +7389,23 @@ theorem gnd_in_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
 
 /-- **A floor frame before `standF` with a jump in its input takes off**: it ends on the takeoff of the floor's height (`vjump_of`), which is the first state of a jump
 from the floor (`offCheck`); its input is a jump input (`gnd_in_of`) -/
-theorem takeoff_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.standF)
+theorem takeoff_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.standF)
     (hfl : OnFloor sy (r.fr.vs n)) (hj : (r.fr.inp (n + 1)).jump = true) : VFrame sy m N r.fr n := by
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   obtain ⟨abs, e⟩ := r.vjump_of H hr hC (by omega) (by omega) hj
   have hy : (r.fr.vs n).y = (groundY sy).toUInt8 := by
     rw [← hfl.2]
     exact (UInt8.ofNat_toNat).symm
   obtain ⟨x, hx, hxs⟩ := offCheck_spec H.off abs
-  obtain ⟨g1, g2⟩ := r.gnd_in_of H hr st hC h1 hfl.1
+  obtain ⟨g1, g2⟩ := r.gnd_in_of H hr st he hC h1 hfl.1
   exact VFrame.takeoff hfl x hx (by rw [e, hy, hxs]) ⟨g1, g2, hj⟩
 
 /-- **With any input the frame goes to a next state of `anyNext`**, from a state that meets `anyOk`: standing with no jump as `StandNext` allows (`vstand_of`), standing
 with a jump the takeoff of the row (`vjump_of`), in the air `vstepR` or its landing (`vair_of`) -/
-theorem any_next (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.fall)
+theorem any_next (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n + 1 < r.C + N.fall)
     (hok : anyOk sy (r.fr.vs n) = true) : r.fr.vs (n + 1) ∈ anyNext sy m (offTable sy m) (r.fr.vs n) := by
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have hfl := H.nums.fall_le
   by_cases hs : (r.fr.vs n).st = 0
@@ -7403,7 +7419,7 @@ theorem any_next (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
 
 /-- **From a first stand at frame `i`, the landing of a state of the first fall at `C + wallF` or later, each frame before `C + fall` meets `anyOk`**, and each frame goes
 to a next state with any input -/
-theorem any_chain (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {i : Nat} (hi : r.C < i) (hw : r.C + N.wallF ≤ i)
+theorem any_chain (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {i : Nat} (hi : r.C < i) (hw : r.C + N.wallF ≤ i)
     (hm : r.fr.vs i ∈ fallLands sy m (fallLayer sy m N.vStart (i - r.C - 1))) :
     ∀ e, i + e < r.C + N.fall → (∀ j, i ≤ j → j < i + e → r.fr.vs (j + 1) ∈ anyNext sy m (offTable sy m) (r.fr.vs j)) ∧ anyOk sy (r.fr.vs (i + e)) = true := by
   have key : ∀ n, i ≤ n → n < r.C + N.fall → (∀ j, i ≤ j → j < n → r.fr.vs (j + 1) ∈ anyNext sy m (offTable sy m) (r.fr.vs j)) →
@@ -7425,7 +7441,7 @@ theorem any_chain (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
   | succ e ih =>
     intro h
     obtain ⟨c1, c2⟩ := ih (by omega)
-    have hn := r.any_next H hr st (n := i + e) (by omega) (by omega) c2
+    have hn := r.any_next H hr st he (n := i + e) (by omega) (by omega) c2
     have hch : ∀ j, i ≤ j → j < i + (e + 1) → r.fr.vs (j + 1) ∈ anyNext sy m (offTable sy m) (r.fr.vs j) := by
       intro j h1 h2
       by_cases hje : j < i + e
@@ -7437,18 +7453,18 @@ theorem any_chain (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
 /-- **He is not on the floor during the fall, with any input.** Up to the first stand the first fall gives it (`fall_first`). After it: the first stand is away from the
 floor, so it is at frame `C + wallF` or later (`stand_late`: `stand_first` and the field `wall`), and it is the landing of a state of the first fall; from there the
 states with any input are those of `anyCheck`, none on the floor. The old field `fall_jump` -/
-theorem fall_any (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.fall) :
+theorem fall_any (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h1 : n < r.C + N.fall) :
     ¬OnFloor sy (r.fr.vs n) := by
   obtain ⟨_, hfs, _, _⟩ := fall_ok H.first
   by_cases hs : ∃ j, r.C < j ∧ j < n ∧ (r.fr.vs j).st = 0
   · obtain ⟨i, i1, i2, i3, i4⟩ := first_of (P := fun j => (r.fr.vs j).st = 0) n hs
-    have h5 := r.fall_first H hr st (n := i) (by omega) (by omega) (fun k a b => i4 k a b)
+    have h5 := r.fall_first H hr st he (n := i) (by omega) (by omega) (fun k a b => i4 k a b)
     obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
-    have hlate := r.stand_late H hr st (n := i') (by omega) (by omega) i3 h5
+    have hlate := r.stand_late H hr st he (n := i') (by omega) (by omega) i3 h5
     obtain ⟨d, rfl⟩ : ∃ d, i' = r.C + d := ⟨i' - r.C, by omega⟩
     have hns : ∀ j, r.C < j → j ≤ r.C + d → (r.fr.vs j).st ≠ 0 := fun j a b => i4 j a (by omega)
-    have hmem := r.fall_mem H hr st d (by omega) hns
-    obtain ⟨hok, h2⟩ := r.fall_next H hr st (d := d) (by omega) hns
+    have hmem := r.fall_mem H hr st he d (by omega) hns
+    obtain ⟨hok, h2⟩ := r.fall_next H hr st he (d := d) (by omega) hns
     obtain ⟨s1, _, _, _, _⟩ := fallStep_spec ((fallOk_spec hok).2 (r.fr.a (r.C + d + 1)))
     have hland : r.fr.vs (r.C + d + 1) ∈ fallLands sy m (fallLayer sy m N.vStart (r.C + d + 1 - r.C - 1)) := by
       rw [show r.C + d + 1 - r.C - 1 = d by omega]
@@ -7458,18 +7474,18 @@ theorem fall_any (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
         exact absurd i3' (by decide)
       · rw [e]
         exact mem_fallLands hmem hf
-    obtain ⟨_, hok2⟩ := r.any_chain H hr st (i := r.C + d + 1) (by omega) hlate hland (n - (r.C + d + 1)) (by omega)
+    obtain ⟨_, hok2⟩ := r.any_chain H hr st he (i := r.C + d + 1) (by omega) hlate hland (n - (r.C + d + 1)) (by omega)
     rw [show r.C + d + 1 + (n - (r.C + d + 1)) = n by omega] at hok2
     exact (anyOk_spec hok2).1
-  · exact r.fall_first H hr st hC h1 (fun j a b c => hs ⟨j, a, b, c⟩)
+  · exact r.fall_first H hr st he hC h1 (fun j a b c => hs ⟨j, a, b, c⟩)
 
 /-- **`fall_long`**: he is not on the floor during the fall. With no jump from the set of the states with no jump (`fall_nojump`), after a jump from the set of the
 states with any input from the first stand on (`fall_any`) -/
-theorem fall_long_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ n, r.C ≤ n → n < r.C + N.fall → ¬OnFloor sy (r.fr.vs n) := by
+theorem fall_long_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ n, r.C ≤ n → n < r.C + N.fall → ¬OnFloor sy (r.fr.vs n) := by
   intro n hC h1
   by_cases h : ∃ j, r.C ≤ j ∧ j < n ∧ (r.fr.inp (j + 1)).jump = true
-  · exact r.fall_any H hr st hC h1
-  · exact r.fall_nojump H hr st hC h1 (fun j a b => by
+  · exact r.fall_any H hr st he hC h1
+  · exact r.fall_nojump H hr st he hC h1 (fun j a b => by
       cases e : (r.fr.inp (j + 1)).jump with
       | false => rfl
       | true => exact absurd ⟨j, a, b, e⟩ h)
@@ -7478,19 +7494,19 @@ theorem fall_long_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.f
 is one of the first fall (`fall_mem`), from which `vstepR` is at the height `landY` and does not rise (`landCheck`); with `landQ` at the end of the move the frame ends
 on the landing (`InRoom.land`): there the vertical page is 1 (`high_fall`, `InRoom.high`), and the page and x are those of `landQ_pos`. So the state and the vertical
 speed are 0 at the frame's end; and the vertical page is 1 there (`InRoom.high`, `highCheck`), and at the start of the next frame (`InRoom.keepH`) -/
-theorem land_end_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) :
+theorem land_end_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) :
     (r.fr.vs (r.C + N.fall)).st = 0 ∧ (r.fr.vs (r.C + N.fall)).vy = 0 ∧ peek (r.fm (r.C + N.fall)) sy.Player_Y_HighPos = 1 := by
   obtain ⟨hf0, hfs, _, _⟩ := fall_ok H.first
   have hhit := H.nums.hit_ge
   have hns : ∀ j, r.C < j → j < r.C + N.fall → (r.fr.vs j).st ≠ 0 := by
     intro j h1 h2 h3
     obtain ⟨i, i1, i2, i3, i4⟩ := first_of (P := fun j => (r.fr.vs j).st = 0) (r.C + N.fall) ⟨j, h1, h2, h3⟩
-    have h5 := r.fall_first H hr st (n := i) (by omega) i2 (fun k a b => i4 k a b)
+    have h5 := r.fall_first H hr st he (n := i) (by omega) i2 (fun k a b => i4 k a b)
     obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
-    exact r.stand_off_of H hr st i' (by omega) (by omega) (Or.inl (by omega)) i3 h5 (hw i' (by omega) (by omega))
-  have hfar := r.t0_far H hr st
+    exact r.stand_off_of H hr st he i' (by omega) (by omega) (Or.inl (by omega)) i3 h5 (hw i' (by omega) (by omega))
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
-  have hmem := r.fall_mem H hr st (N.fall - 1) (by omega) (fun j a b => hns j a (by omega))
+  have hmem := r.fall_mem H hr st he (N.fall - 1) (by omega) (fun j a b => hns j a (by omega))
   have e1 : r.C + N.fall - 1 = r.C + (N.fall - 1) := by omega
   have hC : r.C ≤ r.C + (N.fall - 1) := by omega
   have ht : r.C + (N.fall - 1) < r.t0 := by omega
@@ -7510,11 +7526,11 @@ theorem land_end_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
   have hhQ : peek (PipeEntryRule.trace (r.fm (r.C + (N.fall - 1))) (r.inAt (r.C + (N.fall - 1))) j) sy.Player_Y_HighPos = 1 := by
     have hc := highCheck_spec H.high (d := N.fall - 1) (by omega) (s := VertModel.vsOf sy (r.fm (r.C + (N.fall - 1)))) (by rw [← hv0]; exact hmem)
     exact ((hr.high (r.C + (N.fall - 1)) hC hE' hst' (r.arr (r.C + (N.fall - 1))) hcl (hr.pair (r.C + (N.fall - 1)) hC (by omega)).1
-      (hr.pair (r.C + (N.fall - 1)) hC (by omega)).2 (r.high_fall H hr st hns (N.fall - 1) (by omega))).1 j hkj hq hf).trans (hc _).2
+      (hr.pair (r.C + (N.fall - 1)) hC (by omega)).2 (r.high_fall H hr st he hns (N.fall - 1) (by omega))).1 j hkj hq hf).trans (hc _).2
   have hhE : peek (PipeTransition.frame (r.fm (r.C + (N.fall - 1))) (r.inAt (r.C + (N.fall - 1)))) sy.Player_Y_HighPos = 1 := by
     have hc := highCheck_spec H.high (d := N.fall - 1) (by omega) (s := VertModel.vsOf sy (r.fm (r.C + (N.fall - 1)))) (by rw [← hv0]; exact hmem)
     exact ((hr.high (r.C + (N.fall - 1)) hC hE' hst' (r.arr (r.C + (N.fall - 1))) hcl (hr.pair (r.C + (N.fall - 1)) hC (by omega)).1
-      (hr.pair (r.C + (N.fall - 1)) hC (by omega)).2 (r.high_fall H hr st hns (N.fall - 1) (by omega))).2 (hc _).1).trans (hc _).2
+      (hr.pair (r.C + (N.fall - 1)) hC (by omega)).2 (r.high_fall H hr st he hns (N.fall - 1) (by omega))).2 (hc _).1).trans (hc _).2
   have hlc := List.all_eq_true.mp H.land _ hmem
   rw [hv0] at hlc
   generalize (peek (PipeEntryRule.trace (r.fm (r.C + (N.fall - 1))) (r.inAt (r.C + (N.fall - 1))) (r.arr (r.C + (N.fall - 1)))) sy.SavedJoypadBits &&& 0x80 != 0) = a at himp
@@ -7524,7 +7540,7 @@ theorem land_end_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
     simp only [Bool.and_eq_true, beq_iff_eq] at h
     exact h
   have hl : LandQ sy N (PipeEntryRule.trace (r.fm (r.C + (N.fall - 1))) (r.inAt (r.C + (N.fall - 1))) j) := by
-    obtain ⟨hpg, hx⟩ := r.landQ_pos H hr st hkj hq
+    obtain ⟨hpg, hx⟩ := r.landQ_pos H hr st he hkj hq
     exact ⟨hhQ, hpg, hx⟩
   have e2 := himp hya.1 hya.2 hl
   have e3 : r.C + N.fall = r.C + (N.fall - 1) + 1 := by omega
@@ -7537,17 +7553,17 @@ theorem land_end_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
     exact hhE
 
 /-- **`land_at`**: with no wall he stands at the end of the fall, on frame `C + fall` (`land_end_of`). This was the field `land_at`, and then the field `landQ` -/
-theorem land_at_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) : (r.fr.vs (r.C + N.fall)).st = 0 :=
-  (r.land_end_of H hr st hw).1
+theorem land_at_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) : (r.fr.vs (r.C + N.fall)).st = 0 :=
+  (r.land_end_of H hr st he hw).1
 
 /-- **A floor frame after the fall with no jump in its input stays on the floor**, if it starts with the vertical page 1 and the vertical speed not negative: at the end
 of its move the page is 0 and the horizontal coordinate below `landX` (`q_pos`, `floorP`), so it lands there on the floor (`InRoom.floor`). At its end he is on the floor
 with the vertical speed 0, and the next frame starts with the vertical page 1 (`InRoom.keepH`) -/
-theorem stay_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (hn : n < r.C + N.fall + N.lastG + 1 + N.rise)
+theorem stay_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (hn : n < r.C + N.fall + N.lastG + 1 + N.rise)
     (hfl : OnFloor sy (r.fr.vs n)) (hj : (r.fr.inp (n + 1)).jump = false) (hhi : peek (r.fm n) sy.Player_Y_HighPos = 1) (hvy : (r.fr.vs n).vy &&& 0x80 = 0) :
     OnFloor sy (r.fr.vs (n + 1)) ∧ (r.fr.vs (n + 1)).vy = 0 ∧ peek (r.fm (n + 1)) sy.Player_Y_HighPos = 1 := by
   have hvf := H.nums.vf.1
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have ht : n < r.t0 := by omega
   have hv0 : r.fr.vs n = VertModel.vsOf sy (r.fm n) := r.vs_fm hr hC (by omega) (by omega)
@@ -7566,7 +7582,7 @@ theorem stay_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
     rw [← e, ← hv0]
     exact hvy
   obtain ⟨jq, hkj, hq, _, himp⟩ := hr.floor n hC (by omega) hst' (r.arr n) (r.atV_of H hr hC ht) (r.jump_read hC ht hj) (hr.pair n hC (by omega)).2 hhi
-  obtain ⟨hpg, hx⟩ := r.q_pos H hr st (d := N.fall + N.lastG + 1 + N.rise) hC ht (by omega) hvf H.floorP H.landP.2 hkj hq
+  obtain ⟨hpg, hx⟩ := r.q_pos H hr st he (d := N.fall + N.lastG + 1 + N.rise) hC ht (by omega) hvf H.floorP H.landP.2 hkj hq
   obtain ⟨f1, f2, f3, f4⟩ := himp hy' hvy' hpg hx
   have hy1 : (r.fr.vs (n + 1)).y = (r.fr.vs n).y := by
     rw [hv1, hv0]
@@ -7584,15 +7600,15 @@ theorem stay_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
 
 /-- **On the floor since the end of the fall, each frame starts with the vertical page 1 and the vertical speed 0**: at the end of the fall he has landed (`land_end_of`),
 and a frame on the floor followed by one on the floor has no jump (a takeoff ends in the air: `vjump_of`, `offCheck`, `arc_facts`) and stays there (`stay_of`) -/
-theorem floor_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) : ∀ d,
+theorem floor_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) : ∀ d,
     r.C + N.fall + d < r.C + N.fall + N.lastG + 1 + N.rise → (∀ e, e ≤ d → OnFloor sy (r.fr.vs (r.C + N.fall + e))) →
     peek (r.fm (r.C + N.fall + d)) sy.Player_Y_HighPos = 1 ∧ (r.fr.vs (r.C + N.fall + d)).vy = 0
-  | 0, _, _ => ⟨(r.land_end_of H hr st hw).2.2, (r.land_end_of H hr st hw).2.1⟩
+  | 0, _, _ => ⟨(r.land_end_of H hr st he hw).2.2, (r.land_end_of H hr st he hw).2.1⟩
   | d + 1, h1, hf => by
     have hvf := H.nums.vf.1
-    have hfar := r.t0_far H hr st
+    have hfar := r.t0_far H hr st he
     have hE := r.t0_le_E H hr
-    obtain ⟨ih1, ih2⟩ := floor_run H hr st hw d (by omega) (fun e he => hf e (by omega))
+    obtain ⟨ih1, ih2⟩ := floor_run H hr st he hw d (by omega) (fun e he => hf e (by omega))
     have hf0 := hf d (by omega)
     have hf1 := hf (d + 1) (Nat.le_refl _)
     rw [show r.C + N.fall + (d + 1) = r.C + N.fall + d + 1 by omega] at hf1 ⊢
@@ -7611,7 +7627,7 @@ theorem floor_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
           rw [show r.C + N.fall + d + 1 - (r.C + N.fall + d + 1) = 0 by omega]
           exact .refl _
         exact (arc_facts H h6 (by omega)).2.2 hf1.1
-    obtain ⟨_, g2, g3⟩ := r.stay_of H hr st (n := r.C + N.fall + d) (by omega) (by omega) hf0 hj ih1 (by rw [ih2]; rfl)
+    obtain ⟨_, g2, g3⟩ := r.stay_of H hr st he (n := r.C + N.fall + d) (by omega) (by omega) hf0 hj ih1 (by rw [ih2]; rfl)
     exact ⟨g3, g2⟩
 
 theorem sub_one_ne (x : UInt8) : x - 1 ≠ x := by
@@ -7659,7 +7675,7 @@ corner at `jq`, he ends at most one pixel more right (`Collide`), or as at `jq`.
 a coordinate of `xsC`, and the frame ends `CornerEnd`. A frame that follows the model keeps the coordinate after `jq`, so it is not pushed back: it moves left. A frame that
 does not is `Stop` (`clean`), and its end of the move is that of `FrameModel.frame_readQ` (the one `PlayerSubs`): pushed back one pixel from `P + 16·v₂`, where `v₂` is at
 most the top speed, and at most 16 after a frame that is stopped or moves left; or moving left -/
-theorem low_step (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (h3 : n < r.t0)
+theorem low_step (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (h3 : n < r.t0)
     {s : Int} (hsk : SlackOK sy s) (hlow : LowS sy m N r.fr s n) (hy2 : cornerY sy N.h ≤ (r.fr.vs (n + 1)).y.toNat) {jq : Nat} (hkj : r.arr n ≤ jq)
     (hq : (PipeEntryRule.trace (r.fm n) (r.inAt n) jq).pc = sy.PlayerSubs)
     (huniq : ∀ j', r.arr n ≤ j' → (PipeEntryRule.trace (r.fm n) (r.inAt n) j').pc = sy.PlayerSubs →
@@ -7672,7 +7688,7 @@ theorem low_step (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
   have hN := H.nums
   have hF := H.corner
   have hl0 : 0 ≤ s := by have := hsk.1; omega
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have hnx := r.next hC (r.ups_lt hr hC (by omega))
   have p0 : r.fr.P n = posP sy (r.fm n) := r.P_fm hr hC (by omega) (by omega)
@@ -7689,12 +7705,12 @@ theorem low_step (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
     rw [e] at h5
     show ¬ (peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.Player_Y_Position).toNat < cornerY sy N.h
     omega
-  have hmt := r.move_top_of H hr st n hC h3
+  have hmt := r.move_top_of H hr st he n hC h3
   have hl1 := hlow.1
   have h3' := hsk.2.2
   rcases r.clean n hC h3 with hc | ⟨hs, hc⟩
   · -- the frame follows the model: nothing writes the horizontal bytes after the end of the move
-    have hf := r.follow_of_clean H hr st hC h3 (r.cleanR_of H hr hC h3 hc)
+    have hf := r.follow_of_clean H hr st he hC h3 (r.cleanR_of H hr hC h3 hc)
     have hafter := hc.after jq hkj hq
     have hPF : posP sy (PipeTransition.frame (r.fm n) (r.inAt n)) = posP sy (PipeEntryRule.trace (r.fm n) (r.inAt n) jq) := FrameModel.posP_congr hafter
     have hXF := hafter sy.Player_X_Position (by simp [FrameModel.hBytes])
@@ -7721,12 +7737,12 @@ theorem low_step (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
           omega
   · -- the frame does not follow the model: it is `Stop`, and a `TopSpeed.Frame` whose end of the move is `jq`
     have hd : inD sy (r.fr.hs n) = true := by
-      have h := r.inD_of H hr st (n - r.C) (by omega)
+      have h := r.inD_of H hr st he (n - r.C) (by omega)
       rwa [show r.C + (n - r.C) = n by omega] at h
     have hR := r.readR_of H hr hC h3 hd hc
     obtain ⟨idle, hT⟩ := r.inTime_of H hr
     obtain ⟨f, kB, e1, e2, e3, _, _, _, hpcB, hfB, eP2, ev2, _⟩ := FrameModel.frame_readQ H.model H.fric hR (r.before_of H hr hC h3 hR.at_frame.pc)
-      (hT n hC h3 hR.at_frame.pc) (r.far_of H hr st hC h3)
+      (hT n hC h3 hR.at_frame.pc) (r.far_of H hr st he hC h3)
     have hjB : r.arr n + kB = jq := huniq _ (Nat.le_add_right _ _) hpcB hfB
     have hco : FrameModel.Collide sy (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n + kB)) (PipeTransition.frame (r.fm n) (r.inAt n)) :=
       hc.collide (r.arr n + kB) (Nat.le_add_right _ _) hpcB
@@ -7832,19 +7848,19 @@ gives its one end of the move `jq`. If he is left of the corner at `jq`, he ends
 past the corner (`move_top`, the slack): the page 0 and a coordinate of `xsC`, and the frame ends `CornerEnd`. A frame that follows the model keeps the coordinate after
 `jq`, so it is not pushed back: it moves left. A frame that does not is `Stop` (`clean`), and its end of the move is that of `FrameModel.frame_readQ` (the one `PlayerSubs`):
 pushed back one pixel from `P + 16·v₂`, where `v₂` is at most the top speed, and at most 16 after a frame that is stopped or moves left; or moving left -/
-theorem low_floor_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) {n : Nat}
+theorem low_floor_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) {n : Nat}
     (h1 : r.C + N.hitF ≤ n + 1) (h2 : n + 1 ≤ r.C + N.fall + 1 + N.rise) (h3 : n < r.t0)
     (hall : ∀ j, r.C + N.fall ≤ j → j ≤ n + 1 → OnFloor sy (r.fr.vs j)) {s : Int} (hsk : SlackOK sy s) (hlow : LowS sy m N r.fr s n) : LowS sy m N r.fr s (n + 1) := by
   have hN := H.nums
   have hF := H.corner
   have hvf := hN.vf.1
   have hg := hN.hit_ge
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have hC : r.C ≤ n := by omega
   have hfl0 := hall n (by omega) (by omega)
   have hfl1 := hall (n + 1) (by omega) (Nat.le_refl _)
-  have hfr := r.floor_run H hr st hw (n - (r.C + N.fall)) (by omega) (fun e he => hall _ (by omega) (by omega))
+  have hfr := r.floor_run H hr st he hw (n - (r.C + N.fall)) (by omega) (fun e he => hall _ (by omega) (by omega))
   rw [show r.C + N.fall + (n - (r.C + N.fall)) = n by omega] at hfr
   have hj : (r.fr.inp (n + 1)).jump = false := by
     cases hj : (r.fr.inp (n + 1)).jump with
@@ -7880,7 +7896,7 @@ theorem low_floor_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.f
     have h5 := hfl1.2
     have h6 := hN.corner_le
     omega
-  exact low_step r H hr st hC h3 hsk hlow hy2 hkj hq huniq (himp hy' hvy')
+  exact low_step r H hr st he hC h3 hsk hlow hy2 hkj hq huniq (himp hy' hvy')
 
 /-- the frame of an arc's state: on frame `n` of a jump from the floor, before its last low frame, the vertical state at frame `n`'s end and its `vstep` with A at the
 player's routine are states of the jump's first frames (`VertAir.arcSet`), rising; and frame `n + 1` ends on that `vstep` (as `varc_of`) -/
@@ -7938,17 +7954,17 @@ theorem high_next (hr : r.InRoom) {n : Nat} (hC : r.C ≤ n) (ht : n < r.t0) (hE
 /-- **`low_jump`**: with no wall, the frames of a jump from the floor after the fall, while every frame of the jump ends at `cornerY + 16` or below, are `LowAt` after a
 takeoff from a frame `T` that is `LowAt`. Each frame keeps the vertical page 1 (`floor_run` at `T`, `InRoom.highJ` for the takeoff, `InRoom.highA` in the air, on the
 states of `varc_at`), and comes to the end of its move once and ends `CornerEnd` at the block's left side: so it is `LowAt` (`low_step`). -/
-theorem low_jump_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) {T n : Nat} (h0 : r.C + N.fall ≤ T) (h1 : T < n)
+theorem low_jump_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) {T n : Nat} (h0 : r.C + N.fall ≤ T) (h1 : T < n)
     (h2 : n ≤ r.C + N.fall + 1 + N.rise) (h3 : n ≤ r.t0) (hfl : ∀ j, r.C + N.fall ≤ j → j ≤ T → OnFloor sy (r.fr.vs j))
     (harc : ∀ j, T < j → j ≤ n → OnArc sy m N r.fr T j) (hylo : ∀ j, T < j → j ≤ n → cornerY sy N.h + 16 ≤ (r.fr.vs j).y.toNat)
     {s : Int} (hsk : SlackOK sy s) (hT : LowS sy m N r.fr s T) : LowS sy m N r.fr s n := by
   have hN := H.nums
   have hvf := hN.vf.1
-  have hfar := r.t0_far H hr st
+  have hfar := r.t0_far H hr st he
   have hE := r.t0_le_E H hr
   have hr8 := hN.rise_lt
   -- the takeoff frame `T + 1`: the vertical page 1, and `LowAt`
-  have hfr := r.floor_run H hr st hw (T - (r.C + N.fall)) (by omega) (fun e he => hfl _ (by omega) (by omega))
+  have hfr := r.floor_run H hr st he hw (T - (r.C + N.fall)) (by omega) (fun e he => hfl _ (by omega) (by omega))
   rw [show r.C + N.fall + (T - (r.C + N.fall)) = T by omega] at hfr
   have hfT := hfl T h0 (Nat.le_refl _)
   have hCT : r.C ≤ T := by omega
@@ -7957,7 +7973,7 @@ theorem low_jump_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
     | true => rfl
     | false =>
       exfalso
-      have h5 := (r.stay_of H hr st (n := T) hCT (by omega) hfT hj hfr.1 (by rw [hfr.2]; rfl)).1
+      have h5 := (r.stay_of H hr st he (n := T) hCT (by omega) hfT hj hfr.1 (by rw [hfr.2]; rfl)).1
       exact (arc_facts H (harc (T + 1) (by omega) (by omega)) (by omega)).2.2 h5.1
   have hv0 : r.fr.vs T = VertModel.vsOf sy (r.fm T) := r.vs_fm hr hCT (by omega) (by omega)
   have hyT : peek (r.fm T) sy.Player_Y_Position = (groundY sy).toUInt8 := by
@@ -7969,7 +7985,7 @@ theorem low_jump_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
     exact hjT
   obtain ⟨hhJ, jq, hkj, hq, _, huniq, himp⟩ := hr.highJ T hCT (by omega) (r.arr T) (r.atV_of H hr hCT (by omega)) hjr hfr.1 hyT
   have hy2 : cornerY sy N.h ≤ (r.fr.vs (T + 1)).y.toNat := by have := hylo (T + 1) (by omega) (by omega); omega
-  have hL1 := low_step r H hr st hCT (by omega) hsk hT hy2 hkj hq huniq himp
+  have hL1 := low_step r H hr st he hCT (by omega) hsk hT hy2 hkj hq huniq himp
   have hH1 := high_next r hr hCT (by omega) (by omega) hhJ
   -- the frames in the air: by induction
   have step : ∀ d, T + 1 + d ≤ n → LowS sy m N r.fr s (T + 1 + d) ∧ peek (r.fm (T + 1 + d)) sy.Player_Y_HighPos = 1 := by
@@ -7996,42 +8012,42 @@ theorem low_jump_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
       have hyl := hylo (T + 1 + d + 1) (by omega) (by omega)
       have hy2 : cornerY sy N.h ≤ (r.fr.vs (T + 1 + d + 1)).y.toNat := by omega
       rw [hv1] at hyl
-      exact ⟨low_step r H hr st hCn hta hsk hL hy2 hkj hq huniq (fun hpg hx => himp hpg hx hyl), high_next r hr hCn hta (by omega) hhA⟩
+      exact ⟨low_step r H hr st he hCn hta hsk hL hy2 hkj hq huniq (fun hpg hx => himp hpg hx hyl), high_next r hr hCn hta (by omega) hhA⟩
   have := (step (n - (T + 1)) (by omega)).1
   rwa [show T + 1 + (n - (T + 1)) = n by omega] at this
 
 /-- **`vfloor`**: with no wall, a frame after the fall that starts on the floor, when he has stood on the floor since the end of the fall, is `VFrame`. With a jump in its
 input it takes off (`takeoff_of`); with none it stays on the floor (`stay_of`, with the vertical page and the vertical speed of `floor_run`), with a ground input
 (`gnd_in_of`). Once a field of `RoomRun` -/
-theorem vfloor_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) {n : Nat} (h1 : r.C + N.fall ≤ n)
+theorem vfloor_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) {n : Nat} (h1 : r.C + N.fall ≤ n)
     (h2 : n < r.C + N.fall + N.lastG + 1 + N.rise) (hall : ∀ j, r.C + N.fall ≤ j → j ≤ n → OnFloor sy (r.fr.vs j)) : VFrame sy m N r.fr n := by
   have hvf := H.nums.vf.1
   have hfl := hall n h1 (Nat.le_refl _)
   cases hj : (r.fr.inp (n + 1)).jump with
-  | true => exact r.takeoff_of H hr st (by omega) (by omega) hfl hj
+  | true => exact r.takeoff_of H hr st he (by omega) (by omega) hfl hj
   | false =>
-    obtain ⟨g1, g2⟩ := r.gnd_in_of H hr st (by omega) (by omega) hfl.1
-    have hfr := r.floor_run H hr st hw (n - (r.C + N.fall)) (by omega) (fun e he => hall _ (by omega) (by omega))
+    obtain ⟨g1, g2⟩ := r.gnd_in_of H hr st he (by omega) (by omega) hfl.1
+    have hfr := r.floor_run H hr st he hw (n - (r.C + N.fall)) (by omega) (fun e he => hall _ (by omega) (by omega))
     rw [show r.C + N.fall + (n - (r.C + N.fall)) = n by omega] at hfr
-    have hs := r.stay_of H hr st (by omega) h2 hfl hj hfr.1 (by rw [hfr.2]; rfl)
+    have hs := r.stay_of H hr st he (by omega) h2 hfl hj hfr.1 (by rw [hfr.2]; rfl)
     exact VFrame.stay hfl hs.1 ⟨g1, g2, hj⟩
 
 /-- **`floor_at`**: with no wall the fall ends on the floor. A stand before `C + fall` would be the first stand, not on the floor (`fall_first`), so a frame stopped
 by a side (`stand_off_of`); with no wall there is none. So frame `C + fall` is `vstepR` of the first fall or its landing, and he stands there (`land_at`): the landing,
 on the floor's height (`fallCheck`) -/
-theorem floor_at_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (hw : NoWall sy m N r.fr r.C) : OnFloor sy (r.fr.vs (r.C + N.fall)) := by
+theorem floor_at_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) (hw : NoWall sy m N r.fr r.C) : OnFloor sy (r.fr.vs (r.C + N.fall)) := by
   obtain ⟨hf0, hfs, _, _⟩ := fall_ok H.first
   have hhit := H.nums.hit_ge
   have hns : ∀ j, r.C < j → j < r.C + N.fall → (r.fr.vs j).st ≠ 0 := by
     intro j h1 h2 h3
     obtain ⟨i, i1, i2, i3, i4⟩ := first_of (P := fun j => (r.fr.vs j).st = 0) (r.C + N.fall) ⟨j, h1, h2, h3⟩
-    have h5 := r.fall_first H hr st (n := i) (by omega) i2 (fun k a b => i4 k a b)
+    have h5 := r.fall_first H hr st he (n := i) (by omega) i2 (fun k a b => i4 k a b)
     obtain ⟨i', rfl⟩ : ∃ i', i = i' + 1 := ⟨i - 1, by omega⟩
-    exact r.stand_off_of H hr st i' (by omega) (by omega) (Or.inl (by omega)) i3 h5 (hw i' (by omega) (by omega))
-  obtain ⟨hok, h2⟩ := r.fall_next H hr st (d := N.fall - 1) (by omega) (fun j a b => hns j a (by omega))
+    exact r.stand_off_of H hr st he i' (by omega) (by omega) (Or.inl (by omega)) i3 h5 (hw i' (by omega) (by omega))
+  obtain ⟨hok, h2⟩ := r.fall_next H hr st he (d := N.fall - 1) (by omega) (fun j a b => hns j a (by omega))
   obtain ⟨s1, _, _, _, s5⟩ := fallStep_spec ((fallOk_spec hok).2 (r.fr.a (r.C + (N.fall - 1) + 1)))
   have e0 : r.C + (N.fall - 1) + 1 = r.C + N.fall := by omega
-  have hl := r.land_at_of H hr st hw
+  have hl := r.land_at_of H hr st he hw
   rw [← e0] at hl ⊢
   rcases h2 with e | ⟨_, e⟩
   · rw [e, s1] at hl
@@ -8062,7 +8078,7 @@ theorem off_ab_of (H : Checks sy m N) (hr : r.InRoom) {n : Nat} (hC : r.C ≤ n)
 `V ≤ stopPhi`: stopped, `|V| ≤ Φ ≤ stopPhi`; moving left, `V < 0`. A frame that follows `hstep` ends with `V' < 17·256`: from a stop `|V'| ≤ Φ' ≤ Φ + gFast`
 (`Potential.stepOk`), from moving left `V' ≤ gFast` (`gainCheck`, the input is an air input: `air_in_of`); so `16·v' ≤ 256`. A frame that does not is a `TopSpeed.Frame`
 (`FrameModel.frame_readR`): `V₂ ≤ max(V, 0) + amax < 17·256`, so `P₂ ≤ P + 256`, and the collision leaves `P₂`, `P₂ − 256`, or at most `P + 256` -/
-theorem push_one_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {n : Nat} (hC : r.C ≤ n) (ht : n < r.t0) (hsF : n < r.C + N.standF)
+theorem push_one_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n) (ht : n < r.t0) (hsF : n < r.C + N.standF)
     (hst : (r.fr.vs n).st ≠ 0) (hn : Stop sy m N r.fr n ∨ sbyte (r.fr.hs n).v < 0) : r.fr.P (n + 1) ≤ r.fr.P n + 256 := by
   have hF := H.corner
   have hsm := hF.small
@@ -8070,7 +8086,7 @@ theorem push_one_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
   have hE := r.t0_le_E H hr
   have eg : gFast sy m = amax sy m := rfl
   have hdn : inD sy (r.fr.hs n) = true := by
-    have h := r.inD_of H hr st (n - r.C) (by omega)
+    have h := r.inD_of H hr st he (n - r.C) (by omega)
     rwa [show r.C + (n - r.C) = n by omega] at h
   have hfn := (r.fr.hs n).f.toNat_lt
   -- at the start: `V ≤ stopPhi`
@@ -8082,7 +8098,7 @@ theorem push_one_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
       omega
   rcases r.clean n hC ht with hc | ⟨_, hc⟩
   · -- the frame follows `hstep`
-    obtain ⟨hi, hh, hP⟩ := r.follow_of_clean H hr st hC ht (r.cleanR_of H hr hC ht hc)
+    obtain ⟨hi, hh, hP⟩ := r.follow_of_clean H hr st he hC ht (r.cleanR_of H hr hC ht hc)
     have hV1 : V (r.fr.hs (n + 1)) < 17 * 256 := by
       rcases hn with ⟨_, hphi, _⟩ | hneg
       · have hok := H.air.pot.check _ hdn _ hi
@@ -8092,7 +8108,7 @@ theorem push_one_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
         have h2 := phi_ge H.air.pot (r.fr.hs (n + 1))
         have h3 : V (r.fr.hs (n + 1)) ≤ ((V (r.fr.hs (n + 1))).natAbs : Int) := by omega
         omega
-      · have hai := r.air_in_of H hr st n hC hsF hst
+      · have hai := r.air_in_of H hr st he n hC hsF hst
         have h1 := gain_of_check H.standW.sp H.normI hF.gain1 hF.gain2 hF.gain3 _ hdn hneg _ hi (by rw [hai.2.1]; decide)
         rw [← hh] at h1
         omega
@@ -8104,7 +8120,7 @@ theorem push_one_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
     have hR := r.readR_of H hr hC ht hdn hc
     obtain ⟨idle, hT⟩ := r.inTime_of H hr
     obtain ⟨f, e1, e2, e3, _, _, e6⟩ := FrameModel.frame_readR H.model H.fric hR (r.before_of H hr hC ht hR.at_frame.pc) (hT n hC ht hR.at_frame.pc)
-      (r.far_of H hr st hC ht)
+      (r.far_of H hr st he hC ht)
     have eV : V (r.fr.hs n) = 256 * f.v + f.f := by
       rw [e1, e2, r.hs_fm hr hC (by omega) (by omega)]
       rfl
@@ -8139,7 +8155,7 @@ theorem capped_of_phi (H : Checks sy m N) {s : HS} {X : Int} (h1 : phi sy m s �
   omega
 
 /-- **Through the fall the speed is below the air threshold, and a stand in the fall is a stop** -/
-theorem cap_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ d, d ≤ N.fall → r.C + d ≤ r.t0 →
+theorem cap_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ d, d ≤ N.fall → r.C + d ≤ r.t0 →
     capped sy (r.fr.hs (r.C + d)) = true ∧ (d < N.fall → (r.fr.vs (r.C + d)).st = 0 → phi sy m (r.fr.hs (r.C + d)) ≤ N.stopPhi)
   | 0, _, _ => by
     refine ⟨(r.start_fallR H st).cap, fun _ h0 => ?_⟩
@@ -8149,12 +8165,12 @@ theorem cap_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
     rw [hv] at h0
     exact absurd h0 (by decide)
   | d + 1, h1, h2 => by
-    obtain ⟨ic, ip⟩ := cap_fall H hr st d (by omega) (by omega)
+    obtain ⟨ic, ip⟩ := cap_fall H hr st he d (by omega) (by omega)
     have hfl := H.nums.fall_le
     have hsc := H.nums.stop_cap
     rw [show r.C + (d + 1) = r.C + d + 1 by omega]
-    have hD := r.inD_of H hr st d (by omega)
-    rcases r.frames_of H hr st (r.C + d) (by omega) (by omega) with hf | hs
+    have hD := r.inD_of H hr st he d (by omega)
+    rcases r.frames_of H hr st he (r.C + d) (by omega) (by omega) with hf | hs
     · obtain ⟨hi, hh, hP⟩ := hf
       have hcap : capped sy (r.fr.hs (r.C + d + 1)) = true := by
         rw [hh]
@@ -8163,20 +8179,20 @@ theorem cap_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
           have hok := H.air.pot.check _ hD _ hi
           simp only [Potential.stepOk, Bool.and_eq_true, decide_eq_true_eq] at hok
           exact capped_of_phi H (X := N.stopPhi + gFast sy m) (by have := hok.1.1.2; omega) hsc
-        · have hai := r.air_in_of H hr st (r.C + d) (by omega) (by omega) hst
+        · have hai := r.air_in_of H hr st he (r.C + d) (by omega) (by omega) hst
           rcases step_cap H.air hD ic hi with h3 | ⟨h3, _⟩
           · exact h3
           · simp [isAir, hai.2.1] at h3
       refine ⟨hcap, fun hd h0 => ?_⟩
       exfalso
-      have hnf := r.fall_long_of H hr st (r.C + d + 1) (by omega) (by omega)
-      exact r.stand_off_of H hr st (r.C + d) (by omega) (by omega) (Or.inl (by omega)) h0 hnf ⟨hi, hh, hP⟩
+      have hnf := r.fall_long_of H hr st he (r.C + d + 1) (by omega) (by omega)
+      exact r.stand_off_of H hr st he (r.C + d) (by omega) (by omega) (Or.inl (by omega)) h0 hnf ⟨hi, hh, hP⟩
     · refine ⟨?_, fun _ _ => hs.2.1⟩
       have h3 := hs.2.1
       exact capped_of_phi H h3 H.nums.stop_small
 
 /-- **The stored speed through the fall is below the air threshold**, when no frame up to it comes to its player's routine with the side it presses masked -/
-theorem ab_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ d, d ≤ N.fall → r.C + d < r.t0 →
+theorem ab_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ d, d ≤ N.fall → r.C + d < r.t0 →
     (∀ k, r.C < k → k ≤ r.C + d → ¬MaskedAt sy m (PipeEntryRule.trace (r.fm (k - 1)) (r.inAt (k - 1)) (r.arr (k - 1)))) →
     r.fr.ab (r.C + d) < sy.AirFastSpeed.toNat
   | 0, _, h2, _ => by
@@ -8188,20 +8204,20 @@ theorem ab_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
     have := H.nums.air_pos
     simpa using this
   | d + 1, h1, h2, hm => by
-    have ih := ab_fall H hr st d (by omega) (by omega) (fun k a b => hm k a (by omega))
+    have ih := ab_fall H hr st he d (by omega) (by omega) (fun k a b => hm k a (by omega))
     have hsc := H.nums.stop_cap
     have hair := H.nums.amax_air
     rw [show r.C + (d + 1) = r.C + d + 1 by omega] at hm ⊢
     have hC : r.C ≤ r.C + d := by omega
     rcases r.clean (r.C + d) hC (by omega) with hcw | ⟨_, hrw⟩
-    · rw [r.ab_cleanW H hr st hC (by omega) hcw]
-      have := (r.cap_fall H hr st (d + 1) h1 (by omega)).1
+    · rw [r.ab_cleanW H hr st he hC (by omega) hcw]
+      have := (r.cap_fall H hr st he (d + 1) h1 (by omega)).1
       rw [show r.C + (d + 1) = r.C + d + 1 by omega] at this
       simpa [capped] using this
     · by_cases hat : FrameModel.AtCtrl sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (PipeEntryRule.trace (r.fm (r.C + d)) (r.inAt (r.C + d)) (r.arr (r.C + d)))
-      · rw [r.ab_fresh H hr st hC (by omega) hrw hat]
-        obtain ⟨ic, ip⟩ := r.cap_fall H hr st d (by omega) (by omega)
-        have hD := r.inD_of H hr st d (by omega)
+      · rw [r.ab_fresh H hr st he hC (by omega) hrw hat]
+        obtain ⟨ic, ip⟩ := r.cap_fall H hr st he d (by omega) (by omega)
+        have hD := r.inD_of H hr st he d (by omega)
         have hi : r.fr.inp (r.C + d + 1) ∈ inputs := by
           rw [r.read_inp hC (by omega)]
           exact readIn_mem sy _
@@ -8211,7 +8227,7 @@ theorem ab_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
             have hok := H.air.pot.check _ hD _ hi
             simp only [Potential.stepOk, Bool.and_eq_true, decide_eq_true_eq] at hok
             exact capped_of_phi H (X := N.stopPhi + gFast sy m) (by have := hok.1.1.2; omega) hsc
-          · have hai := r.air_in_of H hr st (r.C + d) hC (by have := H.nums.fall_le; omega) hst
+          · have hai := r.air_in_of H hr st he (r.C + d) hC (by have := H.nums.fall_le; omega) hst
             rcases step_cap H.air hD ic hi with h3 | ⟨h3, _⟩
             · exact h3
             · simp [isAir, hai.2.1] at h3
@@ -8222,7 +8238,7 @@ theorem ab_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
           have := hm (r.C + d + 1) (by omega) (Nat.le_refl _)
           rw [show r.C + d + 1 - 1 = r.C + d by omega] at this
           exact this ⟨hat, habs⟩
-        · rcases r.ab_stale H hr st hC (by omega) hrw habs with h5 | ⟨_, _, h7⟩
+        · rcases r.ab_stale H hr st he hC (by omega) hrw habs with h5 | ⟨_, _, h7⟩
           · omega
           · rw [h7]
             exact ih
@@ -8232,7 +8248,7 @@ theorem ab_fall (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
 before that frame (`ab_fresh`). Round 33: after a frame that follows the model it is `|v|` (`ab_cleanW`), and after a stop with a stale stored speed it is at most one adder
 and a fraction (`ab_stale`, below the air threshold by `NumFacts.amax_air`), unless that frame is in the air with neither Left nor Right; the field is asked only on the
 other frames -/
-theorem ab_of_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : ∀ n, r.C ≤ n → n < r.t0 → r.fr.ab n = (sbyte (r.fr.hs n).v).natAbs ∨
+theorem ab_of_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) : ∀ n, r.C ≤ n → n < r.t0 → r.fr.ab n = (sbyte (r.fr.hs n).v).natAbs ∨
     (Stop sy m N r.fr (n + 1) ∧ (r.C + N.fall ≤ n → n + 1 < r.C + N.hitF →
       r.fr.ab n < sy.AirFastSpeed.toNat ∨ (r.C < n ∧ r.fr.ab n = (sbyte (hstep sy m (r.fr.hs (n - 1)) (r.fr.inp n)).v).natAbs))) := by
   intro n h1 h2
@@ -8246,15 +8262,15 @@ theorem ab_of_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
       · obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
         rcases r.clean n' (by omega) (by omega) with hcw | ⟨_, hrw⟩
         · -- round 33: after a frame that follows the model the stored speed is `|v|` (`ab_cleanW`)
-          exact Or.inl (r.ab_cleanW H hr st (by omega) h2 hcw)
+          exact Or.inl (r.ab_cleanW H hr st he (by omega) h2 hcw)
         · refine Or.inr ⟨h3.1, fun h0 h4 => ?_⟩
           rw [Nat.add_sub_cancel]
           by_cases hat : FrameModel.AtCtrl sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (PipeEntryRule.trace (r.fm n') (r.inAt n') (r.arr n'))
-          · exact Or.inr ⟨by omega, r.ab_fresh H hr st (by omega) h2 hrw hat⟩
+          · exact Or.inr ⟨by omega, r.ab_fresh H hr st he (by omega) h2 hrw hat⟩
           · -- round 33: a stale stored speed: the friction from the speed 0 (`ab_stale`), or the field
             by_cases habs : peek (PipeEntryRule.trace (r.fm n') (r.inAt n') (r.arr n')) sy.Player_XSpeedAbsolute = TopSpeed.absB (peek (PipeEntryRule.trace (r.fm n') (r.inAt n') (r.arr n')) sy.Player_X_Speed)
             · exact Or.inl (r.ab_early (n' + 1) h0 h4 h2 hc (by rw [Nat.add_sub_cancel]; exact hat) (by rw [Nat.add_sub_cancel]; exact Or.inl habs))
-            · rcases r.ab_stale H hr st (by omega) h2 hrw habs with h5 | ⟨h5, h6, h7⟩
+            · rcases r.ab_stale H hr st he (by omega) h2 hrw habs with h5 | ⟨h5, h6, h7⟩
               · left
                 omega
               · -- round 34: carried in the air with neither side, below the threshold through the fall (`ab_fall`), unless an earlier frame was masked
@@ -8263,7 +8279,7 @@ theorem ab_of_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
                 · left
                   rw [h7]
                   have h3f := H.nums.hit_three
-                  have hb := r.ab_fall H hr st (n' - r.C) (by omega) (by omega) (fun k a b hk => hmk ⟨k, a, by omega, hk⟩)
+                  have hb := r.ab_fall H hr st he (n' - r.C) (by omega) (by omega) (fun k a b hk => hmk ⟨k, a, by omega, hk⟩)
                   rwa [show r.C + (n' - r.C) = n' by omega] at hb
       · exact Or.inr ⟨h3.1, fun h0 => absurd h0 hn⟩
 
@@ -8895,7 +8911,7 @@ theorem vfd_keep (H : Checks sy m N) (hr : r.InRoom) {T : Nat} (hC : r.C ≤ T) 
 /-- **From the takeoff on the block's top to `t0 − 1`** (round 37): the stand at `T` ends `SlowAt` when the takeoff at `T + 1` read a stored speed below the threshold
 (the stored speed there is that of the stand's end; `absOr0`: at the end of a frame before `t0` the stored speed is `|v|` or the speed is 0), and the frames up to
 `t0 − 1`, the takeoff and those in the air, keep it (`air_frame`, with `clean` after their end of the move: `collide_clean`) -/
-theorem slow_start (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {T : Nat} (hC : r.C ≤ T) (hT : T + 1 < r.t0)
+theorem slow_start (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {T : Nat} (hC : r.C ≤ T) (hT : T + 1 < r.t0)
     (hair : ∀ j, T < j → j < r.t0 → (r.vE j).st ≠ 0)
     (hjT : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T))).jump = true)
     (habs : (peek (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T)) sy.Player_XSpeedAbsolute).toNat < sy.AirFastSpeed.toNat) :
@@ -8904,7 +8920,7 @@ theorem slow_start (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe 
     have hE := r.t0_le_E H hr
     have hpc := r.arr_pc hr hC (by omega)
     have eS := hr.absBefore T hC (by omega) _ hpc
-    have hJ := r.absOr0 H hr st (T - r.C) (by omega)
+    have hJ := r.absOr0 H hr st he (T - r.C) (by omega)
     rw [show r.C + (T - r.C) = T by omega] at hJ
     have e1 := hr.absKeep T hC (by omega)
     have e2 : peek (r.fm T) sy.Player_X_Speed = peek (r.fe T) sy.Player_X_Speed := congrArg Potential.HS.v (hr.keep T hC (by omega)).1
@@ -8923,7 +8939,7 @@ theorem slow_start (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe 
         rw [h0]
         omega
   | i + 1, hi => by
-    have ih := slow_start H hr st hC hT hair hjT habs i (by omega)
+    have ih := slow_start H hr st he hC hT hair hjT habs i (by omega)
     have hE := r.t0_le_E H hr
     have hn : r.C ≤ T + i := by omega
     have hEn : T + i < r.E := by omega
@@ -8944,6 +8960,116 @@ theorem slow_start (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe 
       exact r.next hn (r.ups_lt hr hn hEn)
     rw [← enx] at b3
     exact r.slowAt_fm hr (by omega) (by omega) (b3 (by omega))
+
+/-- (round 43, page `1-1/c-7-8-11-WallClimb.md`) **in the jump state the jump's origin stays**: from frame `T + 1` to frame `T + 1 + k` before the entry, every
+frame ending in the jump state, the origin is that of frame `T + 1` (`InRoom.air`, `OffStand.air_keep`; a landing would end standing) -/
+theorem origin_keep (H : Checks sy m N) (hr : r.InRoom) {T : Nat} (hC : r.C ≤ T) :
+    ∀ k, T + 1 + k < r.E → (∀ j, T < j → j ≤ T + 1 + k → (r.vE j).st = 1) → (r.vE (T + 1 + k)).origin = (r.vE (T + 1)).origin
+  | 0, _, _ => rfl
+  | k + 1, hE, hall => by
+    have ih := origin_keep H hr hC k (by omega) (fun j h1 h2 => hall j h1 (by omega))
+    have hs := hall (T + 1 + k) (by omega) (by omega)
+    have hs' := hall (T + 1 + k + 1) (by omega) (by omega)
+    obtain ⟨a, _, e⟩ := r.air_E hr (n := T + 1 + k) (by omega) (by omega) (by rw [hs]; decide)
+    have hk := OffStand.air_keep H.keepA (s := r.vE (T + 1 + k)) (Or.inl hs) a
+    rw [show T + 1 + (k + 1) = T + 1 + k + 1 by omega]
+    rcases e with e | ⟨_, e⟩
+    · rw [e]
+      exact hk.2.1.trans ih
+    · rw [e] at hs'
+      have : (VertAir.land (vstepR sy m (r.vE (T + 1 + k)) a)).st = 0 := rfl
+      rw [this] at hs'
+      exact absurd hs' (by decide)
+
+/-- (round 43) **where a slow takeoff begins**: the stand at `T` before `t0`, when the takeoff at `T + 1` reads a stored speed below the threshold, is `SlowAt` where
+frame `T + 1` begins: the stored speed there is that of the stand's end, and at the end of a frame before `t0` the stored speed is `|v|` or the speed is 0 (`absOr0`).
+The first step of `slow_start` -/
+theorem slow_take (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {T : Nat} (hC : r.C ≤ T) (hT : T + 1 < r.t0)
+    (habs : (peek (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T)) sy.Player_XSpeedAbsolute).toNat < sy.AirFastSpeed.toNat) : SlowAt sy (r.fm T) := by
+  have hE := r.t0_le_E H hr
+  have hpc := r.arr_pc hr hC (by omega)
+  have eS := hr.absBefore T hC (by omega) _ hpc
+  have hJ := r.absOr0 H hr st he (T - r.C) (by omega)
+  rw [show r.C + (T - r.C) = T by omega] at hJ
+  have e1 := hr.absKeep T hC (by omega)
+  have e2 : peek (r.fm T) sy.Player_X_Speed = peek (r.fe T) sy.Player_X_Speed := congrArg Potential.HS.v (hr.keep T hC (by omega)).1
+  have ha17 := (FrameModel.airFacts_of H.airM).a17
+  refine ⟨?_, ?_⟩
+  · rw [← eS]
+    omega
+  · rw [e2]
+    rcases hJ with h | h
+    · rw [← FrameModel.absB_toNat, ← h, ← e1, ← eS]
+      omega
+    · rw [h]
+      show (sbyte 0).natAbs + 1 ≤ _
+      have h0 : sbyte 0 = 0 := rfl
+      rw [h0]
+      omega
+
+/-- (round 43) **one frame below the threshold**: a frame before `t0` that begins `SlowAt`, in the air or with a jump at its player's routine, ends so, and so the next
+frame begins so (`air_frame`, `collide_clean`, `slowAt_fm`) -/
+theorem slow_next (H : Checks sy m N) (hr : r.InRoom) {j : Nat} (hC : r.C ≤ j) (ht : j + 1 < r.t0)
+    (hair : peek (r.fm j) sy.Player_State ≠ 0 ∨ (FrameModel.readIn sy (PipeEntryRule.trace (r.fm j) (r.inAt j) (r.arr j))).jump = true)
+    (hK : SlowAt sy (r.fm j)) : SlowAt sy (r.fm (j + 1)) := by
+  have hE := r.t0_le_E H hr
+  obtain ⟨_, _, b3⟩ := r.air_frame H hr hC (by omega) hair hK (r.collide_clean hC (by omega))
+  have enx : r.fe (j + 1) = PipeTransition.frame (r.fm j) (r.inAt j) := r.next hC (r.ups_lt hr hC (by omega))
+  rw [← enx] at b3
+  exact r.slowAt_fm hr (by omega) (by omega) (b3 (by omega))
+
+/-- (round 43) **below the threshold through the air**: from `SlowAt` where frame `j + 1` begins, with every frame from `j` to `n − 1` ending in the air, every frame up
+to `n + 1` begins `SlowAt` (`slow_next`) -/
+theorem slow_keep (H : Checks sy m N) (hr : r.InRoom) {j n : Nat} (hC : r.C ≤ j) (hn : n < r.t0)
+    (hair : ∀ i, j ≤ i → i < n → (r.vE i).st ≠ 0) (hK : SlowAt sy (r.fm j)) : ∀ i, j + i ≤ n → SlowAt sy (r.fm (j + i))
+  | 0, _ => hK
+  | i + 1, hi => by
+    have ih := slow_keep H hr hC hn hair hK i (by omega)
+    have hE := r.t0_le_E H hr
+    have hs : peek (r.fm (j + i)) sy.Player_State ≠ 0 := by
+      have e := r.vE_fm hr (n := j + i) (by omega) (by omega)
+      have e2 : peek (r.fm (j + i)) sy.Player_State = (VertModel.vsOf sy (r.fm (j + i))).st := rfl
+      rw [e2, e]
+      exact hair (j + i) (by omega) (by omega)
+    rw [show j + (i + 1) = j + i + 1 by omega]
+    exact r.slow_next H hr (by omega) (by omega) (Or.inl hs) ih
+
+/-- (round 43, page `1-1/c-7-8-11-WallClimb.md`) **The old field `slowJump`**: a frame before `t0` that starts in a jump whose origin is neither the floor's height nor
+the block's top's moves him at most `16·(A − 1)` to the right. Back to the takeoff (`jump_back`); the jump keeps its origin (`origin_keep`); the takeoff frame ends
+`SlowAt` (below the threshold: `slow_take`, `slow_next`; at or above it: the field `fastTake`), `SlowAt` stays through the jump (`slow_keep`), and from `SlowAt` a frame in
+the air moves at most `16·(A − 1)` (`air_frame`; the position is at least 8 px, `far_of`) -/
+theorem slowJump_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
+    ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st = 1 → (r.vE n).origin.toNat ≠ groundY sy → (r.vE n).origin.toNat ≠ standY sy N.h →
+      r.fr.P (n + 1) ≤ r.fr.P n + 16 * ((sy.AirFastSpeed.toNat : Int) - 1) := by
+  intro n hC hn h1 hoF hoT
+  have hE0 := r.t0_le_E H hr
+  have h1' : (r.vE (r.C + (n - r.C))).st = 1 := by rw [show r.C + (n - r.C) = n by omega]; exact h1
+  obtain ⟨T, hCT, hTn, h0, hjT, hall⟩ := r.jump_back H hr st (n - r.C) (by omega) h1'
+  rw [show r.C + (n - r.C) = n by omega] at hTn hall
+  have ho := r.origin_keep H hr hCT (n - (T + 1)) (by omega) (fun j a b => hall j a (by omega))
+  rw [show T + 1 + (n - (T + 1)) = n by omega] at ho
+  -- `SlowAt` where the frame after the takeoff begins
+  have hK1 : SlowAt sy (r.fm (T + 1)) := by
+    by_cases habs : (peek (PipeEntryRule.trace (r.fm T) (r.inAt T) (r.arr T)) sy.Player_XSpeedAbsolute).toNat < sy.AirFastSpeed.toNat
+    · exact r.slow_next H hr hCT (by omega) (Or.inr hjT) (r.slow_take H hr st he hCT (by omega) habs)
+    · have hF := r.fastTake T hCT (by omega) (by omega) h0 hjT (fun h => hoF (by rw [ho]; exact h)) (fun h => hoT (by rw [ho]; exact h)) (Nat.not_lt.mp habs)
+      exact r.slowAt_fm hr (by omega) (by omega) hF
+  have hK := r.slow_keep H hr (j := T + 1) (n := n) (by omega) (by omega) (fun i a b => by rw [hall i (by omega) (by omega)]; decide) hK1 (n - (T + 1))
+    (by omega)
+  rw [show T + 1 + (n - (T + 1)) = n by omega] at hK
+  have hs : peek (r.fm n) sy.Player_State ≠ 0 := by
+    have e := r.vE_fm hr (n := n) hC (by omega)
+    have e2 : peek (r.fm n) sy.Player_State = (VertModel.vsOf sy (r.fm n)).st := rfl
+    rw [e2, e, h1]
+    decide
+  obtain ⟨b1, _, _⟩ := r.air_frame H hr hC (by omega) (Or.inl hs) hK (r.collide_clean hC (by omega))
+  have hfar := (r.far_of H hr st he hC (by omega)).1
+  have ha := (FrameModel.airFacts_of H.airM).a128
+  have hb := b1 (by omega)
+  have e1 : r.fr.P (n + 1) = posP sy (PipeTransition.frame (r.fm n) (r.inAt n)) := by
+    rw [r.P_fe (n := n + 1) (by omega) (by omega), r.next hC (r.ups_lt hr hC (by omega))]
+  rw [e1, r.P_fm hr hC (by omega) (by omega)]
+  exact hb
 
 /-- **In the window of a slow jump after `t0` the clamp chooses nothing** (round 39, page `1-1/c-7-8-8-RoomQuiet.md`): a machine whose position is from
 `goalP − 2288·aboveS` to below `goalP + 16·(A − 1)·aboveS` is on page 0 (`quiet_page`), and with the room's edges the clamp chooses nothing for his pixel
@@ -9056,7 +9182,7 @@ theorem collideP_of (H : Checks sy m N) (hr : r.InRoom) {n : Nat} (hC : r.C ≤ 
 start in the jump state with the fall force of a slow takeoff, and frame `D` ends `SlowAt`. Each of them is a frame of `air_frame` (after its end of the move: `clean` for
 frame `t0`, for the frames after it `collideP_of`: since round 38 with the field `offClamp`, since round 39 with the window of the position, `selR_window`), so it moves him at most `16·(A − 1)` right and keeps `SlowAt`, while the position stays away from both ends
 of its range (`slow_low`, `slow_hi`) -/
-theorem slow_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {D : Nat} (hCD : r.C ≤ D) (hDt : D + 1 = r.t0) (hDE : D + N.aboveS = r.E)
+theorem slow_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {D : Nat} (hCD : r.C ≤ D) (hDt : D + 1 = r.t0) (hDE : D + N.aboveS = r.E)
     (hK : SlowAt sy (r.fm D))
     (hslow : ∀ i, i < N.aboveS → (r.vE (D + i)).st = 1 ∧ (r.vE (D + i)).vfd ∈ OffDrop.slowF sy m (standY sy N.h) N.h) :
     ∀ i, i ≤ N.aboveS → posP sy (r.fe (D + i)) ≤ posP sy (r.fe D) + 2032 * (i : Int) ∧
@@ -9065,7 +9191,7 @@ theorem slow_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
       (∀ i', i' < i → posP sy (r.fe (D + i' + 1)) ≤ posP sy (r.fe (D + i')) + 16 * ((sy.AirFastSpeed.toNat : Int) - 1))
   | 0, _ => ⟨by simp, fun h => absurd h (by omega), fun _ => by simpa using hK, fun i' h => absurd h (by omega)⟩
   | i + 1, hi => by
-    obtain ⟨ih1, ih2, ih3, ih4⟩ := slow_run H hr st hCD hDt hDE hK hslow i (by omega)
+    obtain ⟨ih1, ih2, ih3, ih4⟩ := slow_run H hr st he hCD hDt hDE hK hslow i (by omega)
     have hn : r.C ≤ D + i := by omega
     have hE : D + i < r.E := by omega
     have hK' := ih3 (by omega)
@@ -9115,7 +9241,7 @@ theorem slow_run (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.
     have hlo : 16 * ((sy.AirFastSpeed.toNat : Int) - 1) ≤ posP sy (r.fm (D + i)) := by
       rcases Nat.eq_zero_or_pos i with h0 | h0
       · subst h0
-        have := (r.far_of H hr st hCD (by omega)).1
+        have := (r.far_of H hr st he hCD (by omega)).1
         simp only [Nat.add_zero]
         omega
       · have := ih2 h0
@@ -9162,7 +9288,7 @@ frame from `t0 − 1` on would be one of the slow jump (`slowArcs`), which moves
 in place of the field `offClamp`). Since round 40 the takeoff is found from the state at `t0 − 1`: in a slow jump it is in the jump state (`slowArcs`), so the last
 frame before it that does not end in the jump state ends standing on a whole row and the next frame jumps (`jump_back`, `stand_ok`); the fall force stays in the jump
 state (`vfd_keep`), so the takeoff has the fall force of a slow takeoff from the block's top and read a stored speed below the threshold (`slowAbsRow`) -/
-theorem off_arc (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) {x w : Arc} (hx : x ∈ arcStart sy m (standY sy N.h) N.h) {j : Nat}
+theorem off_arc (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {x w : Arc} (hx : x ∈ arcStart sy m (standY sy N.h) N.h) {j : Nat}
     (hw : Cert.Reach (arcSucc sy m N.h) x j w) (hCt : r.C < r.t0) (hws : r.vE (r.t0 - 1) = w.s) (hwy : w.s.y.toNat < standY sy N.h) :
     r.t0 + N.aboveF ≤ r.E + 1 := by
   have hE0 := r.t0_le_E H hr
@@ -9217,9 +9343,9 @@ theorem off_arc (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C
           rw [← e1, ← hvf, hws]
           exact w2
         have habs := slowAbsRow_spec H.slowAbsR (hrow h0).2.2 _ hv0
-        have hK := r.slow_start H hr st hCT (by omega) (fun j' h1 h2 => by rw [hall j' h1 (by omega)]; decide) hjT habs (r.t0 - 1 - T) (by omega)
+        have hK := r.slow_start H hr st he hCT (by omega) (fun j' h1 h2 => by rw [hall j' h1 (by omega)]; decide) hjT habs (r.t0 - 1 - T) (by omega)
         rw [show T + (r.t0 - 1 - T) = r.t0 - 1 by omega] at hK
-        have hrun := r.slow_run H hr st (D := r.t0 - 1) (by omega) (by omega) (by omega) hK hslow N.aboveS (Nat.le_refl _)
+        have hrun := r.slow_run H hr st he (D := r.t0 - 1) (by omega) (by omega) (by omega) hK hslow N.aboveS (Nat.le_refl _)
         have hstep : ∀ i, i < N.aboveS → posP sy (r.fe (r.t0 - 1 + i + 1)) ≤ posP sy (r.fe (r.t0 - 1 + i)) + 16 * ((sy.AirFastSpeed.toNat : Int) - 1) :=
           hrun.2.2.2
         have hsum := r.slow_sum hstep N.aboveS (Nat.le_refl _)
@@ -9380,7 +9506,7 @@ theorem walk_eq {s t : VS} (h1 : t.dummy = s.dummy) (h2 : t.vf = s.vf) (h3 : t.v
 a whole row with no vertical speed and a fall force of the room (`stand_ok`, `vfd_ok`), the state at first control is one of `vStart` (`InRoom.vstart`), and two states of
 a fall that differ only in the jump force and the origin go on so (`fall_sim`); so the check bounds every run above the top after a low frame, and with one frame at most
 the top speed (`move_top_of`) such a run ends short of the block's right end (`TopBand.offTop_of_runs`) -/
-theorem offTop_of_steps (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) :
+theorem offTop_of_steps (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
     ∃ T, r.C ≤ T ∧ T < r.t0 ∧ (r.vE T).st = 0 ∧ (r.vE T).y.toNat = standY sy N.h ∧
       ∀ j, T < j → j < r.t0 → (r.vE j).st ≠ 0 ∧ (r.vE j).y.toNat < standY sy N.h := by
   obtain ⟨h1, hPB, hck⟩ := topRun_spec H.topRun
@@ -9431,57 +9557,66 @@ theorem offTop_of_steps (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (
     rw [e]
     decide
   have hP1 := (r.start_P st).2
-  have hlow := TopBand.low_of_steps (vs := r.vE) (P := r.fr.P) (C := r.C) (t0 := r.t0) (PB := blockP sy) r.sideStep r.topStep hP1 h1
+  have hlow := TopBand.low_of_steps (vs := r.vE) (P := r.fr.P) (C := r.C) (t0 := r.t0) (PB := blockP sy) (fun n a b => r.sideStep n a b (by omega))
+    (fun n a b => r.topStep n a b (by omega)) hP1 h1
   have hrow : ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).st = 0 → 16 * topRow sy N ≤ (r.vE n).y.toNat := by
     intro n hC hn hs
-    have h := r.standLow n hC hn hs
+    have h := r.standLow n hC hn (by omega) hs
     change standY sy N.h ≤ (r.vE n).y.toNat + 16 at h
     unfold topRow
     omega
-  exact TopBand.offTop_of_runs (vs := r.vE) (P := r.fr.P) hck hsim hCt hr.vstart hair hjump hok hrow r.floorEnd hlow (r.move_top_of H hr st) r.slowJump r.past
-    hP1 h1 hPB
+  exact TopBand.offTop_of_runs (vs := r.vE) (P := r.fr.P) hck hsim hCt hr.vstart hair hjump hok hrow (fun n a b => r.floorEnd n a b (by omega)) hlow
+    (r.move_top_of H hr st he) (r.slowJump_of H hr st he) r.past hP1 h1 hPB
 
 /-- (round 42) **The old field `topEnd`**: at the end of frame `t0 − 1` he stands on the block's top, or his vertical bytes are a state of a jump from it above the top;
 from `offTop_of_steps` and `topEnd_of_offTop` -/
-theorem topEnd_of_steps (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) :
+theorem topEnd_of_steps (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
     ((r.vE (r.t0 - 1)).st = 0 ∧ (r.vE (r.t0 - 1)).y.toNat = standY sy N.h) ∨
       ∃ x ∈ arcStart sy m (standY sy N.h) N.h, ∃ j w, Cert.Reach (arcSucc sy m N.h) x j w ∧ r.vE (r.t0 - 1) = w.s ∧ w.s.y.toNat < standY sy N.h := by
-  obtain ⟨T, hC, hT, h0, hy, hair⟩ := r.offTop_of_steps H hr st
+  obtain ⟨T, hC, hT, h0, hy, hair⟩ := r.offTop_of_steps H hr st he
   exact r.topEnd_of_offTop H hr hC hT h0 hy hair
 
 /-- **The entry comes at least `aboveF − 1` frames after `t0`** (round 34, page `1-1/c-7-8-2-OffDrop.md`): from the state at the end of frame `t0 − 1` (the field
 `topEnd`, since round 40, page `1-1/c-7-8-9-TopEnd.md`), a state of a jump from the block's top above it (`off_arc`) or a stand on it (`off_stand`). From round 34 to
 round 39 from the last stand before `t0` on the block's top (the field `offTop`). Until round 33 the field `Off` of `way` -/
-theorem off_gap_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : r.t0 < r.E ∧ r.t0 + N.aboveF ≤ r.E + 1 := by
+theorem off_gap_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
+    r.t0 < r.E ∧ r.t0 + N.aboveF ≤ r.E + 1 := by
   have hCt := r.C_lt_t0 H st
   have hb : r.t0 + N.aboveF ≤ r.E + 1 := by
-    rcases r.topEnd_of_steps H hr st with ⟨h0, hy⟩ | ⟨x, hx, j, w, hw, hws, hwy⟩
+    rcases r.topEnd_of_steps H hr st he with ⟨h0, hy⟩ | ⟨x, hx, j, w, hw, hws, hwy⟩
     · exact r.off_stand H hr (by omega) (by omega) h0 hy
-    · exact r.off_arc H hr st hx hw hCt hws hwy
+    · exact r.off_arc H hr st he hx hw hCt hws hwy
   have h2 := H.nums.off_two
   exact ⟨by omega, hb⟩
 
-/-- the frames as numbers -/
-def toCore (H : Checks sy m N) (st : StartAt sy N (r.fe r.C)) (hr : r.InRoom) : RoomCore sy m N ((S.seq b).ram.get! (FrameModel.I sy.PlayerSize)) :=
+/-- the frames as numbers, when `t0 < C + goalF + aboveF` (since round 43: the fields that replace `topEnd`, and `farNear`, are asked only on the frames before
+`C + goalF + aboveF`) -/
+def toCore (H : Checks sy m N) (st : StartAt sy N (r.fe r.C)) (hr : r.InRoom) (he : r.t0 < r.C + N.goalF + N.aboveF) :
+    RoomCore sy m N ((S.seq b).ram.get! (FrameModel.I sy.PlayerSize)) :=
   { r.toRoomFields with
-    vfloor := fun hw _ h1 h2 _ hall => r.vfloor_of H hr st hw h1 h2 hall
+    vfloor := fun hw _ h1 h2 _ hall => r.vfloor_of H hr st he hw h1 h2 hall
     varc := fun _ _ hC ht hE ha hk => r.varc_of H hr hC ht hE ha hk
-    stand_row := r.stand_row_of H hr, stand_off := r.stand_off_of H hr st
-    stand_hit := fun _ hC h1 hW hall hnf hns h0 => r.stand_hit_of H hr st hC h1 hW hall hnf hns h0
-    stop_run := fun _ h1 h2 hrs hv hP hf => r.stop_run_of H hr st h1 h2 hrs hv hP hf
-    facing := r.facing_of H hr st
-    low_floor := fun hw _ h1 h2 h3 hall _ hs hl => r.low_floor_of H hr st hw h1 h2 h3 hall hs hl
-    low_jump := fun hw _ _ h0 h1 h2 h3 hfl harc hylo _ hs hT => r.low_jump_of H hr st hw h0 h1 h2 h3 hfl harc hylo hs hT
-    push_one := fun _ hC ht hsF hst hn => r.push_one_of H hr st hC ht hsF hst hn
+    stand_row := r.stand_row_of H hr, stand_off := r.stand_off_of H hr st he
+    stand_hit := fun _ hC h1 hW hall hnf hns h0 => r.stand_hit_of H hr st he hC h1 hW hall hnf hns h0
+    stop_run := fun _ h1 h2 hrs hv hP hf => r.stop_run_of H hr st he h1 h2 hrs hv hP hf
+    facing := r.facing_of H hr st he
+    low_floor := fun hw _ h1 h2 h3 hall _ hs hl => r.low_floor_of H hr st he hw h1 h2 h3 hall hs hl
+    low_jump := fun hw _ _ h0 h1 h2 h3 hfl harc hylo _ hs hT => r.low_jump_of H hr st he hw h0 h1 h2 h3 hfl harc hylo hs hT
+    push_one := fun _ hC ht hsF hst hn => r.push_one_of H hr st he hC ht hsF hst hn
     off_ab := fun _ hC ht hE hj => r.off_ab_of H hr hC ht hE hj
-    air_in := r.air_in_of H hr st, fall_long := r.fall_long_of H hr st, vfall := r.vfall_of H hr st, floor_at := r.floor_at_of H hr st
+    air_in := r.air_in_of H hr st he, fall_long := r.fall_long_of H hr st he, vfall := r.vfall_of H hr st he, floor_at := r.floor_at_of H hr st he
     start := r.start_hs st, startP0 := (r.start_P st).1, startP1 := (r.start_P st).2, v_start := r.start_v st
-    frames := r.frames_of H hr st, move_top := r.move_top_of H hr st, mouth := r.mouth_of hr, ab_of := r.ab_of_run H hr st
-    off_gap := r.off_gap_of H hr st }
+    frames := r.frames_of H hr st he, move_top := r.move_top_of H hr st he, mouth := r.mouth_of hr, ab_of := r.ab_of_run H hr st he
+    off_gap := r.off_gap_of H hr st he }
 
 /-- **The entry comes at least `goalF + aboveF` frames after first control.** `st` is the state at first control on the machine, `hr` what the room's frames give about frame
-`E`. -/
-theorem entry_ge (H : Checks sy m N) (st : StartAt sy N (r.fe r.C)) (hr : r.InRoom) : r.C + N.goalF + N.aboveF ≤ r.E := (r.toCore H st hr).entry_ge H
+`E`. If `t0`, the first frame past the block's right end, is that late, so is the entry (`t0_le_E`); otherwise the frames as numbers (`toCore`) give it (round 43,
+page `1-1/c-7-8-11-WallClimb.md`) -/
+theorem entry_ge (H : Checks sy m N) (st : StartAt sy N (r.fe r.C)) (hr : r.InRoom) : r.C + N.goalF + N.aboveF ≤ r.E := by
+  by_cases he : r.t0 < r.C + N.goalF + N.aboveF
+  · exact (r.toCore H st hr he).entry_ge H
+  · have := r.t0_le_E H hr
+    omega
 
 end RoomRun
 

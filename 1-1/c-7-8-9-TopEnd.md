@@ -35,12 +35,12 @@ jump_back        :  C + d < E  ∧  st(vE(C + d)) = 1  →
                       ∃ T,  C ≤ T < C + d  ∧  st(vE T) = 0  ∧  jump(T + 1)  ∧  ∀ j ∈ (T, C + d],  st(vE j) = 1
 vfd_keep         :  T + 1 + k < E  ∧  (∀ j ∈ (T, T + 1 + k],  st(vE j) = 1)  →  vfd(vE(T + 1 + k)) = vfd(vE(T + 1))
 slowAbsRow_spec  :  y mod 16 = 0  ∧  vfd(takeoff(y, s)) ∈ F_slow  →  s < A
-off_arc          :  x ∈ arcStart(y_top)  ∧  x →ʲ w  ∧  C < t0  ∧  vE(t0 − 1) = w.s  ∧  y(w.s) < y_top  →  t0 + aboveF ≤ E + 1
+off_arc          :  t0 < C + 111  ∧  x ∈ arcStart(y_top)  ∧  x →ʲ w  ∧  C < t0  ∧  vE(t0 − 1) = w.s  ∧  y(w.s) < y_top  →  t0 + aboveF ≤ E + 1
 off_stand        :  st(vE(t0 − 1)) = 0  ∧  y(vE(t0 − 1)) = y_top  →  t0 + aboveF ≤ E + 1          (round 35, unchanged)
-off_gap_of       :  topEnd  →  t0 < E  ∧  t0 + aboveF ≤ E + 1
+off_gap_of       :  t0 < C + 111  ∧  topEnd  →  t0 < E  ∧  t0 + aboveF ≤ E + 1
 ```
 
-`jump(T + 1)` says that frame `T + 1` comes to its player's routine with a jump in the input that the model reads there. `takeoff(y, s)` is the takeoff from a stand at the height `y` with the stored speed `s` (`jumpOffR`). `F_slow` is the set of the fall forces of the slow takeoffs from the block's top (`OffDrop.slowF`), `A` the air threshold of the speed, `aboveF = 13`.
+`jump(T + 1)` says that frame `T + 1` comes to its player's routine with a jump in the input that the model reads there. `takeoff(y, s)` is the takeoff from a stand at the height `y` with the stored speed `s` (`jumpOffR`). `F_slow` is the set of the fall forces of the slow takeoffs from the block's top (`OffDrop.slowF`), `A` the air threshold of the speed, `aboveF = 13`. Since round 43 `off_arc` and `off_gap_of` take `t0 < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t0 ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t0 ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 **Why the frames between `T` and `t0` are not needed.** After `t0 − 1`, `off_arc` uses only the jump `x`, the state `w` and `y(w.s) < y_top`: the descent to the floor (`descend_k`), the count of frames to the floor (`floor_bound`, the check `drop`), a landing above the floor (`land_bound`, the check `landC`), and the frame before the entry near the floor (`offNear_of`). None of them looks at a frame before `t0 − 1`.
 
@@ -81,7 +81,7 @@ The rows of the frames that come down over the block and of the largest x are me
 
 ## What remains (not proved)
 
-Since round 42 `topEnd` is no longer a field: `RoomRun.topEnd_of_steps` proves it from five fields of single frames and a check of the ROM (item 1-1-c-7-8-10, [Before `t0`: five facts of single frames in place of `topEnd`](c-7-8-10-TopBand.md)). There (a) is the check `topRun` with the field `slowJump` (a jump from a stand away from the floor and the top is slow), (d) the field `floorEnd`, and (b), (c) the fields `sideStep`, `topStep`; the field `standLow` keeps the stands at most one row above the top. Until round 41:
+Since round 42 `topEnd` is no longer a field: `RoomRun.topEnd_of_steps` proves it from five fields of single frames and a check of the ROM (item 1-1-c-7-8-10, [Before `t0`: five facts of single frames in place of `topEnd`](c-7-8-10-TopBand.md)). There (a) is the check `topRun` with the field `slowJump` (a jump from a stand away from the floor and the top is slow), (d) the field `floorEnd`, and (b), (c) the fields `sideStep`, `topStep`; the field `standLow` keeps the stands at most one row above the top. Since round 43 (item 1-1-c-7-8-11, [Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md)) `floorEnd` and `standLow` are known to be false on real runs that climb the left wall; the five fields are asked only on the frames before `C + goalF + aboveF`, `topEnd_of_steps` takes the premise `t0 < C + goalF + aboveF`, and `slowJump` is a theorem from the one-frame field `fastTake`. Until round 41:
 
 * `topEnd` itself. At `t0 − 1` he is less than one frame at the top speed left of the block's right end (`move_top`, `first`, `past`), so his left foot is over the block's last column. A proof that he stands on the top there, or is in a jump from the top above it, needs the frames before:
   * (a) no jump from below the top passes over the whole block (`no_landing` shows it only for the case `Over` of `way`), and no jump from the left wall does (item 1-1-c-7-14);

@@ -20,14 +20,14 @@ run_frame (proved, RoomRunSpeed):
 InRoom.run (proved on the real machines: Route.Run.roomRun):
   C ≤ n,  n + 1 < E,  T_k.pc = PlayerCtrlRoutine,  T_k.frame = fm(n).frame,  RunIn(T_k)   →   rs(end(n)) = 0
 
-RoomCore.stop_run (proved: RoomRun.stop_run_of; once a field):
+RoomCore.stop_run (proved when t₀ < C + 111: RoomRun.stop_run_of; once a field):
   C + 34 ≤ n < C + 40,  rs(n) = 0,  |v(n)| < R,  ¬Follow(n)   →   rs(n + 1) = 0
 
 ab_run (new field):
   C + 37 ≤ n + 1,  n < C + 40,  rs(n) = 0,  ¬Follow(n),  st(n) = 0,  inp(n + 1).jump = false,  ab(n) ≠ |v(n)|   →   ab(n) < R
 ```
 
-The old field was `C + 34 ≤ n < C + 40, rs(n) = 0, ¬Follow(n) → rs(n + 1) = 0`. `RoomCore.stop_run` has one premise more, `|v(n)| < R`: its only users `rs_of_safe` and `no_wall_back` know it from `safeFrom`.
+The old field was `C + 34 ≤ n < C + 40, rs(n) = 0, ¬Follow(n) → rs(n + 1) = 0`. `RoomCore.stop_run` has one premise more, `|v(n)| < R`: its only users `rs_of_safe` and `no_wall_back` know it from `safeFrom`. Since round 43 `stop_run_of` takes `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 How `stop_run_of` goes. At the player's routine `RunningSpeed` is that of the frame's start (`InRoom.before`), so 0, and the state is 0, 1 or 2 (`InRoom.cut`). In the air, and on the ground with a new press of A, that is `RunIn`. On the ground with no jump the stored speed is read there (`read_ab`): it is `|v(n)| < R`; or, before `C + 37`, below the air threshold (the field `ab_early`, with `AirFastSpeed ≤ RunSpeedMin`: the frame is not `CleanR`, since a `CleanR` frame follows `hstep`); or, from `C + 37` on, below `R` by the field `ab_run`. Then `InRoom.run` gives `rs(n + 1) = 0`.
 

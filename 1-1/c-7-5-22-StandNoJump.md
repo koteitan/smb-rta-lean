@@ -15,11 +15,13 @@ stand_wall (field, narrowed):
   st(n + 1) = 0,  ¬OnFloor(vs(n + 1))   →   ¬Follow(n)
   (before: the same without the second line)
 
-RoomCore.stand_off (proved, narrowed in the same way):
+RoomCore.stand_off (proved by stand_off_of when t₀ < C + 111, narrowed in the same way):
   C ≤ n,  n + 1 < C + 51,
   (n + 1 < C + 34  ∨  ∃ j, C < j ≤ n ∧ st(j) = 0 ∧ ∀ l, j ≤ l ≤ n → ¬inp(l + 1).jump),
   st(n + 1) = 0,  ¬OnFloor(vs(n + 1))   →   ¬Follow(n)
 ```
+
+Since round 43 `stand_off_of` takes `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## How it is proved
 

@@ -19,9 +19,11 @@ arc_down (proved; the check arcDown):
   on a jump from the floor up to its last low frame,  T < j ≤ n   →   y(vs(n)) ≤ y(vs(j))
 
 low_jump_of (proved; RoomCore.low_jump):
-  NoWall,  C + 34 ≤ T < n ≤ C + 43,  n ≤ t₀,  (∀ j, C + 34 ≤ j ≤ T → OnFloor(vs(j))),
+  t₀ < C + 111,  NoWall,  C + 34 ≤ T < n ≤ C + 43,  n ≤ t₀,  (∀ j, C + 34 ≤ j ≤ T → OnFloor(vs(j))),
   (∀ j, T < j ≤ n → OnArc(T, j)),  (∀ j, T < j ≤ n → y_c + 16 ≤ y(vs(j))),  LowAt(T)   →   LowAt(n)
 ```
+
+Since round 43 `low_jump_of` takes `t₀ < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 The two new fields of `InRoom`, proved on the real machines (`Route.Run.roomHighJ`, `Route.Run.roomHighA`):
 

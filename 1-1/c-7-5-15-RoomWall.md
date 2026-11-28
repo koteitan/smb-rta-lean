@@ -17,11 +17,11 @@ after_G    :  the frame comes to G and ends in the player's routine  →  v, x, 
 wall_frame :  the conditions, and the frame ends in the player's routine  →  at the frame's end
               st ≠ 0  ∨  (st = 0 ∧ y = yF)  ∨  v = 0
 neg_of_check : inD(s),  V(s) ≤ −standV  (standV = 256 · 14: the speed −14 or less, 0.875 px per frame)  →  ∀ i ∈ inputs,  sbyte(hstep(s, i).v) < 0  ∧  hstep(s, i).v ∈ speeds
-not_follow_of : n + 1 < C + 34,  st(vs(n + 1)) = 0,  frame n + 1 comes to some PlayerSubs j ≥ arr(n)  (hQ),
+not_follow_of : t₀ < C + 111,  n + 1 < C + 34,  st(vs(n + 1)) = 0,  frame n + 1 comes to some PlayerSubs j ≥ arr(n)  (hQ),
                 (∀ j ≥ arr(n) at PlayerSubs:  v(trace j) ∈ speeds  →  v at the frame's end = 0)  (hq)   →   ¬Follow(n)
 ```
 
-`not_follow_of` uses the fields `stand_fast` and `clean` and `neg_of_check` (with `w = standV`), not `stand_wall`. `hq` is what `wall_frame` gives on the frame when the other conditions of `wall_at` hold at its end of the move.
+`not_follow_of` uses the fields `stand_fast` and `clean` and `neg_of_check` (with `w = standV`), not `stand_wall`. Since round 43 it takes `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`), for `t0_far` and `far_inD`. This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11). `hq` is what `wall_frame` gives on the frame when the other conditions of `wall_at` hold at its end of the move.
 
 So a frame of the room whose end of the move meets the conditions does not end standing away from the floor with a speed other than 0.
 

@@ -226,74 +226,75 @@ How the tree is written:
   - ✅ 1-1-c-5 In every run that has the fields of `RoomRun`, the frame `E` Mario enters the side pipe is at least `C + 111`, with `C` the first control in the bonus room
   - ✅ 1-1-c-6 `E ≥ C + 111` also holds for runs that stand on the left wall, jump and reach the block without touching the floor
   - 🚨 1-1-c-7 The real frames of every run from the first control in the room to the side pipe's entry have the fields of `RoomRun`
-    - ✅ 1-1-c-7-1 Under `clean`, each frame of the room up to `t₀` follows `hstep` or leaves him stopped, and moves at most the top speed
+    - ✅ 1-1-c-7-1 If `t₀ < C + 111`, under `clean` each frame of the room up to `t₀` follows `hstep` or leaves him stopped, and moves at most the top speed
       <details><summary>4 lines of children, all ✅</summary>
 
-      - ✅ 1-1-c-7-1-1 On each frame of the room up to `t₀` nothing writes the horizontal bytes before the player's routine, the frame does not end during the movement, and `P + 2048 < 2²⁴`
+      - ✅ 1-1-c-7-1-1 On each frame of the room up to `t₀` nothing writes the horizontal bytes before the player's routine, the frame does not end during the movement, and, if `t₀ < C + 111`, `P + 2048 < 2²⁴`
       - ✅ 1-1-c-7-1-2 In each frame of the room before the entry, the machine at the player's routine is in the state `AtV`, and a frame that ends not paused comes there
-      - ✅ 1-1-c-7-1-3 Under `farNear` (a frame that starts between 8 px and 11.5 px ends at 8 px or more), each frame of the room up to `t₀` starts at 8 px or more
+      - ✅ 1-1-c-7-1-3 Under `farNear` on the frames before `C + 111` (a frame that starts between 8 px and 11.5 px ends at 8 px or more), when `t₀ < C + 111` each frame of the room up to `t₀` starts at 8 px or more
       - ✅ 1-1-c-7-1-4 Under `roomLag` (in the room a frame that ends paused is a `lag` frame), each frame that ends paused between the room's frames keeps what the model reads
 
       </details>
     - ✅ 1-1-c-7-2 Under the conditions of the change into the room, if `left₁` is not 0 before control, the machine at the first control in the room is stopped, faces right, falls from the start's height at the start position, and has stored speed 0
     - ✅ 1-1-c-7-3 On a real frame whose routine write ends one pass of the side check, the position when the page is read is at or right of the mouth's left end
-    - 🚨 1-1-c-7-4 A frame of the room that does not follow `hstep` stops him at the left wall before `C + 37`, is at the wall or no more than one top-speed frame left of the corner up to `C + 41`, and ends with `RunningSpeed` 0 (assumed: `wall`, `late`, `ab_run`)
+    - 🚨 1-1-c-7-4 A frame of the room that does not follow `hstep` stops him at the left wall before `C + 37`, is at the wall or no more than one top-speed frame left of the corner up to `C + 41`, and, if `t₀ < C + 111`, ends with `RunningSpeed` 0 (assumed: `wall`, `late`, `ab_run`)
       <details><summary>4 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-c-7-4-1 The theorem asks `stop_run` only from `C + 34` on frames that start with `RunningSpeed` 0, and `late` only after an earlier wall hit
       - ✅ 1-1-c-7-4-2 A frame of the room that comes to the player's routine with `RunningSpeed` 0, in the air or on the ground with the stored speed below the running threshold or a new press of A, ends with `RunningSpeed` 0
-      - ✅ 1-1-c-7-4-3 When a frame of the room stops him and comes to its player's routine with the stored speed `|v|` and the side not masked, the next frame reads the size of `hstep`'s speed from the state before
-      - ✅ 1-1-c-7-4-4 After a frame of the room that follows the model the stored speed is `|v|`, and after a stop that comes with a stale stored speed it is at most one adder and a fraction unless he is in the air with neither Left nor Right
+      - ✅ 1-1-c-7-4-3 If `t₀ < C + 111`, when a frame of the room stops him and comes to its player's routine with the stored speed `|v|` and the side not masked, the next frame reads the size of `hstep`'s speed from the state before
+      - ✅ 1-1-c-7-4-4 If `t₀ < C + 111`, after a frame of the room that follows the model the stored speed is `|v|`, and after a stop that comes with a stale stored speed it is at most one adder and a fraction unless he is in the air with neither Left nor Right
 
       </details>
-    - 🚨 1-1-c-7-5 In the room his height follows the first fall, the floor and `vstep`, before `C + 51` he stands off the floor only on a frame that a side stops, whose input is read at the player's routine, and his low frames are at most `lowB` past the corner (assumed: `stand_wall`, `read_stop`)
+    - 🚨 1-1-c-7-5 If `t₀ < C + 111`, in the room his height follows the first fall, the floor and `vstep`, before `C + 51` he stands off the floor only on a frame that a side stops, whose input is read at the player's routine, and his low frames are at most `lowB` past the corner (assumed: `stand_wall`, `read_stop`)
       <details><summary>22 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-c-7-5-1 On the first 8 frames of a jump from the floor in the room, the vertical state at the end of each frame is that of `vstep`
       - ✅ 1-1-c-7-5-2 At the end of each frame of the room before the entry, in a jump the halt value is 1 and bit 7 of A of the frame before is bit 7 of A
       - ✅ 1-1-c-7-5-3 A frame of the room before `t₀` that goes from the air to standing ends on a whole row with vertical speed 0
-      - ✅ 1-1-c-7-5-4 Up to the first stand in the room, the vertical state is one of the first fall from the state at first control, so before `C + 34` he is not on the floor, a frame with no jump is `VDrop`, and with no wall a stand at `C + 34` is on the floor
-      - ✅ 1-1-c-7-5-5 A frame of the room that starts standing with no new press of A keeps the height and the speed or lands, so with no jump since first control a frame with no jump is `VDrop` and before `C + 34` he is not on the floor
-      - ✅ 1-1-c-7-5-6 A frame of the room that starts standing with a new press of A ends on the takeoff of its height and stored speed, so with the first stand at `C + 15` or later he is not on the floor before `C + 34` whatever the input
+      - ✅ 1-1-c-7-5-4 If `t₀ < C + 111`, up to the first stand in the room the vertical state is one of the first fall from the state at first control, so before `C + 34` he is not on the floor, a frame with no jump is `VDrop`, and with no wall a stand at `C + 34` is on the floor
+      - ✅ 1-1-c-7-5-5 A frame of the room that starts standing with no new press of A keeps the height and the speed or lands, so, if `t₀ < C + 111`, with no jump since first control a frame with no jump is `VDrop` and before `C + 34` he is not on the floor
+      - ✅ 1-1-c-7-5-6 A frame of the room that starts standing with a new press of A ends on the takeoff of its height and stored speed, so, if `t₀ < C + 111`, with the first stand at `C + 15` or later he is not on the floor before `C + 34` whatever the input
       - ✅ 1-1-c-7-5-7 The column routine makes, for every stack byte, the pointer of the column and buffer that each of the 32 selectors names
       - ✅ 1-1-c-7-5-8 The player's collision routine reads the tile selected by its entry position and the ROM's offsets and returns to its caller
-      - ✅ 1-1-c-7-5-9 On a run with no wall the state before the landing is in the fall's layer, and the vertical step of the landing frame is the move's or the landing
+      - ✅ 1-1-c-7-5-9 If `t₀ < C + 111`, on a run with no wall the state before the landing is in the fall's layer, and the vertical step of the landing frame is the move's or the landing
       - ✅ 1-1-c-7-5-10 Under a local check of the instructions from a cut, a real foot call of the room enters with the cut's coordinates and the foot's index and returns the map byte of that cell
       - ✅ 1-1-c-7-5-11 A foot cut built from the values at the end of the move Q passes both foot checks at the 80 horizontal positions of a reference set, the six control bytes at `PlayerSubs` of a room frame are known, and after the right foot returns the caller writes the standing state under a local condition
-      - ✅ 1-1-c-7-5-12 In a run with no wall, he stands on the floor at the end of frame `C + 34`, the last frame of the first fall
-      - ✅ 1-1-c-7-5-13 At the end of the move of the landing frame of the first fall, the collision-disable flag is 0 and the vertical page is 1
-      - ✅ 1-1-c-7-5-14 In a run with no wall, each frame from `C + 34` to `C + 49` that starts on the floor, when he has stood on the floor since the end of the fall, stays on the floor with a ground input or takes off with a jump input to a first state of a jump from the floor
+      - ✅ 1-1-c-7-5-12 If `t₀ < C + 111`, in a run with no wall he stands on the floor at the end of frame `C + 34`, the last frame of the first fall
+      - ✅ 1-1-c-7-5-13 At the end of the move of the landing frame of the first fall, the collision-disable flag is 0, and, if `t₀ < C + 111`, the vertical page is 1
+      - ✅ 1-1-c-7-5-14 If `t₀ < C + 111`, in a run with no wall each frame from `C + 34` to `C + 49` that starts on the floor, when he has stood on the floor since the end of the fall, stays on the floor with a ground input or takes off with a jump input to a first state of a jump from the floor
       - ✅ 1-1-c-7-5-15 A frame of the room whose end of the move has the vertical page 1, the page 0, x below 16, a height from 32 to 206, the state 0, 1 or 2, a vertical speed that is not negative and a speed 0 or negative but not −128, and that ends in the player's routine, does not end standing away from the floor with a speed other than 0
-      - ✅ 1-1-c-7-5-16 A frame of the room before `C + 34` that ends standing away from the floor, with no earlier frame in the state 0, does not follow `hstep`
-      - ✅ 1-1-c-7-5-17 With no wall hit, a frame from `C + 37` to `C + 43` that ends on the floor, on the floor since the end of the fall, is `LowAt`
-      - ✅ 1-1-c-7-5-18 With no wall hit, a frame of a jump from the floor up to `C + 43` that ends at the height 152 px or below is `LowAt`
-      - ✅ 1-1-c-7-5-19 With no wall hit, a jump frame by `C + 43` that ends from 136 to 151 px past the corner after a frame left of the corner is at most one frame at the top speed past it
-      - ✅ 1-1-c-7-5-20 Up to `C + 43`, frame `C + j` is at most `lowB(j)` (one frame at the top speed past the corner for each frame after `C + 36`, or after `C + 40`), except a frame from 136 to 151 px when every frame from `C + 40` on is at or past the corner
-      - ✅ 1-1-c-7-5-21 With no wall hit, a jump frame from `C + 41` to `C + 43` that ends from 136 to 151 px, when every frame from `C + 40` on is at or past the corner, is at most `lowB` of its frame
+      - ✅ 1-1-c-7-5-16 If `t₀ < C + 111`, a frame of the room before `C + 34` that ends standing away from the floor, with no earlier frame in the state 0, does not follow `hstep`
+      - ✅ 1-1-c-7-5-17 If `t₀ < C + 111`, with no wall hit, a frame from `C + 37` to `C + 43` that ends on the floor, on the floor since the end of the fall, is `LowAt`
+      - ✅ 1-1-c-7-5-18 If `t₀ < C + 111`, with no wall hit, a frame of a jump from the floor up to `C + 43` that ends at the height 152 px or below is `LowAt`
+      - ✅ 1-1-c-7-5-19 If `t₀ < C + 111`, with no wall hit, a jump frame by `C + 43` that ends from 136 to 151 px past the corner after a frame left of the corner is at most one frame at the top speed past it
+      - ✅ 1-1-c-7-5-20 If `t₀ < C + 111`, up to `C + 43` frame `C + j` is at most `lowB(j)` (one frame at the top speed past the corner for each frame after `C + 36`, or after `C + 40`), except a frame from 136 to 151 px when every frame from `C + 40` on is at or past the corner
+      - ✅ 1-1-c-7-5-21 If `t₀ < C + 111`, with no wall hit, a jump frame from `C + 41` to `C + 43` that ends from 136 to 151 px, when every frame from `C + 40` on is at or past the corner, is at most `lowB` of its frame
       - ✅ 1-1-c-7-5-22 From `C + 34` on, the theorem asks `stand_wall` only for a stand with no jump since an earlier frame in the state 0
 
       </details>
-    - 🚨 1-1-c-7-6 A frame of the room before `C + 37` that does not follow the model reads a stored speed below the air threshold (assumed: `ab_early`)
+    - 🚨 1-1-c-7-6 If `t₀ < C + 111`, a frame of the room before `C + 37` that does not follow the model reads a stored speed below the air threshold (assumed: `ab_early`)
       <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-c-7-6-1 The theorem uses the stored speed read before `C + 37` only from the end of the fall on
-      - ✅ 1-1-c-7-6-2 Up to the end of the fall the stored speed is below the air threshold unless an earlier frame came with the side masked
+      - ✅ 1-1-c-7-6-2 If `t₀ < C + 111`, up to the end of the fall the stored speed is below the air threshold unless an earlier frame came with the side masked
 
       </details>
     - 🚨 1-1-c-7-7 In a run with no wall hit and no stop, the last takeoff before `t₀` is from the floor and reads the stored speed, and its jump follows `vstep` in the air to a landing on the block with `LowAt` on its low frames (assumed: `Approach`)
-    - 🚨 1-1-c-7-8 Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `sideStep`, `topStep`, `floorEnd`, `standLow`, `slowJump`)
-      <details><summary>10 lines of proved parts (the parent's own assumptions remain)</summary>
+    - 🚨 1-1-c-7-8 If `t₀ < C + 111`, Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `sideStep`, `topStep`, `floorEnd`, `standLow`, `fastTake`, each on the frames before `C + 111`)
+      <details><summary>11 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-c-7-8-1 Every measured run that gets past the block's right end before the entry steps off the block's top or jumps from it, and is on the floor by the entering frame
-      - ✅ 1-1-c-7-8-2 The entry comes at least 12 frames after the first frame past the block's right end
+      - ✅ 1-1-c-7-8-2 If `t₀ < C + 111`, the entry comes at least 12 frames after `t₀`, the first frame past the block's right end
       - ✅ 1-1-c-7-8-3 In the air the movement routine keeps the fall force, the jump's origin and the state, and a fall reads neither the jump force nor the origin
-      - ✅ 1-1-c-7-8-4 The entry comes at least 12 frames after `t0` when a landing past the block's right end may be at any height
+      - ✅ 1-1-c-7-8-4 If `t0 < C + 111`, the entry comes at least 12 frames after `t0` when a landing past the block's right end may be at any height
       - ✅ 1-1-c-7-8-5 The frame before the entry into the side pipe ends standing on the floor, or in the air one frame of the jump above the floor's height
       - ✅ 1-1-c-7-8-6 In the air below the air threshold a frame keeps the speed and the stored speed at most `A − 1`, and the speed after its end of the move stays or is 0
       - ✅ 1-1-c-7-8-7 A room frame where the clamp at the screen's edge chooses nothing at the end of the move ends at most one pixel from the position there, and one pixel forward only from a speed at most 0
-      - ✅ 1-1-c-7-8-8 On each frame of a slow jump from the block's top that starts left of the block's right end, until it reaches the floor, the clamp at the screen's edge chooses nothing at the end of the move
-      - ✅ 1-1-c-7-8-9 From a stand on the block's top, or a state of a jump from it above the top, at the end of frame `t₀ − 1`, the entry comes at least 12 frames after `t₀`
-      - ✅ 1-1-c-7-8-10 If every frame before `t₀` that is neither in the air above the block's top nor standing at its height ends left of the block's left column, no frame ends below the floor's height, no stand is more than one row above the top, and a jump from a stand away from the floor and the top moves at most 1.5 px a frame, then at the end of frame `t₀ − 1` he stands on the block's top or is in a jump from it above the top
+      - ✅ 1-1-c-7-8-8 If `t₀ < C + 111`, on each frame of a slow jump from the block's top that starts left of the block's right end, until it reaches the floor, the clamp at the screen's edge chooses nothing at the end of the move
+      - ✅ 1-1-c-7-8-9 If `t₀ < C + 111`, from a stand on the block's top, or a state of a jump from it above the top, at the end of frame `t₀ − 1`, the entry comes at least 12 frames after `t₀`
+      - ✅ 1-1-c-7-8-10 If `t₀ < C + 111` and every frame before `t₀` that is neither in the air above the block's top nor standing at its height ends left of the block's left column, no frame ends below the floor's height, no stand is more than one row above the top, and a jump from a stand away from the floor and the top moves at most 1.5 px a frame, then at the end of frame `t₀ − 1` he stands on the block's top or is in a jump from it above the top
+      - ✅ 1-1-c-7-8-11 If `t₀ < C + 111` and every takeoff from a stand away from the floor and the top that reads a stored speed at or above `A` ends with the speed and the stored speed below `A`, every jump from such a stand moves at most 1.5 px a frame to the right before `t₀`
 
       </details>
     - 🚨 1-1-c-7-9 A jump over the whole block takes off not far past the corner and follows `vstep` in the air; a slow one reads a stored speed below the threshold, and a fast one takes off from the floor and stays near the corner while his feet are low (assumed: `Over`)
@@ -311,13 +312,13 @@ How the tree is written:
       - ✅ 1-1-c-7-12-2 At every instruction inside a frame of the room the non-coin map bytes stay, and a real player collision call returns them
 
       </details>
-    - 🚨 1-1-c-7-13 Before `C + 34` an air or jump frame keeps his facing, and he stands during the fall only after a frame that moves left at `standV` or more, more than one pixel left of the corner (assumed: `stand_fast`)
+    - 🚨 1-1-c-7-13 If `t₀ < C + 111`, before `C + 34` an air or jump frame keeps his facing, and he stands during the fall only after a frame that moves left at `standV` or more, more than one pixel left of the corner (assumed: `stand_fast`)
       <details><summary>4 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-c-7-13-1 Before `C + 34`, a frame with an air or a jump input that follows `hstep` keeps the facing
-      - ✅ 1-1-c-7-13-2 Before `C + 34`, a frame with an air or a jump input keeps the facing
+      - ✅ 1-1-c-7-13-2 If `t₀ < C + 111`, before `C + 34` a frame with an air or a jump input keeps the facing
       - ✅ 1-1-c-7-13-3 The theorem needs the position before a stand of the fall only on the frame before the first stand
-      - ✅ 1-1-c-7-13-4 Before the first stand of the fall he is more than one pixel left of the corner, and a stand needs x at most 12 at the end of the move
+      - ✅ 1-1-c-7-13-4 If `t₀ < C + 111`, before the first stand of the fall he is more than one pixel left of the corner, and a stand needs x at most 12 at the end of the move
 
       </details>
     - 🚨 1-1-c-7-14 No run jumps from the left wall and passes over the block with no landing on it (assumed: `way`)
@@ -325,7 +326,7 @@ How the tree is written:
 
       - ✅ 1-1-c-7-14-1 With no wall hit and no stop, a landing on the block puts `t₀` after `C + 98` also when a big player's last low frame is past the corner, except after a slow takeoff on `C + 35`
       - ✅ 1-1-c-7-14-2 With no wall hit and no stop, a big player whose last low frame is past the corner and who takes off slowly on `C + 35` gets past the block's right end only after `C + 98`
-      - ✅ 1-1-c-7-14-3 With no wall hit and no stop, every low frame of the last takeoff that is left of the corner, or that is by `C + 43` on a jump by `C + 40` that ends at 152 px or below, is `LowAt`
+      - ✅ 1-1-c-7-14-3 If `t₀ < C + 111`, with no wall hit and no stop, every low frame of the last takeoff that is left of the corner, or that is by `C + 43` on a jump by `C + 40` that ends at 152 px or below, is `LowAt`
 
       </details>
     - ✅ 1-1-c-7-15 The room's machine at its first control is the run's real machine at `b₁`, the first control after the change into the room

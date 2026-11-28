@@ -26,11 +26,13 @@ ok(s)         =  st(s) = 0  ∨  ( st(s) = 2  ∧  ∀ a,  t = vstepR(s, a):  st
 noJumpCheck   :  from vStart, frame by frame d = 0, …, 49:  each state first seen at d meets ok, and is not on the floor if d < 34;
                  its next states not yet seen are the states first seen at d + 1
 noJump_ok     :  q(0) ∈ vStart,  ∀ j < n: q(j + 1) ∈ next(q(j)),  n + 1 < 51   →   ok(q(n))  ∧  (n < 34 → ¬OnFloor(q(n)))
-nj_next       :  d + 1 < 51,  jump(C + d + 1) = false   →   vs(C + d + 1) ∈ next(vs(C + d))
-vfall_of      :  C ≤ n,  n + 1 < C + 51,  st(vs(n)) ≠ 1,  ∀ j ∈ [C, n]: jump(j + 1) = false   →   VDrop(vs(n), vs(n + 1))
-fall_nojump   :  C ≤ n < C + 34,  ∀ j ∈ [C, n): jump(j + 1) = false   →   ¬OnFloor(vs(n))
-fall_long_of  :  C ≤ n < C + 34   →   ¬OnFloor(vs(n))                                    (fall_nojump; after a jump fall_any, item 1-1-c-7-5-6)
+nj_next       :  t₀ < C + 111,  d + 1 < 51,  jump(C + d + 1) = false   →   vs(C + d + 1) ∈ next(vs(C + d))
+vfall_of      :  t₀ < C + 111,  C ≤ n,  n + 1 < C + 51,  st(vs(n)) ≠ 1,  ∀ j ∈ [C, n]: jump(j + 1) = false   →   VDrop(vs(n), vs(n + 1))
+fall_nojump   :  t₀ < C + 111,  C ≤ n < C + 34,  ∀ j ∈ [C, n): jump(j + 1) = false   →   ¬OnFloor(vs(n))
+fall_long_of  :  t₀ < C + 111,  C ≤ n < C + 34   →   ¬OnFloor(vs(n))                                    (fall_nojump; after a jump fall_any, item 1-1-c-7-5-6)
 ```
+
+Since round 43 `nj_next`, `vfall_of`, `fall_nojump`, `fall_long_of` and `air_in_of` take `t₀ < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## The fields
 
@@ -49,7 +51,7 @@ read_stop  :  C ≤ n < t₀,  ¬CleanR(frame n + 1)   →   inp(n + 1) = readIn
 * `fall_jump` is `fall_stand` on the runs with a jump input before `n`. A jump input comes only on a frame that starts standing (`air_in`), and the first stand is not on the floor (`fall_first`), so `fall_stand` gives it.
 * `read_stop` says that the input of a frame that does not follow the model (a side stops him) is the input read from the machine at its first arrival at `R`. `read_in` reads the input so on the frames that follow the model; `read_inp` puts the two together. The input is a field of `Frames`: before, the frames that a side stops had an input that nothing tied to the machine.
 
-Removed from `RoomFields` (now a field of `RoomCore`, proved by `RoomRun.toCore`):
+Removed from `RoomFields` (now a field of `RoomCore`, proved by `RoomRun.toCore` when `t₀ < C + 111`):
 
 * `air_in`: a frame before `C + 51` that starts in the air has an air input (the state 1, no jump). `air_in_of`: the input is read from the machine (`read_inp`); at `R` the player's state is that of the frame's start (`InRoom.stR`, from `RoomVert.st_at_R`), so not 0, and `readIn` gives no jump; every input read from a machine is one of `inputs` (`readIn_mem`).
 

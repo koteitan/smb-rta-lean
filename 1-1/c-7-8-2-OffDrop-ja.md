@@ -9,9 +9,9 @@
 `vE(n)` は部屋のフレーム `n` の終わりの垂直の状態で、機械から読みます（`RoomRun.vE`）。高さ `y`、状態 `st`（0 立つ、1 ジャンプ、2 落ちる）、垂直の速さとその端数、2 つの力 `vf`、`vfd`、ジャンプの起点です。`y_top` はかたまりの上に立つ高さで、床の高さ `y_floor` より 48 px 上です。
 
 ```
-RoomRun.off_gap_of :  t0 < E  ∧  t0 + aboveF ≤ E + 1          (aboveF = 13: 入るのは t0 から 12 フレーム以上あと)
+RoomRun.off_gap_of :  t0 < C + 111  →  t0 < E  ∧  t0 + aboveF ≤ E + 1   (aboveF = 13: 入るのは t0 から 12 フレーム以上あと)
 RoomCore.off_gap   :  同じこと。way のフィールド Off の代わりの RoomCore の事実
-entry_ge           :  C + goalF + aboveF ≤ E                  (past_late: C + goalF < t0 から。変わらず E ≥ C + 111)
+entry_ge           :  C + goalF + aboveF ≤ E                  (t0 < C + 111 なら off_gap_of と past_late: C + goalF < t0 から、そうでなければ t0 ≤ E から。変わらず E ≥ C + 111)
 ```
 
 部屋のフレームの歩きは、`t0` までではなく、入る 1 つ前のフレームまで成り立ちます。それで `t0` のあとの垂直のバイトを本物のフレームでたどります。
@@ -58,7 +58,7 @@ offStand :  st(vE(t0 − 1)) = 0  →  vf = vfd  ∧  vfd ∈ forces  ∧  origi
 topEnd   :  (st(vE(t0 − 1)) = 0  ∧  y(vE(t0 − 1)) = y_top)  ∨  ∃ x ∈ arcStart(y_top),  ∃ j w,  x →ʲ w  ∧  vE(t0 − 1) = w.s  ∧  y(w.s) < y_top
 ```
 
-ラウンド 42 から `topEnd` は定理です（項目 1-1-c-7-8-10、[`t0` より前: `topEnd` のかわりの 1 フレームの 5 つの事実](c-7-8-10-TopBand-ja.md)）。フィールド `sideStep`、`topStep`、`floorEnd`、`standLow`、`slowJump` とチェック `topRun` から出ます。
+ラウンド 42 から `topEnd` は定理です（項目 1-1-c-7-8-10、[`t0` より前: `topEnd` のかわりの 1 フレームの 5 つの事実](c-7-8-10-TopBand-ja.md)）。フィールド `sideStep`、`topStep`、`floorEnd`、`standLow`、`slowJump` とチェック `topRun` から出ます。ラウンド 43 から（項目 1-1-c-7-8-11、[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)）、`off_gap_of` は前提 `t0 < C + goalF + aboveF` をとり、5 つのフィールドは `C + goalF + aboveF` より前のフレームでだけ求めます（`floorEnd` と `standLow` はそれよりあとのフレームで偽です）。`slowJump` は 1 フレームのフィールド `fastTake` からの定理で、`t0` がそれより遅ければ `RoomRun.entry_ge` がすぐに入る下限を出します。
 
 **ラウンド 36: 残さなかった狭め。** 2 つのフィールドに前提 `E + 1 < t0 + aboveF`（`offTop`）と `E = t0 − 1 + aboveS`（`offSlow`）を足した形でも、背理法で `off_gap_of` は証明できました。しかし証明された事実と合わせると、その 2 つの形は合わせてちょうど `t0 + aboveF ≤ E + 1`、つまり `off_gap_of` の結論を言います。それは 1 つのフレームの事実ではなく、結果を仮定することになります。だからフィールドはラウンド 34 の形のままです。測った走りに `t0` から 12 フレームより早く入るものはありません（`room-off-back FM2 400`、`room-off-ways FM2 300`。`E − t0` の最小は 12 で、ムービーのもの）。
 

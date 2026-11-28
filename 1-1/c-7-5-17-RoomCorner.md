@@ -15,11 +15,13 @@ low_at (field, narrowed):
   NoWall,  C + 37 ≤ n ≤ C + 43,  n ≤ t₀,  y_c ≤ y(vs(n)),  ¬OnFloor(vs(n)),  c_P ≤ P(n)   →   P(n) ≤ c_P + S_low
 
 low_floor_of (proved; RoomCore.low_floor):
-  NoWall,  C + 37 ≤ n + 1 ≤ C + 43,  n < t₀,  (∀ j, C + 34 ≤ j ≤ n + 1 → OnFloor(vs(j))),  LowAt(n)   →   LowAt(n + 1)
+  t₀ < C + 111,  NoWall,  C + 37 ≤ n + 1 ≤ C + 43,  n < t₀,  (∀ j, C + 34 ≤ j ≤ n + 1 → OnFloor(vs(j))),  LowAt(n)   →   LowAt(n + 1)
 
 low_floor_at (proved):
   NoWall,  C + 36 ≤ n ≤ C + 43,  n ≤ t₀,  (∀ j, C + 34 ≤ j ≤ n → OnFloor(vs(j)))   →   LowAt(n)
 ```
+
+Since round 43 `low_floor_of` takes `t₀ < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 At the end of the move `Q` of a frame (its `PlayerSubs`) let `x`, `pg`, `v` be the coordinate, the page and the speed byte, and `F` the frame's end.
 

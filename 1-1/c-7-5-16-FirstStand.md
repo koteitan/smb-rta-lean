@@ -15,10 +15,10 @@ stand_wall (field, narrowed):
   C ≤ n,  n + 1 < C + 51,  (∃ j, C < j ≤ n ∧ st(j) = 0),  st(n + 1) = 0,  ¬OnFloor(vs(n + 1))   →   ¬Follow(n)
 
 stand_first (proved):
-  C ≤ n,  n + 1 < C + 34,  (∀ j, C < j ≤ n → st(j) ≠ 0),  st(n + 1) = 0,  ¬OnFloor(vs(n + 1))   →   ¬Follow(n)
+  t₀ < C + 111,  C ≤ n,  n + 1 < C + 34,  (∀ j, C < j ≤ n → st(j) ≠ 0),  st(n + 1) = 0,  ¬OnFloor(vs(n + 1))   →   ¬Follow(n)
 
 stand_off_of (proved; RoomCore.stand_off):
-  C ≤ n,  n + 1 < C + 51,  (n + 1 < C + 34  ∨  ∃ j, C < j ≤ n ∧ st(j) = 0),  st(n + 1) = 0,  ¬OnFloor(vs(n + 1))   →   ¬Follow(n)
+  t₀ < C + 111,  C ≤ n,  n + 1 < C + 51,  (n + 1 < C + 34  ∨  ∃ j, C < j ≤ n ∧ st(j) = 0),  st(n + 1) = 0,  ¬OnFloor(vs(n + 1))   →   ¬Follow(n)
 
 InRoom.wall (proved on the real machines: Route.Run.roomWall):
   C ≤ n,  n + 1 < E,  frame n + 1 starts in the air   →   ∃ Q,  vs(Q) = vstepR(vs(n), A)  ∧
@@ -26,6 +26,8 @@ InRoom.wall (proved on the real machines: Route.Run.roomWall):
 ```
 
 The speed byte `v ≥ 129` is a negative speed other than −128.
+
+Since round 43 `stand_first` and `stand_off_of` take `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 ## How it is proved
 

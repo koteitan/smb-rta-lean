@@ -19,9 +19,11 @@ arc_down（証明。確認 arcDown）:
   床からのジャンプの最後の低いフレームまでで,  T < j ≤ n   →   y(vs(n)) ≤ y(vs(j))
 
 low_jump_of（証明。RoomCore.low_jump）:
-  NoWall,  C + 34 ≤ T < n ≤ C + 43,  n ≤ t₀,  (∀ j, C + 34 ≤ j ≤ T → OnFloor(vs(j))),
+  t₀ < C + 111,  NoWall,  C + 34 ≤ T < n ≤ C + 43,  n ≤ t₀,  (∀ j, C + 34 ≤ j ≤ T → OnFloor(vs(j))),
   (∀ j, T < j ≤ n → OnArc(T, j)),  (∀ j, T < j ≤ n → y_c + 16 ≤ y(vs(j))),  LowAt(T)   →   LowAt(n)
 ```
+
+ラウンド 43 から、`low_jump_of` は `t₀ < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 `InRoom` の新しい 2 つのフィールドは、本物の機械の上で証明しました（`Route.Run.roomHighJ`、`Route.Run.roomHighA`）。
 

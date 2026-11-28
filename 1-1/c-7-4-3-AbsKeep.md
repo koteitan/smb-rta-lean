@@ -21,9 +21,9 @@ InRoom.absBefore (proved: Route.Run.roomAbsBefore):  C ≤ n < E,  T_k.pc = Play
 InRoom.absKeep (proved: Route.Run.roomKeepA):  C ≤ n < E   →   xa(fm(n)) = xa(fe(n))
 
 RoomRun.ab_fresh (proved):
-  C ≤ n,  n + 1 < t0,  ReadW(n),  AtCtrl(n)   →   ab(n + 1) = |hstep(hs(n), inp(n + 1)).v|
+  t0 < C + 111,  C ≤ n,  n + 1 < t0,  ReadW(n),  AtCtrl(n)   →   ab(n + 1) = |hstep(hs(n), inp(n + 1)).v|
 
-RoomCore.stop_run (proved: RoomRun.stop_run_of; one premise more):
+RoomCore.stop_run (proved when t0 < C + 111: RoomRun.stop_run_of; one premise more):
   C + 34 ≤ n < C + 40,  rs(n) = 0,  |v(n)| < R,
   (n = C + 34  ∨  ∀ i ∈ inputs, |hstep(hs(n − 1), i).v| < R),  ¬Follow(n)   →   rs(n + 1) = 0
 
@@ -33,6 +33,8 @@ ab_run (field, now of RoomRun; narrowed):
 ```
 
 The old `ab_run` (round 31) had the same premises but the last one. So the new field asks fewer frames: it is not asked when frame `n` stops him (`ReadW(n − 1)`) and comes to its player's routine in the state `AtCtrl`.
+
+Since round 43 `ab_fresh` and `stop_run_of` take `t0 < C + 111` (`C + goalF + aboveF`). This is enough: a run with `t0 ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t0 ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 How `ab_fresh` goes. Frame `n + 1` comes to its player's routine at `k₀` in the state `AtCtrl`, and `ReadW` gives the collision bits there as one of `TopSpeed.collBits`; so the state is `FrameModel.AtFrame`. Then `FrameModel.stored_path` gives an instruction at `PlayerSubs` with `xa = |v|`, and `FrameModel.move_model` an instruction at `PlayerSubs` with the horizontal state `hstep(hs(n), inp(n + 1))`. The frame comes to `PlayerSubs` once (`InRoom.absAfter`), so the two are the same instruction. From there to the frame's end no step writes `xa` (`InRoom.absAfter`); the frames that end paused before frame `n + 2` keep it (`InRoom.absKeep`), and so does frame `n + 2` up to its player's routine (`InRoom.absBefore`), where `read_ab` reads `ab(n + 1)`.
 

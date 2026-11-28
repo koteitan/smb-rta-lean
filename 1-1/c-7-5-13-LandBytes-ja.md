@@ -11,10 +11,12 @@ flag(q) = 参照の旗 (= 0)                         部屋のフレームの各
 yhigh(fe C) = 1                                  最初の操作で                                          （StartAt.high）
 yhigh(M) = 1  →  yhigh(Q) = yhigh(vRunR(vs M, a))                                                       （RoomFall.high_frame、InRoom.high）
           かつ  vy(vstepR(vs M, a)) ≥ 0  →  yhigh(フレームの終わり) = yhigh(vRunR(vs M, a))
-∀ d < 34,  yhigh(fm (C + d)) = 1                                                                        （RoomRun.high_fall）
+t₀ < C + 111  →  ∀ d < 34,  yhigh(fm (C + d)) = 1                                                                        （RoomRun.high_fall）
 ```
 
 `vRunR(s, a)` は、移動のルーチンのあとの `vstepR` の機械です。`vstep` の参照の機械に縦のバイト `s` を入れ、A を押すか押さないかで走らせたものです（`VertModel.vRun`）。
+
+ラウンド 43 から、`high_fall` は `t₀ < C + 111` をとります（`t₀` はかたまりの右端を越えた最初のフレーム、`C + 111` は `C + goalF + aboveF`）。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 ## 証明の流れ
 

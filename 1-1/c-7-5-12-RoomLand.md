@@ -8,9 +8,11 @@ In the first fall after he enters the room, he stands on the floor at frame `C +
 
 ```
 LandQ(q)   :=  yhigh(q) = 1  ∧  page(q) = 0  ∧  x(q) < 248
-landQ_pos  :  at each PlayerSubs instruction j of frame C + 34 after the player's routine:  page(trace j) = 0  ∧  x(trace j) < 248   (theorem)
-land_at_of :  NoWall  →  st(vs(C + 34)) = 0                                                                                       (theorem; the old field land_at)
+landQ_pos  :  t₀ < C + 111,  at each PlayerSubs instruction j of frame C + 34 after the player's routine:  page(trace j) = 0  ∧  x(trace j) < 248   (theorem)
+land_at_of :  t₀ < C + 111,  NoWall  →  st(vs(C + 34)) = 0                                                                                       (theorem; the old field land_at)
 ```
+
+Since round 43 both theorems take `t₀ < C + 111` (`t₀` is the first frame past the block's right end, `C + 111` is `C + goalF + aboveF`). This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11).
 
 `yhigh` is the vertical page. The player's collision routine looks at it first, and before it at the flag that turns off the collision checks; since item 1-1-c-7-5-13 that flag is a byte that the room's walk knows (`RoomLand.controlKeys`), so `LandQ` does not ask it.
 

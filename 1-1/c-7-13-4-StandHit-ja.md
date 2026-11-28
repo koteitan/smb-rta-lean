@@ -35,9 +35,9 @@ FrameModel.frame_readQL（証明。ROM の確認 frictionLowCheck を使う）:
   （V₁ = 256·v₁ + f₁ はアニメーションのルーチンのあと、V₂ = 256·v₂ + f₂ は Q でのもの、amax = 456）
 
 RoomRun.fall_left（証明）:
-  C ≤ k < C + 34,  (∀ j, C < j < k → st(j) ≠ 0)   →   P(k) + 256 < c_P
+  t₀ < C + 111,  C ≤ k < C + 34,  (∀ j, C < j < k → st(j) ≠ 0)   →   P(k) + 256 < c_P
 
-RoomCore.stand_hit（新しい事実。RoomRun.stand_hit_of が証明）:
+RoomCore.stand_hit（新しい事実。t₀ < C + 111 のとき RoomRun.stand_hit_of が証明）:
   C ≤ n,  n + 1 < C + 34,  n < C + 15,  (∀ j, C ≤ j < n → Follow(j)),  ¬Follow(n),
   (∀ j, C < j ≤ n → st(j) ≠ 0),  st(n + 1) = 0     →   P(n) ≤ standP
 
@@ -48,6 +48,8 @@ stand_fast（フィールド、狭めた）:
   C ≤ n,  n + 1 < C + 34,  (Follow(n) ∨ ∃ j, C < j ≤ n ∧ st(j) = 0),  st(n + 1) = 0   →   standV ≤ −V(n)
   （前は 3 つ目の前提なしで同じもの）
 ```
+
+ラウンド 43 から、`fall_left` と `stand_hit_of` は `t₀ < C + 111` をとります（`t₀` はかたまりの右端を越えた最初のフレーム、`C + 111` は `C + goalF + aboveF`）。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 ## 証明
 

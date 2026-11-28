@@ -15,11 +15,13 @@ low_at（フィールド、狭めた）:
   NoWall,  C + 37 ≤ n ≤ C + 43,  n ≤ t₀,  y_c ≤ y(vs(n)),  ¬OnFloor(vs(n)),  c_P ≤ P(n)   →   P(n) ≤ c_P + S_low
 
 low_floor_of（証明。RoomCore.low_floor）:
-  NoWall,  C + 37 ≤ n + 1 ≤ C + 43,  n < t₀,  (∀ j, C + 34 ≤ j ≤ n + 1 → OnFloor(vs(j))),  LowAt(n)   →   LowAt(n + 1)
+  t₀ < C + 111,  NoWall,  C + 37 ≤ n + 1 ≤ C + 43,  n < t₀,  (∀ j, C + 34 ≤ j ≤ n + 1 → OnFloor(vs(j))),  LowAt(n)   →   LowAt(n + 1)
 
 low_floor_at（証明）:
   NoWall,  C + 36 ≤ n ≤ C + 43,  n ≤ t₀,  (∀ j, C + 34 ≤ j ≤ n → OnFloor(vs(j)))   →   LowAt(n)
 ```
+
+ラウンド 43 から、`low_floor_of` は `t₀ < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 フレームの移動の終わり `Q`（その `PlayerSubs`）で、`x`、`pg`、`v` を横の座標、ページ、速さのバイトとし、`F` をフレームの終わりとします。
 

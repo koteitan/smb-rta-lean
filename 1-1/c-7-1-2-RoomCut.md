@@ -41,7 +41,7 @@ Lean: `Theorems/RoomVert.lean` (`cutOK`, `phA`, `pzLd`, `pzPieces`, `finA`, `zon
 
 **The player's state and the change of size.** The walk does not know them at a frame's start, so they come from the frames before. Each is a relation of one byte, with its own walk of the kind of [RoomPair](c-7-5-2-RoomPair.md) (`pair_frame` with `x = y`): `st ∈ {0, 1, 2}` is shown by the bits 2 to 7 known 0 and bit 0 or bit 1 known 0 (`knSt`), `size = 0` by the byte known 0 (`knZero`). At the first control the rows of the change know both (`rowQ`); the same pass over the rows checks both relations of `RoomPair` and these two (`rowsCheck`). `quad_run` is the induction over the frames, as `pair_run`. The walk to `R` keeps both bytes, so they hold at `R` too.
 
-**The speed's range.** At the start of each frame up to `t₀` the horizontal state is in the domain `D` (`RoomRun.far_inD`, item 1-1-c-7-1-3), so `|v| ≤ top`. The walk to `R` keeps the speed (`InRoom.before`).
+**The speed's range.** When `t₀ < C + 111` (since round 43 a premise of `far_inD`), at the start of each frame up to `t₀` the horizontal state is in the domain `D` (`RoomRun.far_inD`, item 1-1-c-7-1-3), so `|v| ≤ top`. This is enough: a run with `t₀ ≥ C + 111` needs no fact of the room, since `entry_ge` then follows from `t₀ ≤ E` ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md), item 1-1-c-7-8-11). The walk to `R` keeps the speed (`InRoom.before`).
 
 | check on the ROM | table | steps | time in a program |
 |---|---|---|---|

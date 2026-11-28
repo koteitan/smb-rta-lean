@@ -35,12 +35,12 @@ jump_back        :  C + d < E  ∧  st(vE(C + d)) = 1  →
                       ∃ T,  C ≤ T < C + d  ∧  st(vE T) = 0  ∧  jump(T + 1)  ∧  ∀ j ∈ (T, C + d],  st(vE j) = 1
 vfd_keep         :  T + 1 + k < E  ∧  (∀ j ∈ (T, T + 1 + k],  st(vE j) = 1)  →  vfd(vE(T + 1 + k)) = vfd(vE(T + 1))
 slowAbsRow_spec  :  y mod 16 = 0  ∧  vfd(takeoff(y, s)) ∈ F_slow  →  s < A
-off_arc          :  x ∈ arcStart(y_top)  ∧  x →ʲ w  ∧  C < t0  ∧  vE(t0 − 1) = w.s  ∧  y(w.s) < y_top  →  t0 + aboveF ≤ E + 1
+off_arc          :  t0 < C + 111  ∧  x ∈ arcStart(y_top)  ∧  x →ʲ w  ∧  C < t0  ∧  vE(t0 − 1) = w.s  ∧  y(w.s) < y_top  →  t0 + aboveF ≤ E + 1
 off_stand        :  st(vE(t0 − 1)) = 0  ∧  y(vE(t0 − 1)) = y_top  →  t0 + aboveF ≤ E + 1          （ラウンド 35、変えていない）
-off_gap_of       :  topEnd  →  t0 < E  ∧  t0 + aboveF ≤ E + 1
+off_gap_of       :  t0 < C + 111  ∧  topEnd  →  t0 < E  ∧  t0 + aboveF ≤ E + 1
 ```
 
-`jump(T + 1)` は、フレーム `T + 1` がプレイヤーのルーチンに、モデルがそこで読む入力にジャンプがある状態で来ることです。`takeoff(y, s)` は、高さ `y` の立ちから覚えている速さ `s` での踏み切りです（`jumpOffR`）。`F_slow` はかたまりの上からの遅い踏み切りの落ちる力の集まり（`OffDrop.slowF`）、`A` は速さの空中のしきい、`aboveF = 13` です。
+`jump(T + 1)` は、フレーム `T + 1` がプレイヤーのルーチンに、モデルがそこで読む入力にジャンプがある状態で来ることです。`takeoff(y, s)` は、高さ `y` の立ちから覚えている速さ `s` での踏み切りです（`jumpOffR`）。`F_slow` はかたまりの上からの遅い踏み切りの落ちる力の集まり（`OffDrop.slowF`）、`A` は速さの空中のしきい、`aboveF = 13` です。ラウンド 43 から、`off_arc` と `off_gap_of` は `t0 < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t0 ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t0 ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 **`T` と `t0` のあいだのフレームが要らない理由。** `t0 − 1` のあと、`off_arc` が使うのはジャンプ `x`、状態 `w`、`y(w.s) < y_top` だけです。床までの下り（`descend_k`）、床までのフレームの数（`floor_bound`、チェック `drop`）、床より上への着地（`land_bound`、チェック `landC`）、入る 1 つ前のフレームが床の近くにあること（`offNear_of`）。どれも `t0 − 1` より前のフレームを見ません。
 
@@ -81,7 +81,7 @@ off_gap_of       :  topEnd  →  t0 < E  ∧  t0 + aboveF ≤ E + 1
 
 ## 残ること（証明していない）
 
-ラウンド 42 から `topEnd` はもうフィールドではありません。`RoomRun.topEnd_of_steps` が 1 フレームの 5 つのフィールドと ROM のチェック 1 つから証明します（項目 1-1-c-7-8-10、[`t0` より前: `topEnd` のかわりの 1 フレームの 5 つの事実](c-7-8-10-TopBand-ja.md)）。そこでは (a) がチェック `topRun` とフィールド `slowJump`（床でも上面でもない立ちからのジャンプは遅い）、(d) がフィールド `floorEnd`、(b)、(c) がフィールド `sideStep`、`topStep` で、フィールド `standLow` が立ちを上面より多くて 1 段上に保ちます。ラウンド 41 まで:
+ラウンド 42 から `topEnd` はもうフィールドではありません。`RoomRun.topEnd_of_steps` が 1 フレームの 5 つのフィールドと ROM のチェック 1 つから証明します（項目 1-1-c-7-8-10、[`t0` より前: `topEnd` のかわりの 1 フレームの 5 つの事実](c-7-8-10-TopBand-ja.md)）。そこでは (a) がチェック `topRun` とフィールド `slowJump`（床でも上面でもない立ちからのジャンプは遅い）、(d) がフィールド `floorEnd`、(b)、(c) がフィールド `sideStep`、`topStep` で、フィールド `standLow` が立ちを上面より多くて 1 段上に保ちます。ラウンド 43 から（項目 1-1-c-7-8-11、[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)）、`floorEnd` と `standLow` は左の壁を登る本当の走りで偽だとわかっています。5 つのフィールドは `C + goalF + aboveF` より前のフレームでだけ求め、`topEnd_of_steps` は前提 `t0 < C + goalF + aboveF` をとり、`slowJump` は 1 フレームのフィールド `fastTake` からの定理です。ラウンド 41 まで:
 
 * `topEnd` そのもの。`t0 − 1` で彼はかたまりの右端から最高速の 1 フレームより近い左にいます（`move_top`、`first`、`past`）。だから左足はかたまりの最後の列の上にあります。そこで彼が上面に立つか、上面からのジャンプで上面より上にいることの証明には、それより前のフレームが要ります:
   * (a) 上面より下からのジャンプがかたまり全体を越えないこと（`no_landing` は `way` の場合 `Over` についてだけ示します）。左の壁からのジャンプも越えないこと（項目 1-1-c-7-14）。

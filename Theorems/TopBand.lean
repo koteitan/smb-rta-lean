@@ -17,6 +17,10 @@ A vertical state is *above* (`aa`) when he is in the air higher than the top's h
 * (e) every stand is on a whole row from `rmin` on;
 * (f) a frame that starts in a jump from a height other than `yF` and `yT` moves at most `vS` to the right.
 
+Since round 43 (page `1-1/c-7-8-11-WallClimb.md`) `RoomJoin.RoomRun` asks (b) to (e) only on the frames before `C + goalF + aboveF`: (d) and (e) are false on
+later frames of real runs that climb the left wall by jumps from its stands. The theorems that use them take `t0 < C + goalF + aboveF`, so every frame before `t0` is
+such a frame, and with a later `t0` the entry's bound needs none of them. (f) is the theorem `RoomJoin.RoomRun.slowJump_of`, from the one-frame field `fastTake`.
+
 By (b) and (c) every low frame is left of `PB` (`low_of_steps`). Then: if frame `t0 − 1` is above, the frames before it back to the last frame that is not above
 are above. If that frame is a stand at `yT`, this is the old `offTop`. Otherwise it is low, left of `PB`, and the frames above after it are a run in the air: the
 check follows such runs (`Ctr`) on every sequence of `step` (with A or not) from the states that start them: the takeoffs from every whole row of (e) for every stored speed,

@@ -8,9 +8,11 @@
 
 ```
 LandQ(q)   :=  yhigh(q) = 1  ∧  page(q) = 0  ∧  x(q) < 248
-landQ_pos  :  フレーム C + 34 のプレイヤーのルーチンより後の PlayerSubs の各命令 j で  page(trace j) = 0  ∧  x(trace j) < 248   （定理）
-land_at_of :  NoWall  →  st(vs(C + 34)) = 0                                                                                  （定理。もとのフィールド land_at）
+landQ_pos  :  t₀ < C + 111,  フレーム C + 34 のプレイヤーのルーチンより後の PlayerSubs の各命令 j で  page(trace j) = 0  ∧  x(trace j) < 248   （定理）
+land_at_of :  t₀ < C + 111,  NoWall  →  st(vs(C + 34)) = 0                                                                                  （定理。もとのフィールド land_at）
 ```
+
+ラウンド 43 から、2 つの定理は `t₀ < C + 111` をとります（`t₀` はかたまりの右端を越えた最初のフレーム、`C + 111` は `C + goalF + aboveF`）。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 `yhigh` は縦のページです。プレイヤーの当たり判定のルーチンは、当たり判定を止める旗とこのバイトを最初に見ます。項目 1-1-c-7-5-13 から、この旗は部屋の歩きが知るバイトです（`RoomLand.controlKeys`）。そのため `LandQ` は旗を求めません。
 

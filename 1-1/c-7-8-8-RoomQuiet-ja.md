@@ -53,7 +53,7 @@ collideP_of :  C ≤ n < E  ∧  （空中、またはジャンプが始まる�
                →  ∀ j ≥ arr n,  pc(j) = PlayerSubs  →  CollideP(trace j, F)
 ```
 
-仮定の最後の行が、ラウンド 38 の仮定「どの移動の終わりでも `selM = none`」のかわりです。`slow_run`、`off_arc`、`off_gap_of`、`route_1_1`（`1748 + j ≤ L`）の結論は変わりません。
+仮定の最後の行が、ラウンド 38 の仮定「どの移動の終わりでも `selM = none`」のかわりです。`slow_run`、`off_arc`、`off_gap_of`、`route_1_1`（`1748 + j ≤ L`）の結論は変わりません。ラウンド 43 から、`slow_run`、`off_arc`、`off_gap_of` は `t0 < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t0 ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t0 ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 `collideP_of` の計算は、ふつうの整数についての 2 つの補題（`window_step`、`collide_tail`）にあります。`collideP_of` の文脈での `omega` は 1 つにつきカーネルで約 8 秒かかります。この補題で、公開の `RoomJoin.lean` のチェックは 128 秒、メモリは高々 6.6 GB です（ラウンド 38: 133 秒、7.7 GB）。
 

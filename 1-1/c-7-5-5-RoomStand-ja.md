@@ -26,11 +26,13 @@ ok(s)         =  st(s) = 0  ∨  ( st(s) = 2  ∧  ∀ a,  t = vstepR(s, a):  st
 noJumpCheck   :  vStart から 1 フレームずつ d = 0, …, 49:  d で初めて見た状態はどれも ok を満たし、d < 34 なら床にいない。
                  その次の状態でまだ見ていないものが、d + 1 で初めて見た状態
 noJump_ok     :  q(0) ∈ vStart,  ∀ j < n: q(j + 1) ∈ next(q(j)),  n + 1 < 51   →   ok(q(n))  ∧  (n < 34 → ¬OnFloor(q(n)))
-nj_next       :  d + 1 < 51,  jump(C + d + 1) = false   →   vs(C + d + 1) ∈ next(vs(C + d))
-vfall_of      :  C ≤ n,  n + 1 < C + 51,  st(vs(n)) ≠ 1,  ∀ j ∈ [C, n]: jump(j + 1) = false   →   VDrop(vs(n), vs(n + 1))
-fall_nojump   :  C ≤ n < C + 34,  ∀ j ∈ [C, n): jump(j + 1) = false   →   ¬OnFloor(vs(n))
-fall_long_of  :  C ≤ n < C + 34   →   ¬OnFloor(vs(n))                                    （fall_nojump。跳んだあとは fall_any、項目 1-1-c-7-5-6）
+nj_next       :  t₀ < C + 111,  d + 1 < 51,  jump(C + d + 1) = false   →   vs(C + d + 1) ∈ next(vs(C + d))
+vfall_of      :  t₀ < C + 111,  C ≤ n,  n + 1 < C + 51,  st(vs(n)) ≠ 1,  ∀ j ∈ [C, n]: jump(j + 1) = false   →   VDrop(vs(n), vs(n + 1))
+fall_nojump   :  t₀ < C + 111,  C ≤ n < C + 34,  ∀ j ∈ [C, n): jump(j + 1) = false   →   ¬OnFloor(vs(n))
+fall_long_of  :  t₀ < C + 111,  C ≤ n < C + 34   →   ¬OnFloor(vs(n))                                    （fall_nojump。跳んだあとは fall_any、項目 1-1-c-7-5-6）
 ```
+
+ラウンド 43 から、`nj_next`、`vfall_of`、`fall_nojump`、`fall_long_of`、`air_in_of` は `t₀ < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t₀ ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t₀ ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 ## フィールド
 
@@ -49,7 +51,7 @@ read_stop  :  C ≤ n < t₀,  ¬CleanR(フレーム n + 1)   →   inp(n + 1) =
 * `fall_jump` は、`n` より前に跳ぶ入力のある走りでの `fall_stand` です。跳ぶ入力は立って始まるフレームにしかありません（`air_in`）。最初に立つところは床ではありません（`fall_first`）。なので `fall_stand` から出ます。
 * `read_stop` は、モデルに従わない（横に止められた）フレームの入力が、`R` に初めて来たときに機械から読む入力だと言います。モデルに従うフレームでは `read_in` が入力をそう読みます。`read_inp` が 2 つを合わせます。入力は `Frames` のフィールドです。前は、横に止められたフレームの入力を機械に結ぶものはありませんでした。
 
-`RoomFields` からなくしたもの（今は `RoomCore` のフィールドで、`RoomRun.toCore` が証明します）:
+`RoomFields` からなくしたもの（今は `RoomCore` のフィールドで、`t₀ < C + 111` のとき `RoomRun.toCore` が証明します）:
 
 * `air_in`: `C + 51` より前の空中で始まるフレームの入力は空中の入力（状態 1、跳ばない）。`air_in_of`: 入力は機械から読みます（`read_inp`）。`R` でのプレイヤーの状態はフレームの始まりのものです（`InRoom.stR`、`RoomVert.st_at_R` から）。なので 0 でなく、`readIn` は跳びません。機械から読んだ入力はどれも `inputs` にあります（`readIn_mem`）。
 

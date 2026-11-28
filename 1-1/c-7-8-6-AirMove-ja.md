@@ -33,8 +33,8 @@ air_frame :  C ≤ n < E  ∧  (st(fm n) ≠ 0 ∨ R でジャンプ)  ∧  Slow
                (16·(A − 1) ≤ P(fm n)  →  P(F) ≤ P(fm n) + 16·(A − 1))
              ∧ (P(fm n) + 16·(A − 1) < 2²⁴  →  P(fm n) − 16·(A − 1) − 256 ≤ P(F))
              ∧ (n + 1 < E  →  SlowAt(F))
-slow_start :  T + 1 < t0、T + 1 で遅い飛び上がり、そのあと t0 までのフレームは空中  →  ∀ i,  T + i ≤ t0 − 1  →  SlowAt(fm(T + i))
-slow_run   :  D + 1 = t0,  D + aboveS = E,  SlowAt(fm D),  D からのどのフレームも遅いジャンプ  →
+slow_start :  t0 < C + 111、T + 1 < t0、T + 1 で遅い飛び上がり、そのあと t0 までのフレームは空中  →  ∀ i,  T + i ≤ t0 − 1  →  SlowAt(fm(T + i))
+slow_run   :  t0 < C + 111,  D + 1 = t0,  D + aboveS = E,  SlowAt(fm D),  D からのどのフレームも遅いジャンプ  →
                ∀ i < aboveS,  P(D + i + 1) ≤ P(D + i) + 16·(A − 1)
 ```
 
@@ -52,7 +52,7 @@ InRoom.speedAfter :  C ≤ n  ∧  n + 1 < E  ∧  pc(k) = PlayerSubs  →  v(F)
 * `slow_start`: `T` での立ちは `SlowAt` で終わります。飛び上がりの覚えている速さは立ちの終わりのもので、`A` より小さいです（チェック `slowAbs`: 遅い飛び上がりの落ちる力（`slowF`）を持つ、かたまりの上からの飛び上がりは、`A` より小さい覚えている速さを読んだ）。`t0` より前のフレームの終わりでは、覚えている速さは `|v|` か、速さが 0 です（`absOr0`、ラウンド 33）。だから `|v| ≤ s ≤ A − 1` です。飛び上がりと `t0 − 1` までの空中のフレームは `SlowAt` を保ちます（`air_frame`、移動の終わりのあとは `clean`）。
 * `slow_run`: フレーム `t0` は `clean` のフレームで、そのあとのフレームはフィールド `offCollide` のフレームです（ラウンド 38 から `collideP_of`。歩き `InRoom.push` とフィールド `offClamp` から。ラウンド 39 から歩きと位置の範囲 `selR_window` から）。位置は 8 px 以上で、範囲の終わりからは遠いままです（`NumFacts.slow_low`、`slow_hi`）。だから動き `16·v` は回り込みません。
 
-`off_arc`（遅い場合）は `offSlow` のかわりに `slow_run` を使います。その結論と `off_gap_of` の結論（`t0 < E ∧ t0 + aboveF ≤ E + 1`）は変わりません。`off_arc` と `off_gap_of` は、`absOr0` のために最初の操作での状態（`StartAt`）を受け取るようになりました。
+`off_arc`（遅い場合）は `offSlow` のかわりに `slow_run` を使います。その結論と `off_gap_of` の結論（`t0 < E ∧ t0 + aboveF ≤ E + 1`）は変わりません。`off_arc` と `off_gap_of` は、`absOr0` のために最初の操作での状態（`StartAt`）を受け取るようになりました。ラウンド 43 から、`slow_start`、`slow_run`、`off_arc`、`off_gap_of` は `t0 < C + 111`（`C + goalF + aboveF`）もとります。これで足ります。`t0 ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t0 ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 ## フィールド
 

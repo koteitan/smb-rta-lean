@@ -21,9 +21,9 @@ InRoom.absBefore（証明: Route.Run.roomAbsBefore）:  C ≤ n < E,  T_k.pc = P
 InRoom.absKeep（証明: Route.Run.roomKeepA）:  C ≤ n < E   →   xa(fm(n)) = xa(fe(n))
 
 RoomRun.ab_fresh（証明）:
-  C ≤ n,  n + 1 < t0,  ReadW(n),  AtCtrl(n)   →   ab(n + 1) = |hstep(hs(n), inp(n + 1)).v|
+  t0 < C + 111,  C ≤ n,  n + 1 < t0,  ReadW(n),  AtCtrl(n)   →   ab(n + 1) = |hstep(hs(n), inp(n + 1)).v|
 
-RoomCore.stop_run（証明: RoomRun.stop_run_of。前提が 1 つ増えた）:
+RoomCore.stop_run（t0 < C + 111 のとき証明: RoomRun.stop_run_of。前提が 1 つ増えた）:
   C + 34 ≤ n < C + 40,  rs(n) = 0,  |v(n)| < R,
   (n = C + 34  ∨  ∀ i ∈ inputs, |hstep(hs(n − 1), i).v| < R),  ¬Follow(n)   →   rs(n + 1) = 0
 
@@ -33,6 +33,8 @@ ab_run（フィールド。いまは RoomRun のもの。狭めた）:
 ```
 
 前の `ab_run`（ラウンド 31）は、最後の前提のほかは同じでした。なので新しいフィールドが求めるフレームは少なくなります: フレーム `n` が止まり（`ReadW(n − 1)`）、プレイヤーのルーチンに `AtCtrl` の状態で来るときは求めません。
+
+ラウンド 43 から、`ab_fresh` と `stop_run_of` は `t0 < C + 111`（`C + goalF + aboveF`）をとります。これで足ります。`t0 ≥ C + 111` の走りには部屋の事実がいりません。そのとき `entry_ge` は `t0 ≤ E` から出ます（[`t0` より前: 左の壁を登ること、そして 6 つのフィールドは部屋の最初の `goalF + aboveF` フレームだけ](c-7-8-11-WallClimb-ja.md)、項目 1-1-c-7-8-11）。
 
 `ab_fresh` の筋道。フレーム `n + 1` はプレイヤーのルーチンに `k₀` で `AtCtrl` の状態で来て、`ReadW` はそこでの当たりのビットが `TopSpeed.collBits` のどれかだと言います。なので状態は `FrameModel.AtFrame` です。すると `FrameModel.stored_path` は `PlayerSubs` での `xa = |v|` の命令を、`FrameModel.move_model` は `PlayerSubs` での横の状態が `hstep(hs(n), inp(n + 1))` の命令をくれます。フレームが `PlayerSubs` に来るのは 1 回なので（`InRoom.absAfter`）、2 つは同じ命令です。そこからフレームの終わりまで `xa` を書く手はありません（`InRoom.absAfter`）。フレーム `n + 2` の前の一時停止で終わるフレームも `xa` を保ち（`InRoom.absKeep`）、フレーム `n + 2` もプレイヤーのルーチンまで保ちます（`InRoom.absBefore`）。そこで `read_ab` が `ab(n + 1)` を読みます。
 
