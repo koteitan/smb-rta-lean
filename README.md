@@ -436,7 +436,7 @@ How the tree is written:
       - ✅ 1-1-e-2-10-1 Each frame from control that meets `CollideE` from the scroll handler to its end is a `TopSpeed.Frame` with the start and the end of its machines
       - ✅ 1-1-e-2-10-2 At the start of every frame from control to the touch the collision bits are one of the four values of `collBits`: only Left and Right can be blocked
       - 🚨 1-1-e-2-10-3 After the scroll handler each frame before the touch meets `CollideE`: the speed stays or becomes 0, the subspeed stays, and the position stays, goes 1 px back, or, if he is not moving right, goes right to at most 1 px past max(start, screen's left edge) (assumed: `collide`, `CollideS`, `posW`, `clampR`, `OnFrames.endKeep`, `OnFrames.areaW`)
-        <details><summary>28 lines of proved parts (the parent's own assumptions remain)</summary>
+        <details><summary>29 lines of proved parts (the parent's own assumptions remain)</summary>
 
         - ✅ 1-1-e-2-10-3-1 Each frame before the touch ends with the speed of the scroll handler or with speed 0
         - ✅ 1-1-e-2-10-3-2 A frame that does not end with speed 0 and subspeed 0 ends with the subspeed of the scroll handler
@@ -466,6 +466,7 @@ How the tree is written:
         - ✅ 1-1-e-2-10-3-27 Every frame of part f's run up to the touch's frame starts with the block buffer's column below 32 and the block objects' offset 0 or 1, and no store through an index or a pointer writes them
         - ✅ 1-1-e-2-10-3-28 On a frame whose area parser, after the scroll handler, reads through the area data's pointer at control and loads only even offsets up to the end mark, the castle's loop of rows starts at a row of at most 10
         - ✅ 1-1-e-2-10-3-29 A frame that starts with the area data's pointer of control and the area parser's four offsets even, whose stores after the scroll handler's call miss the pointer and whose staircase reads inside its row table, ends so, and its castle's loop of rows starts at a row of at most 10
+        - ✅ 1-1-e-2-10-3-30 On part e's run every frame up to the touch's frame, counted or not, starts with the master timer control 0
 
         </details>
         - 🚨 1-1-e-2-10-3-10 On a frame before the touch that does not move right at the scroll handler, a push to the right ends at most 1 px past the larger of the frame's start and the screen's left edge (assumed: `collide`)

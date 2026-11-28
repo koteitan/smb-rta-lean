@@ -34,6 +34,8 @@
 
 **Round 39.** The field `castleRow` is gone ([The area parser's pointer and offsets across frames, and the castle's start row on every frame](e-2-10-3-29-AreaInv.md)). Each frame keeps the area data's pointer and the area parser's four offsets even (`AreaInv.frame_inv`), so every counted frame before the touch starts with them (`OnFrames.invAll`), and the castle's start row is a theorem on every frame (`OnFrames.castleRowAt`). The walk needs the new field `areaW` (after the scroll handler's call no store through an index or a pointer writes the area data's pointer) and part f's field `PoleJoin.Run.stairRow`, which the route passes as the new hypothesis `hS` of `OnFrames.areaRun` (`AreaRun.stair`). `Start` has the six bytes (`Start.areaB`), and `numbersCheck` has `AreaInv.check` in place of `AreaCastle.check`.
 
+**Round 41.** `Start` has the master timer control too (`Start.tcB`, the list `tcBytes`): `rowStart` asks that each state of the side pipe's rows with control knows it with the value of the box's machine. With it, every frame of the run up to the touch's frame, counted or not, starts with the master timer control 0 (`OnFrames.tcRun`, [The master timer control stays 0 on every frame in control](e-2-10-3-30-TimerZero.md)). No field changed.
+
 The unit is 1/256 px. `seq j` is the machine at the end of the counted frame `j`. `seq 0` is the machine at control. `B.m` is the machine at control that the private proof holds.
 
 ## One frame

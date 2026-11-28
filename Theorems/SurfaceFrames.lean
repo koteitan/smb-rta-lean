@@ -341,6 +341,9 @@ theorem next_of_reads {g : Nat} {seq : Nat → Machine} {tp am : Int} {wd : Bool
 def areaBytes (sy : Syms) : List UInt16 :=
   [sy.AreaData, sy.AreaData + 1, sy.AreaDataOffset, sy.AreaObjOffsetBuffer, sy.AreaObjOffsetBuffer + 1, sy.AreaObjOffsetBuffer + 2]
 
+/-- round 41: the master timer control, as a list of one byte of `Start` (`TimerZero`) -/
+def tcBytes (sy : Syms) : List UInt16 := [sy.TimerControl]
+
 /-- **The state at control**: the horizontal state, the position, the stored speed, the collision bits, the vertical bytes, the area's type, the swimming flag and the
 change of size of the machine `B.m`. -/
 structure Start (sy : Syms) (B : Box) (m : Machine) : Prop where
@@ -365,6 +368,8 @@ structure Start (sy : Syms) (B : Box) (m : Machine) : Prop where
   rightP : peek m ((ScreenClamp.places sy B.m).edgeP + 1) = peek B.m ((ScreenClamp.places sy B.m).edgeP + 1)
   /-- round 39: the area data's pointer and the area parser's four offsets (`areaBytes`) -/
   areaB : ∀ a ∈ areaBytes sy, peek m a = peek B.m a
+  /-- round 41: the master timer control (`tcBytes`) -/
+  tcB : ∀ a ∈ tcBytes sy, peek m a = peek B.m a
 
 /-! ## The numbers -/
 
@@ -3802,7 +3807,8 @@ def edgeBytes (sy : Syms) (c : Machine) : List UInt16 :=
 /-- a state of a row: it says whether it has control, and if it has, it knows the bytes of `Start`, with the values of the machine `c` -/
 def rowStart (sy : Syms) (c : Machine) (S : AS) : Bool :=
   (ctlBytes sy).all (knowsAd S) && (!controllable sy (mOf S) || ((startBytes sy).all fun a => knowsAd S a && peek (mOf S) a == peek c a) &&
-    ((edgeBytes sy c).all fun a => knowsAd S a && peek (mOf S) a == peek c a) && (areaBytes sy).all fun a => knowsAd S a && peek (mOf S) a == peek c a)
+    ((edgeBytes sy c).all fun a => knowsAd S a && peek (mOf S) a == peek c a) && ((areaBytes sy).all fun a => knowsAd S a && peek (mOf S) a == peek c a) &&
+    (tcBytes sy).all fun a => knowsAd S a && peek (mOf S) a == peek c a)
 
 /-- every state of the rows -/
 def rowsStart (sy : Syms) (c : Machine) (l : List Row) : Bool := l.all fun r => r.R.all (rowStart sy c)
@@ -3831,10 +3837,15 @@ theorem start_of_state {E : Env} {F : Nat × UInt8} {S : AS} {m : Machine} (hs :
   · have := controllable_of_known hs hk h
     rw [this] at h1
     cases h1
-  · obtain ⟨⟨h1, h2⟩, h3⟩ := h1
+  · obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h1
     have har : ∀ a ∈ areaBytes sy, peek m a = peek c.m a := by
       intro a ha
       have g := List.all_eq_true.1 h3 a ha
+      simp only [Bool.and_eq_true, beq_iff_eq] at g
+      exact (peek_of_known hs g.1).trans g.2
+    have htc : ∀ a ∈ tcBytes sy, peek m a = peek c.m a := by
+      intro a ha
+      have g := List.all_eq_true.1 h4 a ha
       simp only [Bool.and_eq_true, beq_iff_eq] at g
       exact (peek_of_known hs g.1).trans g.2
     simp only [edgeBytes, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, beq_iff_eq] at h2
@@ -3866,7 +3877,7 @@ theorem start_of_state {E : Env} {F : Nat × UInt8} {S : AS} {m : Machine} (hs :
     have g22 := (peek_of_known hs k22).trans e22
     have g23 := (peek_of_known hs k23).trans e23
     refine ⟨?_, ?_, g9, g10, ?_, g20, g21, g22, g19, g23, (peek_of_known hs kx).trans ex, (peek_of_known hs kp).trans ep, (peek_of_known hs kl).trans el,
-      (peek_of_known hs krx).trans erx, (peek_of_known hs krp).trans erp, har⟩
+      (peek_of_known hs krx).trans erx, (peek_of_known hs krp).trans erp, har, htc⟩
     · have e5 : (peek m sy.RunningSpeed == 0) = (peek c.m sy.RunningSpeed == 0) := by rw [g5]
       simp only [startHS, PState.read, g1, g2, g3, g4, e5]
       congr
