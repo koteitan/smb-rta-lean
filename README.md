@@ -4,25 +4,47 @@
 
 Super Mario Bros. speedrun facts, checked in Lean 4.
 
-Theorems by stage: [1-1](1-1/README.md)
+## Status
 
-## Common
+The goal for 1-1 is the item 1-1-0 of the progress tree: in every run of 1-1, 1-2 does not start before frame 1748.
+Lean proves it for every run that satisfies the assumptions of `Run` (1-1-0-1, `route_1_1`).
+What is left is to prove those assumptions: the 🚨 items of [the progress tree](#progress).
+The top items of the tree, one for each part:
 
-Theorems that several stages use.
+| label | proposition | |
+|---|---|---|
+| 1-1-0 | In every run of 1-1, 1-2 does not start before frame 1748 | 🚨 |
+| 1-1-a | Mario does not enter the vertical pipe of 1-1 before frame 368 | 🚨 |
+| 1-1-b | Control in the bonus room comes at least 91 counted frames after Mario enters the vertical pipe | 🚨 |
+| 1-1-c | Mario enters the side pipe at least 111 frames after the first control in the bonus room (459 → 570 in the TAS) | 🚨 |
+| 1-1-d | Control above ground comes at least 282 counted frames after Mario enters the side pipe, `E_b + 282 ≤ C_s` (570 → 852 on the TAS) | 🚨 |
+| 1-1-e | From control above ground at frame 852, on every input Mario does not reach the pole's range by frame 1085 | 🚨 |
+| 1-1-f | On every run, Mario does not enter the castle before frame 366 after control above ground (frame 1218 on the TAS) | 🚨 |
+| 1-1-g | On a real run, 1-2 does not start before the first point of the 21-frame grid at or after `E + T + D + 107`, where `D ≥ 33` | 🚨 |
+| 0-0-0 | Away from platforms, vines, pipes and similar objects, each real frame follows `Frame`, `hstep` and `vstep`, and Mario moves right at most 2.5 px per frame | 🚨 |
+
+## Theorems
+
+* By stage: [1-1](1-1/README.md), a table of its theorems by part.
+* Shared by several stages: the table below.
 
 | label | theorem | statement | status |
 |---|---|---|---|
 | 0-0-0-1 | [Top speed bound](0-0/0-1-TopSpeed.md) | Away from platforms, vines, pipes and similar objects, Mario never moves right by more than 2.5 px per frame. | per-routine checks: theorems; the routines being the only writers: from the disassembly |
 | 0-0-0-2 | [Reach](0-0/0-2-Reach.md) | From the start of 1-1, in the open area, Mario moves right at most 2.5·n − 38.375 px in n ≥ 28 frames. | theorems under the assumptions of the top speed bound and of the horizontal frame; the TAS inputs move 2.5·n − 41.94 px |
-| 0-0-0-3-2 | [A real frame and the horizontal and vertical models](0-0/0-3-2-FrameModel.md) | From the player's routine to the scroll handler, a real frame changes the horizontal state as `hstep` says, moves the position by 16·v', and changes the vertical state as `vstep` says. | the movement by a walk of two machines, the vertical part with detours where the two run apart; Also with the pressed side masked (`move_masked`: `hstep`, or the speed 0; check about 0.1 s). the checks by `native_decide` (about 2 s and 0.1 s). Not proved: the rest of the frame (`Clean`, `ReadFrame`), and for `vstep` two conditions at the player's routine |
+| 0-0-0-3-2 | [A real frame and the horizontal and vertical models](0-0/0-3-2-FrameModel.md) | From the player's routine to the scroll handler, a real frame changes the horizontal state as `hstep` says, moves the position by 16·v', and changes the vertical state as `vstep` says. | proved: the movement, by a walk of two machines side by side; the vertical part, with detours where the two run apart; a frame with the pressed side masked (`move_masked`: `hstep`, or the speed 0). Checks by `native_decide`: about 2 s and 0.1 s, and 0.1 s for the masked frame. Not proved: the rest of the frame (`Clean`, `ReadFrame`), and two conditions at the player's routine for `vstep` |
 
 Each page gives the statement, what Lean proves, the assumptions and how they were checked,
 and how to reproduce it. A theorem is `Theorems/Name.lean` (the statement and how it follows from a computation) and the pages `<stage>/<part>-<number>-Name.md`, `<stage>/<part>-<number>-Name-ja.md`.
+
+## Documents
 
 * [Setup](docs/setup.md) — write `smbrta.json`, put the ROM in place, run `python3 prove.py` (the ROM is not included).
 * [Emulator](docs/emulator.md) — the NES in Lean and how it was checked.
 * [Method](docs/method.md) — models that run the game code, reachability certificates,
   relaxed models, pruned exact search.
+* [The 1-1 route](docs/route-1-1.md) — the run of 1-1 part by part, and the work in progress on each part.
+* [History of the progress tree](docs/progress-history.md) — what was removed, replaced, narrowed or found false, and when.
 
 ## Layout
 
@@ -324,12 +346,12 @@ How the tree is written:
   - 🚨 1-1-d-2-4 From the first control in the room to the side pipe's entry the screen stays on the first page, the entry has the long timer, and if 16 bytes at the entry are as in a reference, the entry meets `Entry2`
     - ✅ 1-1-d-2-4-1 Under the conditions of the change into the room, if the time is not up at its exit and `b₁` is the first control, the state at the first control in the room meets `Room`
     - 🚨 1-1-d-2-4-2 Each instruction of each frame of the room, from the first control to the side pipe's entry, meets `SiteOK` (assumed: `roomLateU`, `roomReads`, `roomRead`, `roomOff₆`)
-      <details><summary>13 lines of proved parts (the parent's own assumptions remain)</summary>
+      <details><summary>14 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-d-2-4-2-1 Of the six parts of `SiteOK` in the room, `Off` holds on the frames that start with the control of the screen's buffers at 0, and `Reads` at every read through a pointer but the screen update's
       - ✅ 1-1-d-2-4-2-2 On a frame of the room after one that starts with the screen buffers' control at 0, the screen update's reads through its pointer read RAM and the first buffer's offset is below 64 where used
       - ✅ 1-1-d-2-4-2-3 On a frame of the room that starts in a class of the screen buffers' records, every instruction away from the idle loop runs 6000 dots or more before the frame's end if the sound routine's instructions run by dot 9,000 and the reads for the head are in free cells of the map
-      - ✅ 1-1-d-2-4-2-4 On every frame of the room every instruction away from the idle loop runs 6000 dots or more before the frame's end if, on the room's first frame and after a frame from control 6, the back jumps of the screen update's loop run by dot 7,500 and its reads through its pointer read RAM, on a frame from control 6 after a frame from control 6 the first buffer's offset is below 64 where used, and the reads for the head are in free cells of the map
+      - ✅ 1-1-d-2-4-2-4 On every frame of the room every instruction away from the idle loop runs 6000 dots or more before the frame's end if, on the room's first frame and after two frames from control 6, the back jumps of the screen update's loop run by dot 7,500 and its reads through its pointer read RAM, on a frame from control 6 after a frame from control 6 that is the third or later of its chain, or that starts with the first buffer's offset 43 or more, the offset is below 64 where used, and the reads for the head are in free cells of the map
       - ✅ 1-1-d-2-4-2-5 On every frame of the room a coin's erase through a pointer into the first block buffer writes in the block buffers
       - ✅ 1-1-d-2-4-2-6 On every frame of the room the coin's erase writes in the block buffers
       - ✅ 1-1-d-2-4-2-7 On every frame of the room the player's height and the erase's row stay in ranges that keep the coin's erase inside the block buffers
@@ -339,6 +361,7 @@ How the tree is written:
       - ✅ 1-1-d-2-4-2-11 On a frame of the room whose head reads are in free cells of the map, the position's low bits are not 0 where the side pipe's code reads it
       - ✅ 1-1-d-2-4-2-12 On every frame of the room that starts in a class of the screen buffers' records and whose reads for the head are in free cells of the map, every instruction away from the idle loop runs 6000 dots or more before the frame's end
       - ✅ 1-1-d-2-4-2-13 On the room's first frame and on every frame of the room after a frame from control 6, if the back jumps of the screen update's loop run by dot 7,500, the screen update's reads through its pointer read RAM, on a frame from control 6 after a frame from control 6 the first buffer's offset is below 64 where used, and the reads for the head are in free cells of the map, every instruction away from the idle loop runs 6000 dots or more before the frame's end
+      - ✅ 1-1-d-2-4-2-14 On a frame of the room after a frame from control 6 that came after a frame from control 0, if the reads for the head are in free cells of the map and, when the frame starts from control 6 with the first buffer's offset 43 or more, that offset is below 64 where used, then the screen update's reads through its pointer read RAM, every instruction away from the idle loop runs 6000 dots or more before the frame's end, and if the frame starts from control 6 with the first buffer's offset below 43, the offset is below 64 where used
 
       </details>
     - ✅ 1-1-d-2-4-3 Each frame from the first control in the room up to the side pipe's entry starts in the player's routine
@@ -437,7 +460,7 @@ How the tree is written:
       - ✅ 1-1-e-2-10-1 Each frame from control that meets `CollideE` from the scroll handler to its end is a `TopSpeed.Frame` with the start and the end of its machines
       - ✅ 1-1-e-2-10-2 At the start of every frame from control to the touch the collision bits are one of the four values of `collBits`: only Left and Right can be blocked
       - 🚨 1-1-e-2-10-3 After the scroll handler each frame before the touch meets `CollideE`: the speed stays or becomes 0, the subspeed stays, and the position stays, goes 1 px back, or, if he is not moving right, goes right to at most 1 px past max(start, screen's left edge) (assumed: `collide`, `CollideS`, `posW`, `clampR`, `OnFrames.endKeep`, `OnFrames.areaW`)
-        <details><summary>30 lines of proved parts (the parent's own assumptions remain)</summary>
+        <details><summary>31 lines of proved parts (the parent's own assumptions remain)</summary>
 
         - ✅ 1-1-e-2-10-3-1 Each frame before the touch ends with the speed of the scroll handler or with speed 0
         - ✅ 1-1-e-2-10-3-2 A frame that does not end with speed 0 and subspeed 0 ends with the subspeed of the scroll handler
@@ -469,6 +492,7 @@ How the tree is written:
         - ✅ 1-1-e-2-10-3-29 A frame that starts with the area data's pointer of control and the area parser's four offsets even, whose stores after the scroll handler's call miss the pointer and whose staircase reads inside its row table, ends so, and its castle's loop of rows starts at a row of at most 10
         - ✅ 1-1-e-2-10-3-30 On part e's run every frame up to the touch's frame, counted or not, starts with the master timer control 0
         - ✅ 1-1-e-2-10-3-31 On part e's run every counted frame ends with the side timer at most the push's value and, when it ends with that value, with the speed 0, so the next frame moves him at most 1 px up to the scroll handler
+        - ✅ 1-1-e-2-10-3-32 On part e's run a counted frame that ends at the position of the scroll handler with the side timer at the push's value runs the clamp after the scroll handler, or the push again after a call of it that moved him
 
         </details>
         - 🚨 1-1-e-2-10-3-10 On a frame before the touch that does not move right at the scroll handler, a push to the right ends at most 1 px past the larger of the frame's start and the screen's left edge (assumed: `collide`)
@@ -505,7 +529,7 @@ How the tree is written:
     - 🚨 1-1-f-6-15 Mario comes to the flagpole from the left without going over it and coming back
     - ✅ 1-1-f-6-16 On a real frame that touches the pole, the position at the end of the move before the write is at or right of the left end of the pole's range
     - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `coinBuf`, `readC`, `stairRow`)
-      <details><summary>25 lines of proved parts (the parent's own assumptions remain)</summary>
+      <details><summary>26 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-f-6-17-1 A frame-start condition that puts the pole's tiles of a RAM range in the pole's column survives every instruction whose writes pass a value-aware check, and an actual load in that range then meets `TileRead`
       - ✅ 1-1-f-6-17-2 `TileRead` on each instruction of the touch's frame up to the write follows from the map of pole tiles at control and from conditions on single stores and reads
@@ -532,6 +556,7 @@ How the tree is written:
       - ✅ 1-1-f-6-17-23 On the touch's frame, a touch needs his position in the pole's range with no condition on the side check's reads far from the pole
       - ✅ 1-1-f-6-17-24 On the frames before the touch, if the staircase reads its row table inside the table and the stores after the scroll handler's call miss the area data's pointer, no store of the castle's loop of rows writes the screen buffers' control byte through an index or a pointer
       - ✅ 1-1-f-6-17-25 On the frames up to the touch that start with the block objects' offset 0 or 1, before the first store of the routine, the mode or the task, the head's two stores into the block buffers do not write the block buffer's column
+      - ✅ 1-1-f-6-17-26 On the frames up to the touch that start with the block objects' offset 0 or 1, before the first store of the routine, the mode or the task, the store of BlockObjMT_Updater where the saved rows and low bytes have allowed values does not write the block buffer's column
 
       </details>
     - 🚨 1-1-f-6-18 On the touch's frame, neither the edge store nor the head's collision brings Mario into the pole's range after the move, and `P₂(g)` is the position at the end of the move (assumed: `edge`)

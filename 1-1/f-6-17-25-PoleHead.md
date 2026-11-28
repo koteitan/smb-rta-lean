@@ -106,4 +106,6 @@ Asked at all the other stores of `ResidB` too, the walk (with the splits) fails 
 * `bKeep` at the places of `ResidH`: the stores of `ErACM`, `BlockObjMT_Updater`, the vine and `HandleEToBGCollision`, and the head's two stores on a frame that does not start with `InvS` or after the frame's first store of the routine, the mode or the task by its address. Measured false there: 0 (above).
 * `stairRow`, `coinBuf`, `readC`, `bufAll`, `keepB`: unchanged.
 
+Round 43 ([the block objects' store into the block buffers misses the block buffer's column](f-6-17-26-PoleUpd.md)): the store of `BlockObjMT_Updater` is proved where the block objects' saved bytes have allowed values (`PoleUpd.ResidU`). The walk of `PoleUpd` is this walk with more splits and tests and proves the head's two stores too, so from round 43 `PoleNear.nCheck` has `PoleUpd.dCheck` in place of `hCheck` (defined in `PoleUpd`), and `Proof.PoleHead` is no longer generated.
+
 **Files.** `Theorems/PoleHead.lean` (new); `Theorems/PoleUncut.lean` (`PoleNear.nCheck` moved out); `Theorems/PoleJoin.lean` (`bKeep`, `Run.bNoW`); `Main.lean` (`genPoleHead`, `genPoleNear`, `pole-keep head`, the parser's round 42 counters).

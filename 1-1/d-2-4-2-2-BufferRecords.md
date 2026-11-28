@@ -129,3 +129,5 @@ So on the movie the route now asks `Reads` through the screen update's pointer o
 * `Reads` through the screen update's pointer on the room's first frame and on the frames after a frame that starts with the control at 6.
 * `Off` on the frames that start with the control at 6 after a frame that starts with it at 6.
 * `Late`, `Read`, `Erase`, `Xbit` on each instruction of the room's frames, as before.
+
+Round 42 ([The records after a chain's first frame](d-2-4-2-14-ChainRecords.md)): walk (iii) ends in a class of the records, and the walks (vi) and (vii) take a chain's second frame from it. `roomLateU` and `roomReads` are asked only on the room's first frame and on the frames after two frames that start with the control at 6 (`U2`); `roomOff₆` only from a chain's third frame on, and on a chain's second frame whose first buffer's offset at its start is 43 or more.

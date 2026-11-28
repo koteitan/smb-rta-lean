@@ -119,6 +119,8 @@ So on real runs `roomOff₆` rests on one fact: **a frame that starts with the c
 * `roomLateU`: on the room's first frame and on the frames after a frame that starts with the control of the screen's buffers at 6, the back jumps of the screen update's loop over the records run at dot 7,500 or earlier.
 * `roomReads`, `roomRead`, `roomOff₆`, as before.
 
+Round 42 ([The records after a chain's first frame](d-2-4-2-14-ChainRecords.md)): walk (iii) ends in a class of the records, and the walks (vi) and (vii) take a chain's second frame from it. `roomLateU` and `roomReads` are asked only on the room's first frame and on the frames after two frames that start with the control at 6 (`U2`); `roomOff₆` only from a chain's third frame on, and on a chain's second frame whose first buffer's offset at its start is 43 or more.
+
 ## Reproduce
 
 ```

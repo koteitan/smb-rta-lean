@@ -36,3 +36,5 @@ The speed stays unchanged or becomes zero according to the branch. The position 
 The ROM predicates were true in 430 ms for the collision push and 6 ms for the screen clamp. Both private facts are generated with `native_decide`. The observed clamps selected only one edge; the ROM check and general theorem cover both.
 
 [PositionPieces](e-2-10-3-5-PositionPieces.md) combines the modular return with position margins into an exact call piece and sums explicit effects on frame cuts. Constructing the cuts for every frame and proving the final global bounds remain open.
+
+**Round 43.** The check also keeps the side collision's timer on the path that does not move him (the byte of the routine's first absolute `STY`, `Sites.timer`; the prefix's list `prefixW`, and the tail's list). So `run_bytesT`, `routineT` and `routine_returnT` say one thing more: a call that does not move him returns with the timer of its entry. The old theorems are corollaries with the same statements. [A push is undone on its frame only by the clamp or by a second push](e-2-10-3-32-PushCancel.md) uses it.

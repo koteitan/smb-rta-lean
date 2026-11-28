@@ -44,7 +44,7 @@ bKeep :  ∀ n, n < ix g → ∀ k,  ResidB(trace(all n, k))  →  BcR(trace(all
 
 36 回目は `(ResidB(trace(all n, k)) ∨ ∃ j < k, CtlStore(trace(all n, j))) → BcR(trace(all n, k))` を求めました。フィールドは足していません。
 
-`PoleNear.nCheck` は `PoleStair.sCheck && PoleUncut.uCheck` になり、ここで定義します。36 回目のチェック `PoleNear.nCheckN` はその一部ではありません。非公開の証明 `pole_near_walk : PoleNear.nCheck sy ctx = true` は `Theorems.PoleUncut` を読み込みます。42 回目（[頭がブロックのバッファに書くときはブロックのバッファの列を書かない](f-6-17-25-PoleHead-ja.md)）: `PoleNear.nCheck` はこの 2 つと `PoleHead.hCheck` で、`PoleHead` で定義します。`bKeep` は、`InvS` で始まるフレームで、ルーチン、モード、タスクの最初の書き込みより前の、頭の 2 つの書き込みでは求めません。
+`PoleNear.nCheck` は `PoleStair.sCheck && PoleUncut.uCheck` になり、ここで定義します。36 回目のチェック `PoleNear.nCheckN` はその一部ではありません。非公開の証明 `pole_near_walk : PoleNear.nCheck sy ctx = true` は `Theorems.PoleUncut` を読み込みます。42 回目（[頭がブロックのバッファに書くときはブロックのバッファの列を書かない](f-6-17-25-PoleHead-ja.md)）: `PoleNear.nCheck` はこの 2 つと `PoleHead.hCheck` で、`PoleHead` で定義します。`bKeep` は、`InvS` で始まるフレームで、ルーチン、モード、タスクの最初の書き込みより前の、頭の 2 つの書き込みでは求めません。43 回目（[ブロックのオブジェクトがブロックのバッファに書くときはブロックのバッファの列を書かない](f-6-17-26-PoleUpd-ja.md)）: `PoleNear.nCheck` はこの 2 つと `PoleUpd.dCheck` で、`PoleUpd` で定義します。
 
 ## 測ったこと
 

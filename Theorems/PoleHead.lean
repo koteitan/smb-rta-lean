@@ -420,31 +420,4 @@ end Frames
 
 end Smbrta.PoleHead
 
-namespace Smbrta.PoleNear
-
-variable {sy : Syms}
-
-/-- **The check of `PoleNear` from round 42**: the walk of `PoleStair` (`PoleStair.sCheck`, for the control byte), the walk with no cut
-(`PoleUncut.uCheck`, for `B`) and the walk of this file (`PoleHead.hCheck`, for `B` at the head's store). In rounds 38 to 41 it was the first two, defined in
-`PoleUncut` -/
-def nCheck (sy : Syms) (m0 : Machine) : Bool := PoleStair.sCheck sy m0 && PoleUncut.uCheck sy m0 && PoleHead.hCheck sy m0
-
-theorem nCheck_s {m0 : Machine} (h : nCheck sy m0 = true) : PoleStair.sCheck sy m0 = true := by
-  simp only [nCheck, Bool.and_eq_true] at h
-  exact h.1.1
-
-theorem nCheck_u {m0 : Machine} (h : nCheck sy m0 = true) : PoleUncut.uCheck sy m0 = true := by
-  simp only [nCheck, Bool.and_eq_true] at h
-  exact h.1.2
-
-theorem nCheck_h {m0 : Machine} (h : nCheck sy m0 = true) : PoleHead.hCheck sy m0 = true := by
-  simp only [nCheck, Bool.and_eq_true] at h
-  exact h.2
-
-/-- the check from its parts: the first two (one private proof) and the walk of this file (another) -/
-theorem nCheck_of {m0 : Machine} (h1 : (PoleStair.sCheck sy m0 && PoleUncut.uCheck sy m0) = true) (h2 : PoleHead.hCheck sy m0 = true) :
-    nCheck sy m0 = true := by
-  simp only [nCheck, Bool.and_eq_true] at h1 ⊢
-  exact ⟨h1, h2⟩
-
-end Smbrta.PoleNear
+/-! `PoleNear.nCheck` (rounds 42: `sCheck`, `uCheck` and `hCheck` of this file) is defined in `PoleUpd` from round 43, with `PoleUpd.dCheck` in place of `hCheck`. -/

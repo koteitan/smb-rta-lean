@@ -1312,6 +1312,51 @@ theorem vok_of_check {sp : AS → List AS} {Ru : Rules} {P : Places} {Z : Aids} 
   have := h7 q hq
   exact ⟨ScreenPage.maskOK_spec this.1, fun S hS => this.2 S hS⟩
 
+/-- round 42: `cfgBV` with the table's threshold `th`: the states whose key the search reached `th` times or more (`cfgBV` takes 2). With a finer key fewer
+keys are reached twice, so the check's walks between the table's states grow long and branch; with 1 every state that the search keeps is in the table -/
+def cfgBVt (th : Nat) (sp : AS → List AS) (Ru : Rules) (P : Places) (Z0 : Aids) (fy : List (UInt16 × List Nat)) (ad : List UInt16)
+    (E : Env) (kb : AS → Nat) (G : Reg) (pre : Option UInt16) (fz : List Nat) (RK : List (Machine × List (Nat × UInt8))) (fin : AS → Bool) (sq : UInt16 → Bool)
+    (D : Nat) : CfgS :=
+  let Z := RoomPause.aidsP Z0 G
+  let X := searchBV sp Ru P Z0 fy ad E kb G pre fz RK sq D
+  let tab := X.done.toList.filter fun q => X.arr.getD q.1 0 ≥ th
+  let q := tab.foldl (fun (acc : Array AS × Std.HashMap Nat (List Nat) × ByteArray) e =>
+      match acc with
+      | (arr, hm, ba) =>
+        let i := arr.size
+        let l := hm.getD e.1 []
+        (arr.push e.2, hm.insert e.1 (i :: l), ba.set! e.2.pc.toNat 1))
+    (#[], ({} : Std.HashMap Nat (List Nat)), ByteArray.mk (Array.replicate 65536 0))
+  let at0 := (Z.regs ++ Z.ends ++ Z.cutAY ++ Z.cutX ++ [Z.colEnd] ++ pre.toList ++ fy.map (·.1)).foldl (fun b a => b.set! a.toNat 1) (ByteArray.mk (Array.replicate 65536 0))
+  { E, ops := (aRows E).toArray, P, fin, t := q.1, key := EraseRow.keyR Z E kb, idx := q.2.1, cut := q.2.2,
+    norm := fun A => if pre == some A.pc then BufferRecords.forgetL fz (EraseRow.normR Z fy A) else EraseRow.normR Z fy A, normAt := at0 }
+
+/-- round 42: `walkCheckV` with the table of `cfgBVt th` -/
+def walkCheckVt (th : Nat) (sp : AS → List AS) (Ru : Rules) (P : Places) (Z : Aids) (fy : List (UInt16 × List Nat)) (ad : List UInt16)
+    (E : Env) (kb : AS → Nat) (G : Reg) (pre : Option UInt16) (fz : List Nat) (RK : List (Machine × List (Nat × UInt8))) (fin chk : AS → Bool) (sq : UInt16 → Bool)
+    (D : Nat) : Bool :=
+  let C := cfgBVt th sp Ru P Z fy ad E kb G pre fz RK fin sq D
+  ScreenPage.placesOK E P && E.pad.v == 0 && E.pad.k == 0 && StepWrites.tabOK G.SB G.T && decide (G.gI < 2048) &&
+    G.keepB.all (fun p => decide (p.1 < 2048)) && decide (D < dotsPerFrame) && C.t.all (walkV sp Ru G C chk sq D ScreenPage.fuelS) &&
+    RK.all (fun q => ScreenPage.maskOK q.1 q.2 && (startsR q.1 q.2).all fun S => walkV sp Ru G C chk sq D ScreenPage.fuelS { S with log := [] })
+
+theorem vok_of_checkt {th : Nat} {sp : AS → List AS} {Ru : Rules} {P : Places} {Z : Aids} {fy : List (UInt16 × List Nat)}
+    {ad : List UInt16} {E : Env} {kb : AS → Nat} {G : Reg} {pre : Option UInt16} {fz : List Nat} {RK : List (Machine × List (Nat × UInt8))}
+    {fin chk : AS → Bool} {sq : UInt16 → Bool} {D : Nat} (h : walkCheckVt th sp Ru P Z fy ad E kb G pre fz RK fin chk sq D = true) :
+    VOK sp Ru E P G RK (cfgBVt th sp Ru P Z fy ad E kb G pre fz RK fin sq D) fin chk sq D := by
+  simp only [walkCheckVt, Bool.and_eq_true, List.all_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h2'⟩, h4⟩, h5⟩, hkb⟩, hD⟩, h6⟩, h7⟩ := h
+  have hp : E.pad = AB.top := by
+    show E.pad = ⟨0, 0⟩
+    cases hq : E.pad
+    rw [hq] at h2 h2'
+    simp only at h2 h2'
+    rw [h2, h2']
+  refine ⟨ScreenPage.placesOK_spec h1, hp, rfl, rfl, rfl, rfl, h4, h5, fun p hp => hkb p hp, hD, h6, ?_⟩
+  intro q hq
+  have := h7 q hq
+  exact ⟨ScreenPage.maskOK_spec this.1, fun S hS => this.2 S hS⟩
+
 end
 
 /-- **One frame of the room from a reference of `RK`**, as `EraseRow.frameG`, for the walk with bounds -/

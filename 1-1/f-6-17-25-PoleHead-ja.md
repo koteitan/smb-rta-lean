@@ -106,4 +106,6 @@ ROM で（ネイティブに。地上のフレームの歩き）:
 * `ResidH` の場所での `bKeep`: `ErACM`、`BlockObjMT_Updater`、ツタ、`HandleEToBGCollision` の書き込みと、`InvS` で始まらないフレームか、フレームでルーチン、モード、タスクをアドレスで書く最初の書き込みのあとの、頭の 2 つの書き込み。そこで偽になるところは測って 0（上）。
 * `stairRow`、`coinBuf`、`readC`、`bufAll`、`keepB`: 変わらない。
 
+43 回目のラウンド（[ブロックのオブジェクトがブロックのバッファに書くときはブロックのバッファの列を書かない](f-6-17-26-PoleUpd-ja.md)）: ブロックのオブジェクトの保存されたバイトが許される値をもつところで、`BlockObjMT_Updater` の書き込みを証明しました（`PoleUpd.ResidU`）。`PoleUpd` の歩きは、この歩きに分け方と検査を足したもので、頭の 2 つの書き込みも証明します。なので 43 回目から `PoleNear.nCheck` は `hCheck` のかわりに `PoleUpd.dCheck` をもち（`PoleUpd` で定義）、`Proof.PoleHead` はもう作りません。
+
 **ファイル.** `Theorems/PoleHead.lean`（新しい）、`Theorems/PoleUncut.lean`（`PoleNear.nCheck` を外に移した）、`Theorems/PoleJoin.lean`（`bKeep`、`Run.bNoW`）、`Main.lean`（`genPoleHead`、`genPoleNear`、`pole-keep head`、解析の 42 回目の数え）。
