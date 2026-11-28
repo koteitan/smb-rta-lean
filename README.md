@@ -259,8 +259,8 @@ How the tree is written:
 
       </details>
     - 🚨 1-1-c-7-7 In a run with no wall hit and no stop, the last takeoff before `t₀` is from the floor and reads the stored speed, and its jump follows `vstep` in the air to a landing on the block with `LowAt` on its low frames (assumed: `Approach`)
-    - 🚨 1-1-c-7-8 Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `topEnd`)
-      <details><summary>9 lines of proved parts (the parent's own assumptions remain)</summary>
+    - 🚨 1-1-c-7-8 Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `sideStep`, `topStep`, `floorEnd`, `standLow`, `slowJump`)
+      <details><summary>10 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-c-7-8-1 Every measured run that gets past the block's right end before the entry steps off the block's top or jumps from it, and is on the floor by the entering frame
       - ✅ 1-1-c-7-8-2 The entry comes at least 12 frames after the first frame past the block's right end
@@ -271,6 +271,7 @@ How the tree is written:
       - ✅ 1-1-c-7-8-7 A room frame where the clamp at the screen's edge chooses nothing at the end of the move ends at most one pixel from the position there, and one pixel forward only from a speed at most 0
       - ✅ 1-1-c-7-8-8 On each frame of a slow jump from the block's top that starts left of the block's right end, until it reaches the floor, the clamp at the screen's edge chooses nothing at the end of the move
       - ✅ 1-1-c-7-8-9 From a stand on the block's top, or a state of a jump from it above the top, at the end of frame `t₀ − 1`, the entry comes at least 12 frames after `t₀`
+      - ✅ 1-1-c-7-8-10 If every frame before `t₀` that is neither in the air above the block's top nor standing at its height ends left of the block's left column, no frame ends below the floor's height, no stand is more than one row above the top, and a jump from a stand away from the floor and the top moves at most 1.5 px a frame, then at the end of frame `t₀ − 1` he stands on the block's top or is in a jump from it above the top
 
       </details>
     - 🚨 1-1-c-7-9 A jump over the whole block takes off not far past the corner and follows `vstep` in the air; a slow one reads a stored speed below the threshold, and a fast one takes off from the floor and stays near the corner while his feet are low (assumed: `Over`)

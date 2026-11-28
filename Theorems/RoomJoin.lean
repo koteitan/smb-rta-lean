@@ -13,6 +13,7 @@ import Theorems.StoredClean
 import Theorems.AirMove
 import Theorems.OffDrop
 import Theorems.OffStand
+import Theorems.TopBand
 
 /-!
 # Joining the bonus room
@@ -1099,6 +1100,13 @@ def quietSlow (sy : Syms) (m : Machine) (N : Nums) : Bool :=
 def SlowAt (sy : Syms) (M : Machine) : Prop :=
   (peek M sy.Player_XSpeedAbsolute).toNat + 1 ≤ sy.AirFastSpeed.toNat ∧ (sbyte (peek M sy.Player_X_Speed)).natAbs + 1 ≤ sy.AirFastSpeed.toNat
 
+/-- (round 42) the highest whole row of a stand before `t0` (the field `standLow`): one row above the block's top -/
+def topRow (sy : Syms) (N : Nums) : Nat := (standY sy N.h - 16) / 16
+
+/-- (round 42, page `1-1/c-7-8-10-TopBand.md`) the block's left column, as a position: a low frame before `t0` (neither in the air above the block's top nor standing at
+its height) ends left of it (the fields `sideStep`, `topStep`) -/
+def blockP (sy : Syms) : Int := 256 * (16 * ((sy.RoomBlockLeftByte.toNat / 16 + 1 : Nat) : Int))
+
 /-- what a real run in the room gives, on real machines. The machines are those of the real run `S`: the room's frame `n` ends at `endAt … n` (`RoomRun.fe`), the end of
 the `(n − C)`-th frame from frame `b` on that ends not paused, and the room's frame `n + 1` is the real frame from `startAt … n` (`RoomRun.fm`) with its input (`RoomRun.inAt`,
 `RoomRun.pad`). So the machine at first control is `S.seq b` (`RoomRun.fe_C`). These are definitions; that the room's frame `n + 1` is the real frame of the machine where
@@ -1170,17 +1178,26 @@ structure RoomRun (sy : Syms) (m : Machine) (N : Nums) (S : FrameKeep.RealRun) (
   read_stop : ∀ n, C ≤ n → n < t0 → ¬FrameModel.CleanR sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (startAt sy m S b lim C n) (inpAt sy m S b lim C n)
       (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)) →
     fr.inp (n + 1) = FrameModel.readIn sy (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n) (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)))
-  /-- (round 40, page `1-1/c-7-8-9-TopEnd.md`) at the end of frame `t0 − 1` he stands on the block's top, or his vertical bytes are a state of a jump from the block's
-  top (`arcStart` and `arcSucc` from its height: the takeoff with some stored speed, then `vstep` with A or not on each frame, up to the floor's height) above the top. One
-  state. From round 34 to round 39 in its place the field `offTop` (page `1-1/c-7-8-2-OffDrop.md`): the last frame before `t0` that ends standing ends on the block's top,
-  and every frame after it before `t0` ends in the air above the top; with the proved facts `offTop` gives `topEnd` (the real frames after the takeoff follow the jump,
-  `VertAir.bridgeAll`), so `topEnd` asks no more. `RoomRun.off_gap_of` needs the stand before the takeoff only for a slow jump, and finds it from the state at `t0 − 1`
-  (`RoomRun.jump_back`). With `offSlow` (since round 37 `offCollide`, in round 38 `offClamp`; since round 39 no field: `RoomRun.slow_run`, page
-  `1-1/c-7-8-8-RoomQuiet.md`) in place of the field `Off` of `way` (and `offFloor`, `offStand` until round 34; since round 35 `RoomRun.next_E`, `RoomRun.off_stand`
-  prove what they gave, page `1-1/c-7-8-3-OffStand.md`; and `offNear` until round 35, since round 36 `RoomRun.offNear_of`, page `1-1/c-7-8-5-EntryVert.md`) -/
-  topEnd : ((VertModel.vsOf sy (endAt sy m S b lim C (t0 - 1))).st = 0 ∧ (VertModel.vsOf sy (endAt sy m S b lim C (t0 - 1))).y.toNat = standY sy N.h) ∨
-    ∃ x ∈ arcStart sy m (standY sy N.h) N.h, ∃ j w, Cert.Reach (arcSucc sy m N.h) x j w ∧ VertModel.vsOf sy (endAt sy m S b lim C (t0 - 1)) = w.s ∧
-      w.s.y.toNat < standY sy N.h
+  /-- (round 42, page `1-1/c-7-8-10-TopBand.md`) (b) a frame before `t0` from a low state (`TopBand.Low`: neither in the air above the block's top nor standing at
+  its height) left of the block's left column (`blockP`) to a low state ends left of it: the block's left side stops him below its top. With `topStep`, `floorEnd`,
+  `standLow` and `slowJump` in place of the field `topEnd` (rounds 40 and 41, page `1-1/c-7-8-9-TopEnd.md`: at the end of frame `t0 − 1` he stands on the block's top or is in a jump
+  from it above the top), which `RoomRun.topEnd_of_steps` proves from the five; from round 34 to round 39 the field `offTop` (page `1-1/c-7-8-2-OffDrop.md`) -/
+  sideStep : ∀ n, C ≤ n → n + 1 < t0 → TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C n)) → fr.P n < blockP sy →
+    TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))) → fr.P (n + 1) < blockP sy
+  /-- (round 42) (c) a frame before `t0` from a state in the air above the block's top, or from a stand at its height, to a low state ends left of the block's left
+  column: a frame that comes down to the top's height over the block lands on it -/
+  topStep : ∀ n, C ≤ n → n + 1 < t0 → ¬TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C n)) →
+    TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))) → fr.P (n + 1) < blockP sy
+  /-- (round 42) (d) every frame before `t0` ends with the height's byte at most the floor's height: a fall at the floor's height lands, and he does not leave the
+  screen's top (where the byte wraps) -/
+  floorEnd : ∀ n, C ≤ n → n < t0 → (VertModel.vsOf sy (endAt sy m S b lim C n)).y.toNat ≤ groundY sy
+  /-- (round 42) (e) every stand before `t0` is at most one row above the block's top's height: higher on the left wall he does not stand -/
+  standLow : ∀ n, C ≤ n → n < t0 → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 0 → standY sy N.h ≤ (VertModel.vsOf sy (endAt sy m S b lim C n)).y.toNat + 16
+  /-- (round 42) (f) a frame before `t0` that starts in a jump from a height other than the floor's and the block's top's moves him at most `16·(A − 1)` (the air
+  speed below the threshold) to the right: such a stand is on the left wall or at the block's left side, where a side stops him -/
+  slowJump : ∀ n, C ≤ n → n + 1 < t0 → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 1 →
+    (VertModel.vsOf sy (endAt sy m S b lim C n)).origin.toNat ≠ groundY sy → (VertModel.vsOf sy (endAt sy m S b lim C n)).origin.toNat ≠ standY sy N.h →
+    fr.P (n + 1) ≤ fr.P n + 16 * ((sy.AirFastSpeed.toNat : Int) - 1)
 
 section
 variable {sy : Syms} {m : Machine} {N : Nums} {S : FrameKeep.RealRun} {b lim : Nat}
@@ -1765,6 +1782,24 @@ def slowAbsRow (sy : Syms) (m : Machine) (N : Nums) : Bool :=
   (List.range 16).all fun r => (List.range 256).all fun v =>
     !(OffDrop.slowF sy m (standY sy N.h) N.h).contains (jumpOffR sy m (16 * r).toUInt8 v.toUInt8).vfd || decide (v < sy.AirFastSpeed.toNat)
 
+/-- **The check of the runs in the air above the block's top before `t0`** (round 42, page `1-1/c-7-8-10-TopBand.md`, `TopBand.airRunB`): the numbers fit (the room's
+start is left of `blockP`, one frame at the top speed from `blockP` is short of `goalP`), and on every sequence of `vstepR` (A or not, at or above the floor's height)
+from the takeoffs of every whole row, the falls off a stand on every whole row and the states at first control, a run above the top after a low frame (or from first
+control) that moves `16·(A − 1)` a frame in a jump from a height other than the floor's and the top's and `16·top` else, with one frame more, is short of `goalP` -/
+def topRunB (sy : Syms) (m : Machine) (N : Nums) : Bool :=
+  decide ((room sy N).P1 < blockP sy) && decide (blockP sy + 16 * (top sy : Int) ≤ goalP sy) &&
+    TopBand.airRunB (vstepR sy m) (jumpOffR sy m) (forcesR sy m N) N.vStart (standY sy N.h) (groundY sy) (topRow sy N) (blockP sy) (goalP sy)
+      (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (top sy : Int)) 400
+
+/-- `topRunB` from the rows of the block `h` and the states at first control alone (for a private file of its own: about 160 s natively) -/
+def topRunV (sy : Syms) (m : Machine) (h : Nat) (vStart : List VS) : Bool :=
+  decide (256 * (sy.RoomStartX.toNat : Int) + 255 < blockP sy) && decide (blockP sy + 16 * (top sy : Int) ≤ goalP sy) &&
+    TopBand.airRunB (vstepR sy m) (jumpOffR sy m) ((forces sy m ++ vStart.map (·.vfd)).eraseDups) vStart (standY sy h) (groundY sy) ((standY sy h - 16) / 16)
+      (blockP sy) (goalP sy)
+      (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (top sy : Int)) 400
+
+theorem topRunB_eq (sy : Syms) (m : Machine) (N : Nums) : topRunB sy m N = topRunV sy m N.h N.vStart := rfl
+
 /-- **The bound of `low_by` at frame `C + j`** (since round 27, page `1-1/c-7-5-20-LowBound.md`): up to `runF`, one frame at the top speed for each frame after
 `hitF − 1`, where he is left of the corner (`corner_late`); after `runF`, one frame at the top speed for each frame after `runF`. Past the corner by
 `16·top·(j − (hitF − 1)) − 1` or `16·top·(j − runF) − 1` -/
@@ -2053,6 +2088,9 @@ structure Checks (sy : Syms) (m : Machine) (N : Nums) : Prop where
   /-- (round 40, page `1-1/c-7-8-9-TopEnd.md`) a takeoff from any whole row with the fall force of a slow takeoff from the block's top read a stored speed below the
   threshold (`slowAbsRow_spec`, for `RoomRun.off_arc`: the stand before the takeoff is on a whole row, `stand_ok`) -/
   slowAbsR : slowAbsRow sy m N = true
+  /-- (round 42, page `1-1/c-7-8-10-TopBand.md`) the runs in the air above the block's top before `t0` are too short to reach the block's right end
+  (`RoomRun.offTop_of_steps`) -/
+  topRun : topRunB sy m N = true
 
 /-! ## Lists of frames -/
 
@@ -9318,13 +9356,106 @@ theorem off_stand (H : Checks sy m N) (hr : r.InRoom) (hC : r.C ≤ r.t0 - 1) (h
   have h2 := H.nums.off_two
   omega
 
+/-- (round 42) what `topRunB` gives -/
+theorem topRun_spec (h : topRunB sy m N = true) : (room sy N).P1 < blockP sy ∧ blockP sy + 16 * (top sy : Int) ≤ goalP sy ∧
+    TopBand.airRunB (vstepR sy m) (jumpOffR sy m) (forcesR sy m N) N.vStart (standY sy N.h) (groundY sy) (topRow sy N) (blockP sy) (goalP sy)
+      (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (top sy : Int)) 400 = true := by
+  unfold topRunB at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  exact ⟨h1, h2, h3⟩
+
+/-- a fall off a stand with the height, the speeds, the forces, the fraction and the origin kept is the stand with the state 2 -/
+theorem walk_eq {s t : VS} (h1 : t.dummy = s.dummy) (h2 : t.vf = s.vf) (h3 : t.vfd = s.vfd) (h4 : t.origin = s.origin) (h5 : t.y = s.y) (h6 : t.vy = s.vy)
+    (h7 : t.mf = s.mf) (h8 : t.st = 2) : t = { s with st := 2, prevA := t.prevA } := by
+  cases s
+  cases t
+  simp only at h1 h2 h3 h4 h5 h6 h7 h8
+  subst h1 h2 h3 h4 h5 h6 h7 h8
+  rfl
+
+/-- (round 42, page `1-1/c-7-8-10-TopBand.md`) **The stand on the block's top before `t0` and the frames after it above the top** (the condition of the old field
+`offTop`), from the fields (b) `sideStep`, (c) `topStep`, (d) `floorEnd` and the check `topRun`: by (b) and (c) every low frame before `t0` is left of its bound
+(`TopBand.low_of_steps`); the real frames in the air follow `vstepR` (`InRoom.air`), a frame from a stand jumps (`InRoom.jump`) or falls off (`InRoom.stand`), a stand is on
+a whole row with no vertical speed and a fall force of the room (`stand_ok`, `vfd_ok`), the state at first control is one of `vStart` (`InRoom.vstart`), and two states of
+a fall that differ only in the jump force and the origin go on so (`fall_sim`); so the check bounds every run above the top after a low frame, and with one frame at most
+the top speed (`move_top_of`) such a run ends short of the block's right end (`TopBand.offTop_of_runs`) -/
+theorem offTop_of_steps (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) :
+    ∃ T, r.C ≤ T ∧ T < r.t0 ∧ (r.vE T).st = 0 ∧ (r.vE T).y.toNat = standY sy N.h ∧
+      ∀ j, T < j → j < r.t0 → (r.vE j).st ≠ 0 ∧ (r.vE j).y.toNat < standY sy N.h := by
+  obtain ⟨h1, hPB, hck⟩ := topRun_spec H.topRun
+  have hE0 := r.t0_le_E H hr
+  have hCt := r.C_lt_t0 H st
+  have hsim : ∀ a b p, TopBand.SimF a b → a.st ≠ 0 → TopBand.SimF (vstepR sy m a p) (vstepR sy m b p) := by
+    intro a b p h ha
+    by_cases h2 : a.st = 2
+    · exact (fall_sim H.keepA (a := a) (b := b) h h2 p).1
+    · have e : a = b := SimV.eq_of h ha h2
+      subst e
+      exact TopBand.SimF.refl _
+  have hair : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st ≠ 0 → (r.vE (n + 1)).st ≠ 0 → ∃ a, r.vE (n + 1) = vstepR sy m (r.vE n) a := by
+    intro n hC hn hs hs'
+    obtain ⟨a, _, e⟩ := r.air_E hr hC (by omega) hs
+    rcases e with e | ⟨_, e⟩
+    · exact ⟨a, e⟩
+    · exfalso
+      apply hs'
+      rw [e]
+      rfl
+  have hjump : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st = 0 → (r.vE (n + 1)).st ≠ 0 →
+      (∃ w, r.vE (n + 1) = jumpOffR sy m (r.vE n).y w) ∨ (∃ p, r.vE (n + 1) = { r.vE n with st := 2, prevA := p }) := by
+    intro n hC hn hs hs'
+    cases hj : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n))).jump with
+    | true => exact Or.inl ⟨_, r.jump_E hr hC (by omega) hj⟩
+    | false =>
+      right
+      obtain ⟨e1, e2, e3, e4, e5⟩ := r.stand_E hr hC (by omega) hs hj
+      rcases e5 with ⟨f1, f2, f3, f4⟩ | ⟨f1, _, _, _⟩
+      · have f5 : (r.vE (n + 1)).st = 2 := by
+          rcases f4 with f | f
+          · exact absurd f hs'
+          · exact f
+        exact ⟨_, walk_eq e1 e2 e3 e4 f1 f2 f3 f5⟩
+      · exact absurd f1 hs'
+  have hok : ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).st = 0 →
+      (r.vE n).vy = 0 ∧ (r.vE n).mf = 0 ∧ (r.vE n).y &&& 0x0F = 0 ∧ (r.vE n).vfd ∈ forcesR sy m N := by
+    intro n hC hn hs
+    have k1 := r.stand_ok H hr (n - r.C) (by omega)
+    have k2 := r.vfd_ok H hr (n - r.C) (by omega)
+    rw [show r.C + (n - r.C) = n by omega] at k1 k2
+    obtain ⟨a1, a2, a3⟩ := k1 hs
+    exact ⟨a1, a2, a3, k2⟩
+  have h0 : (r.vE r.C).st ≠ 0 := by
+    have e : (VertModel.vsOf sy (r.fe r.C)).st = 2 := st.v.1
+    show (VertModel.vsOf sy (r.fe r.C)).st ≠ 0
+    rw [e]
+    decide
+  have hP1 := (r.start_P st).2
+  have hlow := TopBand.low_of_steps (vs := r.vE) (P := r.fr.P) (C := r.C) (t0 := r.t0) (PB := blockP sy) r.sideStep r.topStep hP1 h1
+  have hrow : ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).st = 0 → 16 * topRow sy N ≤ (r.vE n).y.toNat := by
+    intro n hC hn hs
+    have h := r.standLow n hC hn hs
+    change standY sy N.h ≤ (r.vE n).y.toNat + 16 at h
+    unfold topRow
+    omega
+  exact TopBand.offTop_of_runs (vs := r.vE) (P := r.fr.P) hck hsim hCt hr.vstart hair hjump hok hrow r.floorEnd hlow (r.move_top_of H hr st) r.slowJump r.past
+    hP1 h1 hPB
+
+/-- (round 42) **The old field `topEnd`**: at the end of frame `t0 − 1` he stands on the block's top, or his vertical bytes are a state of a jump from it above the top;
+from `offTop_of_steps` and `topEnd_of_offTop` -/
+theorem topEnd_of_steps (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) :
+    ((r.vE (r.t0 - 1)).st = 0 ∧ (r.vE (r.t0 - 1)).y.toNat = standY sy N.h) ∨
+      ∃ x ∈ arcStart sy m (standY sy N.h) N.h, ∃ j w, Cert.Reach (arcSucc sy m N.h) x j w ∧ r.vE (r.t0 - 1) = w.s ∧ w.s.y.toNat < standY sy N.h := by
+  obtain ⟨T, hC, hT, h0, hy, hair⟩ := r.offTop_of_steps H hr st
+  exact r.topEnd_of_offTop H hr hC hT h0 hy hair
+
 /-- **The entry comes at least `aboveF − 1` frames after `t0`** (round 34, page `1-1/c-7-8-2-OffDrop.md`): from the state at the end of frame `t0 − 1` (the field
 `topEnd`, since round 40, page `1-1/c-7-8-9-TopEnd.md`), a state of a jump from the block's top above it (`off_arc`) or a stand on it (`off_stand`). From round 34 to
 round 39 from the last stand before `t0` on the block's top (the field `offTop`). Until round 33 the field `Off` of `way` -/
 theorem off_gap_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) : r.t0 < r.E ∧ r.t0 + N.aboveF ≤ r.E + 1 := by
   have hCt := r.C_lt_t0 H st
   have hb : r.t0 + N.aboveF ≤ r.E + 1 := by
-    rcases r.topEnd with ⟨h0, hy⟩ | ⟨x, hx, j, w, hw, hws, hwy⟩
+    rcases r.topEnd_of_steps H hr st with ⟨h0, hy⟩ | ⟨x, hx, j, w, hw, hws, hwy⟩
     · exact r.off_stand H hr (by omega) (by omega) h0 hy
     · exact r.off_arc H hr st hx hw hCt hws hwy
   have h2 := H.nums.off_two

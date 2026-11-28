@@ -1856,7 +1856,7 @@ theorem side_frame_check : sideFrameCheck sy ctx = true := by native_decide
   let joinLenF := joinLen (Jump.groundY sy) fun x => x.fast
   let joinLenA := joinLen (Jump.standY sy 2) fun _ => true
   let joinLenB := joinLen (Jump.standY sy 3) fun _ => true
-  IO.FS.writeFile s!"{dir}/RoomJoin.lean" ("import Proof.AirCap\nimport Proof.FastTakeoff\nimport Proof.LandDist\nimport Proof.Jump\nimport Proof.SideEntryRule\nimport Proof.SideFrame\nimport Proof.FrameModel\nimport Proof.TopSpeed\nimport Proof.RoomFricLow\n" ++ head ["RoomJoin"] ++ s!"
+  IO.FS.writeFile s!"{dir}/RoomJoin.lean" ("import Proof.AirCap\nimport Proof.FastTakeoff\nimport Proof.LandDist\nimport Proof.Jump\nimport Proof.SideEntryRule\nimport Proof.SideFrame\nimport Proof.FrameModel\nimport Proof.TopSpeed\nimport Proof.RoomFricLow\nimport Proof.TopBand\n" ++ head ["RoomJoin"] ++ s!"
 open Smbrta.RoomJoin in
 /-- the numbers of the bonus room: frames from first control; the fall, the takeoffs searched and the low frames as in
 `takeoffRoom`; the jump table as in `jump_block3`. `stopPhi`: a speed of 0 with any fraction, then one frame of the largest adder, and the
@@ -2056,6 +2056,7 @@ theorem room_checks : Checks sy ctx roomNums where
   airM := by native_decide
   slowAbs := by native_decide
   slowAbsR := by native_decide
+  topRun := by rw [topRunB_eq]; exact room_top_band_check
 
 open Smbrta.RoomJoin in
 /-- **The bonus room**: in a run with these frames, the side pipe is entered at least {98 + joinT.aboveF} frames after first control -/
@@ -5817,6 +5818,18 @@ def recPatterns (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : 
     L := (L ++ n0).eraseDups
     L6 := (L6 ++ n6).eraseDups
   return (L, L6)
+
+/-- (round 42, page `1-1/c-7-8-10-TopBand.md`) the private file of `RoomJoin.topRunV`: the runs in the air above the block's top, with the state at first control of the
+room (about 160 s natively; a file of its own so that it builds beside the others) -/
+def genTopBand (sy : Syms) (romPath dir : String) : IO Unit := do
+  let m0 := smb11Start sy (← loadCart romPath)
+  IO.FS.writeFile s!"{dir}/TopBand.lean" ("import Proof.Rom\nimport Theorems.RoomJoin\n" ++ s!"/-! {privateNote} -/\n" ++ "
+open Smbrta Smbrta.Rom
+set_option maxHeartbeats 0
+/-- the runs in the air above the block's top before `t0`: from the takeoffs and the falls of the whole rows from one row above the top down to the floor and from the
+state at first control, every run above the top is too short to reach the block's right end -/
+theorem room_top_band_check : RoomJoin.topRunV sy ctx 3 [" ++ s!"{repr (roomV0Of sy m0)}" ++ "] = true := by native_decide
+")
 
 /-- the private file of `RoomPause` and `RoomMusic`: the room's walk with the six bytes of the pause, the table of the music bytes (found here by a search; the checks do not
 depend on it), the room's walk with the music bytes, and the checks at the room's first control, with the rows of the time made once -/
@@ -27760,6 +27773,32 @@ def roomPush (sy : Syms) (romPath fm2 : String) (seeds : Nat) (walk : Bool) : IO
   (← IO.getStdout).flush
   return (if ap && okW && b1 == 0 && b2 == 0 && dR1 == 0 && bR1 == 0 && b3 == 0 then 0 else 1)
 
+/-- (round 42, page `1-1/c-7-8-10-TopBand.md`) the fields of `RoomJoin.RoomRun` that replace `topEnd`, on the frames `0 .. t0 − 1` of a run from first control
+(`vs`, `pP` at each frame's end): the frames against (b) `sideStep`, (c) `topStep`, (d) `floorEnd`, (e) `standLow` and (f) `slowJump` (as one count), and the
+low frames right of the block's left column -/
+def topBandCount (sy : Syms) (vs : Nat → Jump.VS) (pP : Nat → Int) (t0 : Nat) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let yT := Jump.standY sy 3
+  let gy := Jump.groundY sy
+  let low := fun (q : Jump.VS) => !(q.st != 0 && decide (q.y.toNat < yT)) && !(q.st == 0 && q.y.toNat == yT)
+  let pb := RoomJoin.blockP sy
+  let vS : Int := 16 * ((sy.AirFastSpeed.toNat : Int) - 1)
+  let mut b := 0
+  let mut c := 0
+  let mut d := 0
+  let mut f := 0
+  let mut l := 0
+  for q in List.range t0 do
+    let s := vs q
+    if gy < s.y.toNat then d := d + 1
+    if s.st == 0 && s.y.toNat + 16 < yT then f := f + 1
+    if low s && !decide (pP q < pb) then l := l + 1
+    if q + 1 < t0 then
+      let u := vs (q + 1)
+      if low s && decide (pP q < pb) && low u && !decide (pP (q + 1) < pb) then b := b + 1
+      if !low s && low u && !decide (pP (q + 1) < pb) then c := c + 1
+      if s.st == 1 && s.origin.toNat != gy && s.origin.toNat != yT && !decide (pP (q + 1) ≤ pP q + vS) then f := f + 1
+  return (b, c, d, f, l)
+
 /-- Measured only (round 40, page `1-1/c-7-8-9-TopEnd.md`): the field `topEnd` of `RoomRun` on real frames, with the old field `offTop` beside it. On the movie's room
 and on own runs from the room's first control, each up to the entry or `len` frames: the six kinds of `room-off-ways` (1 to 6); Left first for 2 to 31 frames, then Right
 with A in a rhythm (8); Left until the first stand, then a jump to the right with A held 4 to 31 frames, then Right with B and A in a rhythm (9, for a stand on the left
@@ -27810,7 +27849,8 @@ def roomTopEnd (sy : Syms) (romPath fm2 : String) (runs len : Nat) : IO UInt32 :
     "topEnd false (against)", "offTop true", "offTop false", "offTop false and topEnd true", "offTop true and topEnd false", "a stand on the left wall's side (x < 16, off the floor) before t0",
     "jump case: the last frame before t0 − 1 not in the jump state is a stand and the next frame is in the jump state", "jump case: not so (against the proof's search)",
     "runs that enter", "big player runs past t0", "runs with a stand on the left wall's side (x < 16, off the floor) at any frame", "of them past t0",
-    "frames before t0 from the air above the top to at or below the top with x at the end over the block (52 to 172)", "of them not ending standing on the top (against a landing)"]
+    "frames before t0 from the air above the top to at or below the top with x at the end over the block (52 to 172)", "of them not ending standing on the top (against a landing)",
+    "(b) sideStep against", "(c) topStep against", "(d) floorEnd against", "(e) standLow and (f) slowJump against", "low frames right of the block's left column"]
   let mut tot : Array Nat := Array.replicate names.size 0
   let mut lastH : List (Nat × Nat) := []
   let mut takeH : List (Nat × Nat) := []
@@ -27884,6 +27924,19 @@ def roomTopEnd (sy : Syms) (romPath fm2 : String) (runs len : Nat) : IO UInt32 :
       let t0 := ((List.range nF).find? fun q => decide (goal ≤ pP q)).getD nF
       let eE := ((List.range nF).find? fun q => !inRoom ms[q]!).getD nF
       if eE < nF then tot := tot.set! 12 (tot[12]! + 1)
+      let tb := topBandCount sy vs pP (min (min t0 eE) nF)
+      if tb.1 + tb.2.1 + tb.2.2.2.1 > 0 && shown < 12 then
+        shown := shown + 1
+        let yT := Jump.standY sy 3
+        let low := fun (q : Jump.VS) => !(q.st != 0 && decide (q.y.toNat < yT)) && !(q.st == 0 && q.y.toNat == yT)
+        let bad := (List.range (min (min t0 eE) nF)).filter fun q => q + 1 < min (min t0 eE) nF && low (vs (q + 1)) &&
+          !decide (pP (q + 1) < RoomJoin.blockP sy)
+        IO.println s!"  (b)/(c) against: kind {kind} run {run}: frames {(bad.take 3).map fun q => (q, repr (vs q), pP q, repr (vs (q + 1)), pP (q + 1))}"
+      tot := tot.set! 18 (tot[18]! + tb.1)
+      tot := tot.set! 19 (tot[19]! + tb.2.1)
+      tot := tot.set! 20 (tot[20]! + tb.2.2.1)
+      tot := tot.set! 21 (tot[21]! + tb.2.2.2.1)
+      tot := tot.set! 22 (tot[22]! + tb.2.2.2.2)
       for q in List.range (min (min t0 eE) nF) do
         let sq := vs q
         let xq := (pP q / 256).toNat
@@ -27952,7 +28005,346 @@ def roomTopEnd (sy : Syms) (romPath fm2 : String) (runs len : Nat) : IO UInt32 :
   IO.println s!"the stand before the takeoff found by the search in the jump case, by height (height, runs): {takeH}"
   IO.println s!"the first stand on the left wall's side, by height (height, runs): {wallH}"
   IO.println s!"before t0: the largest pixel at the end of a frame below the block's top {maxXb}; in the air at or below the top's height {maxXa} (cornerX {RoomJoin.cornerX sy}, the block's left column from {16 * (sy.RoomBlockLeftByte.toNat / 16 + 1)})"
-  return (if tot[4]! == 0 && tot[11]! == 0 && okRow then 0 else 1)
+  return (if tot[4]! == 0 && tot[11]! == 0 && okRow && tot[18]! == 0 && tot[19]! == 0 && tot[20]! == 0 && tot[21]! == 0 && tot[22]! == 0 then 0 else 1)
+
+/-- (round 42, page `1-1/c-7-8-10-TopBand.md`) **The check `RoomJoin.topRunB`** natively, with the room's state at first control: its numbers, the size of the closure
+of `TopBand.airRunB`, the longest counted runs, and the time -/
+def roomTopBand (sy : Syms) (romPath : String) : IO UInt32 := do
+  let cart ← loadCart romPath
+  let m0 := smb11Start sy cart
+  let N : RoomJoin.Nums := { (default : RoomJoin.Nums) with h := 3, vStart := [roomV0Of sy m0] }
+  let yT := Jump.standY sy 3
+  let gy := Jump.groundY sy
+  IO.println s!"blockP {RoomJoin.blockP sy}, goalP {FastTakeoff.goalP sy}, P1 {(RoomJoin.room sy N).P1}, forcesR {RoomJoin.forcesR sy m0 N}, vStart {repr N.vStart}"
+  let t0 ← IO.monoMsNow
+  let ok := RoomJoin.topRunB sy m0 N
+  IO.println s!"topRunB {ok}"
+  (← IO.getStdout).flush
+  let t1 ← IO.monoMsNow
+  IO.println s!"the check: {t1 - t0} ms"
+  let E := TopBand.entries (RoomJoin.jumpOffR sy m0) (RoomJoin.forcesR sy m0 N) N.vStart yT gy (RoomJoin.topRow sy N) (16 * (TopSpeed.top sy : Int))
+  let S := (Std.HashSet.ofList E).toList
+  let L := (TopBand.closeR (TopBand.nextP (RoomJoin.vstepR sy m0) yT gy (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (TopSpeed.top sy : Int))) 400 (Std.HashSet.ofList E) S S).getD []
+  let vS : Int := 16 * ((sy.AirFastSpeed.toNat : Int) - 1)
+  let vF : Int := 16 * (TopSpeed.top sy : Int)
+  -- over the pairs above the top: the pairs against `okC`, the pairs after a stand at the top's height, and the largest bound reached from a low frame
+  let mx := L.foldl (fun (a : Nat × Nat × Int) q =>
+    if !TopBand.aa yT q.1 then a
+    else if !TopBand.okC yT (RoomJoin.blockP sy) (FastTakeoff.goalP sy) vF q then (a.1 + 1, a.2.1, a.2.2)
+    else if q.2.f then (a.1, a.2.1 + 1, a.2.2)
+    else (a.1, a.2.1, max a.2.2 (RoomJoin.blockP sy + q.2.b.getD 0 + vF))) (0, 0, 0)
+  let t2 ← IO.monoMsNow
+  IO.println s!"entries {E.length} ({S.length} distinct), closure {L.length} pairs, {t2 - t1} ms; pairs above the top against the bounds {mx.1}; pairs after a stand at the top's height {mx.2.1}; the largest blockP + D + 16·top over the other pairs above the top {mx.2.2} (goalP {FastTakeoff.goalP sy})"
+  return (if ok then 0 else 1)
+
+/-- (round 42, part c, page `1-1/c-7-8-10-TopBand.md`) **Jumps near the block's left column**, measured only: from the room's first control, the first fall with or
+without Right, then a walk to the right for `w` frames, a jump with A held `k` frames, then Right or nothing; after the next stand a rhythm of jumps to the right. Counts,
+before `t0`: the frames that end neither in the air above the block's top nor standing at its height (`low`), the largest pixel of such a frame, the frames among them over
+the block's columns (52 to 172 px), the frames over the block deeper than the landing window, the frames off the vertical page 1; at `t0 − 1`, `topEnd`. -/
+def roomTopProbe (sy : Syms) (romPath fm2 : String) (len : Nat) : IO UInt32 := do
+  let cart ← loadCart romPath
+  let txt ← IO.FS.readFile (← (← Config.load none).path "disasm")
+  let nmS := ScreenPage.namesOf txt
+  let m0 := smb11Start sy cart
+  let P ← IO.lazyPure fun _ => ScreenPage.placesR sy nmS m0
+  let rRt ← IO.lazyPure fun _ => (ScreenPage.refR m0).ram.get! P.rtI
+  let inRoom := fun (c : Machine) => c.ram.get! P.rtI == rRt
+  let goal := FastTakeoff.goalP sy
+  let sY := Jump.standY sy 3
+  let arcs ← IO.lazyPure fun _ => Jump.arcAll sy m0 sY 3
+  let topSet : Std.HashSet Jump.VS := Std.HashSet.ofList (arcs.map (·.s))
+  let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
+  let mut t := powerOn cart 0
+  let mut seen := false
+  let mut k := 0
+  while k < inputs.size && (!seen || (peek t sy.GameEngineSubroutine).toUInt16 != sy.EngVerticalPipe) do
+    t := runFrame t inputs[k]!
+    seen := seen || controllable sy t
+    k := k + 1
+  while k < inputs.size && !controllable sy t do
+    t := runFrame t inputs[k]!
+    k := k + 1
+  let mC := t
+  let names := #["runs", "past t0", "topEnd: stand on the top", "topEnd: top jump", "topEnd false",
+    "low frames before t0 (not in the air above the top, not standing at its height)", "low frames over the block's columns (x 52..172)",
+    "low frames over the block deeper than the landing window (y ≥ top + 5)", "frames before t0 with the vertical page not 1",
+    "runs with a low frame over the block's columns", "of them past t0", "low frames with x ≥ 60",
+    "(b) sideStep against", "(c) topStep against", "(d) floorEnd against", "(e) standLow and (f) slowJump against", "low frames right of the block's left column"]
+  let mut tot : Array Nat := Array.replicate names.size 0
+  let mut maxXlow := 0
+  let mut shown := 0
+  let mut lowY : List (Nat × Nat) := []
+  for in0 in [0, 1] do
+   for big in [false, true] do
+    for w in [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36] do
+     for kA in List.range 24 do
+      for d2 in [0, 1] do
+       for d3 in [0, 1] do
+        let mut c := if big then poke (poke mC sy.PlayerSize 0) (nmS.ad "PlayerStatus") 1 else mC
+        let mut ms : Array Machine := #[c]
+        let mut f := 0
+        let mut ph := 0
+        let mut cnt := 0
+        while f < len && inRoom c do
+          let st := (VertModel.vsOf sy c).st
+          let i : UInt8 :=
+            if ph == 0 then (if in0 == 1 then 0x01 else 0)
+            else if ph == 1 then 0x01
+            else if ph == 2 then (0x80 : UInt8) ||| (if d2 == 1 then 0x41 else 0x01)
+            else if ph == 3 then (if d3 == 1 then 0x01 else 0)
+            else (if (f / 9) % 2 == 0 then (0x80 : UInt8) else 0) ||| 0x41
+          c := runFrame c (smbToPad i)
+          ms := ms.push c
+          f := f + 1
+          let st' := (VertModel.vsOf sy c).st
+          if ph == 0 then
+            if st' == 0 || f ≥ 45 then
+              ph := 1
+              cnt := 0
+          else if ph == 1 then
+            if cnt ≥ w then
+              ph := 2
+              cnt := 0
+            else cnt := cnt + 1
+          else if ph == 2 then
+            cnt := cnt + 1
+            if cnt ≥ kA + 1 then
+              ph := 3
+              cnt := 0
+          else if ph == 3 then
+            if st != 0 && st' == 0 then ph := 4
+        tot := tot.set! 0 (tot[0]! + 1)
+        let nF := ms.size
+        let vs := fun (q : Nat) => VertModel.vsOf sy ms[q]!
+        let pP := fun (q : Nat) => posP sy ms[q]!
+        let t0 := ((List.range nF).find? fun q => decide (goal ≤ pP q)).getD nF
+        let eE := ((List.range nF).find? fun q => !inRoom ms[q]!).getD nF
+        let tb := topBandCount sy vs pP (min (min t0 eE) nF)
+        tot := tot.set! 12 (tot[12]! + tb.1)
+        tot := tot.set! 13 (tot[13]! + tb.2.1)
+        tot := tot.set! 14 (tot[14]! + tb.2.2.1)
+        tot := tot.set! 15 (tot[15]! + tb.2.2.2.1)
+        tot := tot.set! 16 (tot[16]! + tb.2.2.2.2)
+        let mut overRun := false
+        for q in List.range (min (min t0 eE) nF) do
+          let sq := vs q
+          let xq := (pP q / 256).toNat
+          if peek ms[q]! sy.Player_Y_HighPos != 1 then tot := tot.set! 8 (tot[8]! + 1)
+          let low := !(sq.st != 0 && decide (sq.y.toNat < sY)) && !(sq.st == 0 && sq.y.toNat == sY)
+          if low then
+            tot := tot.set! 5 (tot[5]! + 1)
+            maxXlow := max maxXlow xq
+            if 60 ≤ xq then tot := tot.set! 11 (tot[11]! + 1)
+            if 52 ≤ xq && xq ≤ 172 then
+              tot := tot.set! 6 (tot[6]! + 1)
+              overRun := true
+              let h := sq.y.toNat
+              lowY := match lowY.find? (·.1 == h) with
+                | some _ => lowY.map fun p => if p.1 == h then (p.1, p.2 + 1) else p
+                | none => lowY ++ [(h, 1)]
+              if sY + 5 ≤ sq.y.toNat then tot := tot.set! 7 (tot[7]! + 1)
+              if shown < 12 && (60 ≤ xq || sY + 5 ≤ sq.y.toNat) then
+                shown := shown + 1
+                IO.println s!"  in0 {in0} big {big} w {w} k {kA} d2 {d2} d3 {d3}: frame C + {q}: x {xq} (P {pP q}), state {repr sq}"
+        if overRun then
+          tot := tot.set! 9 (tot[9]! + 1)
+          if 0 < t0 && t0 < nF && t0 < eE then tot := tot.set! 10 (tot[10]! + 1)
+        if 0 < t0 && t0 < nF && t0 < eE then
+          tot := tot.set! 1 (tot[1]! + 1)
+          let s := vs (t0 - 1)
+          let standTop := s.st == 0 && s.y.toNat == sY
+          let jumpTop := topSet.contains s && decide (s.y.toNat < sY)
+          if standTop then tot := tot.set! 2 (tot[2]! + 1)
+          if jumpTop then tot := tot.set! 3 (tot[3]! + 1)
+          if !(standTop || jumpTop) then
+            tot := tot.set! 4 (tot[4]! + 1)
+            if shown < 24 then
+              shown := shown + 1
+              IO.println s!"  AGAINST topEnd: in0 {in0} big {big} w {w} k {kA} d2 {d2} d3 {d3}: t0 = C + {t0}, state at t0 − 1 {repr s}, x {pP (t0 - 1) / 256}"
+    let sh := String.intercalate "; " ((List.range names.size).map fun q => names[q]! ++ " " ++ toString tot[q]!)
+    IO.println s!"after in0 {in0}: {sh}"
+    (← IO.getStdout).flush
+  IO.println s!"low frames over the block's columns by height (height, frames): {lowY}"
+  IO.println s!"the largest pixel of a low frame before t0: {maxXlow} (cornerX {RoomJoin.cornerX sy}, the block's left column from {16 * (sy.RoomBlockLeftByte.toNat / 16 + 1)})"
+  return (if tot[4]! == 0 && tot[12]! == 0 && tot[13]! == 0 && tot[14]! == 0 && tot[15]! == 0 then 0 else 1)
+
+/-- (round 42, part c) **Climbing the left wall**, measured only: from the room's first control, jumps against the left wall (Left, A held `kHold` frames after each
+stand, released in between), then after `climbF` frames Right with A after the next stand and a rhythm of jumps. Counts the stands on the left wall's side by height, the
+frames off the vertical page 1, the low frames over the block before `t0`, and `topEnd` at `t0 − 1`. -/
+def roomWallClimb (sy : Syms) (romPath fm2 : String) (runs len : Nat) : IO UInt32 := do
+  let cart ← loadCart romPath
+  let txt ← IO.FS.readFile (← (← Config.load none).path "disasm")
+  let nmS := ScreenPage.namesOf txt
+  let m0 := smb11Start sy cart
+  let P ← IO.lazyPure fun _ => ScreenPage.placesR sy nmS m0
+  let rRt ← IO.lazyPure fun _ => (ScreenPage.refR m0).ram.get! P.rtI
+  let inRoom := fun (c : Machine) => c.ram.get! P.rtI == rRt
+  let goal := FastTakeoff.goalP sy
+  let sY := Jump.standY sy 3
+  let gy := Jump.groundY sy
+  let arcs ← IO.lazyPure fun _ => Jump.arcAll sy m0 sY 3
+  let topSet : Std.HashSet Jump.VS := Std.HashSet.ofList (arcs.map (·.s))
+  let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
+  let mut t := powerOn cart 0
+  let mut seen := false
+  let mut k := 0
+  while k < inputs.size && (!seen || (peek t sy.GameEngineSubroutine).toUInt16 != sy.EngVerticalPipe) do
+    t := runFrame t inputs[k]!
+    seen := seen || controllable sy t
+    k := k + 1
+  while k < inputs.size && !controllable sy t do
+    t := runFrame t inputs[k]!
+    k := k + 1
+  let mC := t
+  -- the model: for each whole row, the takeoffs (every stored speed) and the falls off a stand (no speed, the fall forces of the takeoffs, any fraction), then
+  -- `vstepR` with A or not; the longest run of frames in the air above the top that follows a frame at or below the top's level (or the takeoff, from a row other
+  -- than the top's): counter 0 at or below, 255 uncounted (after a stand at the top's height)
+  let aa := fun (q : Jump.VS) => q.st != 0 && decide (q.y.toNat < sY)
+  let fs := (Jump.forces sy m0).eraseDups
+  IO.println s!"the fall forces of the takeoffs: {fs}"
+  for r in List.range 16 do
+    let y0 := 16 * r
+    let offs := RoomJoin.offRow sy m0 r
+    let walks : List Jump.VS := fs.flatMap fun fv => (List.range 256).flatMap fun d => [true, false].map fun p =>
+      { y := y0.toUInt8, mf := 0, vy := 0, dummy := d.toUInt8, vf := fv, vfd := fv, origin := y0.toUInt8, st := 2, prevA := p }
+    for (lbl, ent) in [("takeoffs", offs), ("falls", walks)] do
+      let c0 := fun (q : Jump.VS) => if aa q then (if y0 == sY then 255 else 1) else 0
+      let mut F : List (Jump.VS × Nat) := (ent.map fun q => (q, c0 q)).eraseDups
+      let mut H : Std.HashSet (Jump.VS × Nat) := Std.HashSet.ofList F
+      let mut mx := F.foldl (fun a p => if p.2 == 255 then a else max a p.2) 0
+      let mut d := 0
+      while !F.isEmpty && d < 400 do
+        let mut G : List (Jump.VS × Nat) := []
+        for (q, c) in F do
+          for a in [true, false] do
+            let u := RoomJoin.vstepR sy m0 q a
+            let c' := if aa u then (if c == 0 then 1 else if c == 255 then 255 else c + 1) else 0
+            if c' != 255 && u.y.toNat ≤ gy then mx := max mx c'
+            if u.y.toNat ≤ gy && !H.contains (u, c') then
+              H := H.insert (u, c')
+              G := (u, c') :: G
+        F := G
+        d := d + 1
+      IO.println s!"row {r} (height {y0}) {lbl}: {ent.length} entries, {H.size} pairs (pruned below the floor's height {gy}), {d} layers (frontier empty {F.isEmpty}), the longest counted run above the top {mx}"
+    (← IO.getStdout).flush
+  let names := #["runs", "past t0", "topEnd: stand on the top", "topEnd: top jump", "topEnd false", "runs with a stand on the left wall's side",
+    "runs with such a stand above the top's height", "runs off the vertical page 1 before t0", "low frames over the block's columns before t0",
+    "runs that enter", "(b) sideStep against", "(c) topStep against", "(d) floorEnd against", "(e) standLow and (f) slowJump against", "low frames right of the block's left column"]
+  let mut tot : Array Nat := Array.replicate names.size 0
+  let mut wallH : List (Nat × Nat) := []
+  let mut minWall := 255
+  let mut shown := 0
+  let mut z : UInt64 := 24680135
+  for run in List.range runs do
+    let big := run % 4 == 3
+    let mut c := if big then poke (poke mC sy.PlayerSize 0) (nmS.ad "PlayerStatus") 1 else mC
+    let mut ms : Array Machine := #[c]
+    let mut f := 0
+    z := z ^^^ (z <<< 13)
+    z := z ^^^ (z >>> 7)
+    z := z ^^^ (z <<< 17)
+    let climbF := 60 + ((z >>> 20) % 440).toNat
+    let bB : UInt8 := if ((z >>> 33) &&& 1) == 1 then 0x40 else 0
+    let bG : UInt8 := if ((z >>> 34) &&& 1) == 1 then 0x40 else 0
+    let kGo := 4 + ((z >>> 40) % 28).toNat
+    -- after each takeoff in the climb: Right for `kR` frames (for half of the runs), then Left
+    let kR := if run % 2 == 0 then 0 else ((z >>> 50) % 25).toNat
+    let mut sinceT := 0
+    let mut kHold := 10
+    let mut aPrev := false
+    let mut cnt := 0
+    let mut ph := 0
+    while f < len && inRoom c do
+      z := z ^^^ (z <<< 13)
+      z := z ^^^ (z >>> 7)
+      z := z ^^^ (z <<< 17)
+      let w := ((z >>> 11) &&& 15).toNat
+      let st := (VertModel.vsOf sy c).st
+      if ph == 0 && f ≥ climbF && st == 0 then
+        ph := 1
+        cnt := 0
+      let aNow : Bool :=
+        if ph == 0 then (st == 0 && !aPrev) || (st != 0 && aPrev && cnt < kHold)
+        else if ph == 1 then (cnt == 0 && !aPrev) || (0 < cnt && aPrev && cnt < kGo)
+        else (f / 9) % 2 == 0
+      let dir : UInt8 := if ph == 0 then (if sinceT < kR then 0x01 else if w < 13 then 0x02 else 0) else 0x01
+      let bb : UInt8 := if ph == 0 then bB else bG
+      let i : UInt8 := (if aNow then (0x80 : UInt8) else 0) ||| dir ||| bb
+      c := runFrame c (smbToPad i)
+      ms := ms.push c
+      f := f + 1
+      let st' := (VertModel.vsOf sy c).st
+      if ph == 0 then
+        if st == 0 && st' != 0 then
+          cnt := 1
+          sinceT := 1
+          kHold := 2 + ((z >>> 44) % 30).toNat
+        else if st' != 0 then
+          cnt := cnt + 1
+          sinceT := sinceT + 1
+        else
+          cnt := 0
+          sinceT := 0
+      else if ph == 1 then
+        if aNow || cnt > 0 then cnt := cnt + 1
+        if cnt ≥ kGo && st' == 0 then ph := 2
+      aPrev := aNow
+    tot := tot.set! 0 (tot[0]! + 1)
+    let nF := ms.size
+    let vs := fun (q : Nat) => VertModel.vsOf sy ms[q]!
+    let pP := fun (q : Nat) => posP sy ms[q]!
+    let t0 := ((List.range nF).find? fun q => decide (goal ≤ pP q)).getD nF
+    let eE := ((List.range nF).find? fun q => !inRoom ms[q]!).getD nF
+    if eE < nF then tot := tot.set! 9 (tot[9]! + 1)
+    let tb := topBandCount sy vs pP (min (min t0 eE) nF)
+    tot := tot.set! 10 (tot[10]! + tb.1)
+    tot := tot.set! 11 (tot[11]! + tb.2.1)
+    tot := tot.set! 12 (tot[12]! + tb.2.2.1)
+    tot := tot.set! 13 (tot[13]! + tb.2.2.2.1)
+    tot := tot.set! 14 (tot[14]! + tb.2.2.2.2)
+    let wallQ := (List.range (min eE nF)).filter fun q => (vs q).st == 0 && (vs q).y.toNat != gy && (pP q / 256) < 16
+    if !wallQ.isEmpty then
+      tot := tot.set! 5 (tot[5]! + 1)
+      if wallQ.any fun q => (vs q).y.toNat < sY then tot := tot.set! 6 (tot[6]! + 1)
+      for q in wallQ do
+        let h := (vs q).y.toNat
+        minWall := min minWall h
+        wallH := match wallH.find? (·.1 == h) with
+          | some _ => wallH.map fun p => if p.1 == h then (p.1, p.2 + 1) else p
+          | none => wallH ++ [(h, 1)]
+    let mut offPage := false
+    for q in List.range (min (min t0 eE) nF) do
+      let sq := vs q
+      let xq := (pP q / 256).toNat
+      if peek ms[q]! sy.Player_Y_HighPos != 1 then offPage := true
+      let low := !(sq.st != 0 && decide (sq.y.toNat < sY)) && !(sq.st == 0 && sq.y.toNat == sY)
+      if low && 52 ≤ xq && xq ≤ 172 then
+        tot := tot.set! 8 (tot[8]! + 1)
+        if shown < 30 then
+          shown := shown + 1
+          IO.println s!"  low over the block: run {run} frame C + {q}: x {xq}, state {repr sq}"
+    if offPage then tot := tot.set! 7 (tot[7]! + 1)
+    if 0 < t0 && t0 < nF && t0 < eE then
+      tot := tot.set! 1 (tot[1]! + 1)
+      let s := vs (t0 - 1)
+      let standTop := s.st == 0 && s.y.toNat == sY
+      let jumpTop := topSet.contains s && decide (s.y.toNat < sY)
+      if standTop then tot := tot.set! 2 (tot[2]! + 1)
+      if jumpTop then tot := tot.set! 3 (tot[3]! + 1)
+      if !(standTop || jumpTop) then
+        tot := tot.set! 4 (tot[4]! + 1)
+        if shown < 40 then
+          shown := shown + 1
+          let Ts := (List.range t0).filter fun q => (vs q).st == 0
+          IO.println s!"  AGAINST topEnd: run {run}: t0 = C + {t0}, state at t0 − 1 {repr s}, x {pP (t0 - 1) / 256}; stands (frame, height, x) {(Ts.map fun q => (q, (vs q).y.toNat, pP q / 256)).reverse.take 6}"
+    if run % 250 == 249 then
+      let sh := String.intercalate "; " ((List.range names.size).map fun q => names[q]! ++ " " ++ toString tot[q]!)
+      IO.println s!"after {run + 1} runs: {sh}; wall stands by height {wallH}"
+      (← IO.getStdout).flush
+  let sh := String.intercalate "; " ((List.range names.size).map fun q => names[q]! ++ " " ++ toString tot[q]!)
+  IO.println s!"total: {sh}"
+  IO.println s!"stands on the left wall's side by height (height, frames): {wallH}; the highest {minWall}"
+  return (if tot[4]! == 0 && tot[10]! == 0 && tot[11]! == 0 && tot[12]! == 0 && tot[13]! == 0 then 0 else 1)
 
 /-- The second half of the command dispatch of `main`. One long `match` makes nested C code
   that passes the C compiler's nesting limit, so the commands are split over two functions. -/
@@ -27976,6 +28368,11 @@ def mainMore (sy : Syms) (rom : String) (args : List String) : IO UInt32 := do
   | ["room-push", fm2, n] => roomPush sy rom fm2 n.toNat! true
   | ["room-push-real", fm2, n] => roomPush sy rom fm2 n.toNat! false
   | ["room-top-end", fm2, n] => roomTopEnd sy rom fm2 n.toNat! 500
+  | ["room-top-probe", fm2] => roomTopProbe sy rom fm2 400
+  | ["room-top-band"] => roomTopBand sy rom
+  | ["room-wall-climb", fm2, n] => roomWallClimb sy rom fm2 n.toNat! 700
+  | ["room-wall-climb", fm2, n, len] => roomWallClimb sy rom fm2 n.toNat! len.toNat!
+  | ["room-top-probe", fm2, len] => roomTopProbe sy rom fm2 len.toNat!
   | ["room-top-end", fm2, n, len] => roomTopEnd sy rom fm2 n.toNat! len.toNat!
   | ["title-pause-near"] => titlePauseNear sy rom
   | ["entry-pause-check"] => entryPauseCheck sy rom
@@ -28187,8 +28584,8 @@ def main (args : List String) : IO UInt32 := do
   | ["run", fm2] => runMovie sy rom fm2 fceuxSkip
   | ["run", fm2, k] => runMovie sy rom fm2 k.toNat!
   | ["gen-rom"] => genRom sy rom dir
-  | ["gen-proofs"] => do let r ← genProofs sy rom dir false; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleHead dir; genPoleNear dir; genPoleFloor dir; genPoleCastle dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
-  | ["gen-proofs", "--full"] => do let r ← genProofs sy rom dir true; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleHead dir; genPoleNear dir; genPoleFloor dir; genPoleCastle dir; genSidePause dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
+  | ["gen-proofs"] => do let r ← genProofs sy rom dir false; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleHead dir; genPoleNear dir; genPoleFloor dir; genPoleCastle dir; genSidePause dir; genTopBand sy rom dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
+  | ["gen-proofs", "--full"] => do let r ← genProofs sy rom dir true; genLagPause dir; genSideSound sy rom dir; genOpenFrames dir; genRoomVert dir; genRoomAddress dir; genRoomCollision dir; genRoomFootCut dir; genRoomLand dir; genRoomFricLow dir; genRoomWall dir; genRoomRunSpeed dir; genRoomAbsKeep dir; genRoomSpeedKeep dir; genRoomPush dir; genRoomCorner dir; genRoomHigh dir; genPoleJump dir; genPoleTiles dir; genPoleParser dir; genPoleParserEnd dir; genPoleRing dir; genPoleCoin dir; genPoleBcol dir; genPoleHead dir; genPoleNear dir; genPoleFloor dir; genPoleCastle dir; genSidePause dir; genTopBand sy rom dir; genRoomMusic sy rom dir; genAreaKeep dir; genSizeKeep dir; genBufferControl dir; genBufferCoin dir; genBufferEnd dir; genLandDist sy rom dir; genEntryHeight dir; genEntrySolidFacts dir; genEntryHeadHeight dir; genOpenMap dir; genPhaseFrame dir; genOpenFlat dir; genOpenJump dir; genOpenAir dir; genUpClean dir; genOpenAfter dir; genOpenStore dir; genImpedePosition dir; genPositionWriters dir; genScrollRule dir; genClampSide dir; return r
   | ["phys-validate", r, l] => physValidate sy rom r.toNat! l.toNat! 0 0
   | ["phys-validate", r, l, b, p] =>
     physValidate sy rom r.toNat! l.toNat! ((hexDecode b).toList.headD 0) p.toNat!

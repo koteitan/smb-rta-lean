@@ -81,6 +81,8 @@ The rows of the frames that come down over the block and of the largest x are me
 
 ## What remains (not proved)
 
+Since round 42 `topEnd` is no longer a field: `RoomRun.topEnd_of_steps` proves it from five fields of single frames and a check of the ROM (item 1-1-c-7-8-10, [Before `t0`: five facts of single frames in place of `topEnd`](c-7-8-10-TopBand.md)). There (a) is the check `topRun` with the field `slowJump` (a jump from a stand away from the floor and the top is slow), (d) the field `floorEnd`, and (b), (c) the fields `sideStep`, `topStep`; the field `standLow` keeps the stands at most one row above the top. Until round 41:
+
 * `topEnd` itself. At `t0 − 1` he is less than one frame at the top speed left of the block's right end (`move_top`, `first`, `past`), so his left foot is over the block's last column. A proof that he stands on the top there, or is in a jump from the top above it, needs the frames before:
   * (a) no jump from below the top passes over the whole block (`no_landing` shows it only for the case `Over` of `way`), and no jump from the left wall does (item 1-1-c-7-14);
   * (b) a frame below the top at the block's left side does not pass the corner, for frames of any kind (the corner walks cover only the approach's states);
