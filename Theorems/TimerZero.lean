@@ -1,5 +1,4 @@
-import Theorems.SurfaceFrames
-import Theorems.PhaseFrame
+import Theorems.AreaInv
 
 /-!
 # The master timer control stays 0 on every frame in control
@@ -23,6 +22,8 @@ player's routine keeps it (`keep_noCutT`). On the frames of `SurfaceFrames.OnFra
 frame before the touch ends with it 0, and so does every frame not counted between them (`OnFrames.tcLag`); so every frame up to the touch's frame, counted or
 not, starts with it 0 (`OnFrames.tcFrames`). At control it is that of the box's machine (`SurfaceFrames.Start.tcB`, from the side pipe's rows), so with the
 box's value 0 (a check on the ROM) the premise at control is a theorem (`OnFrames.tcRun`).
+Round 42: the theorems on the frames of `OnFrames` are in `Theorems/SurfaceFrames.lean` (`OnFrames.stopAt` uses them), and this file no longer imports it;
+`check` and the box's value are parts of `SurfaceFrames.numbersCheck`.
 
 The searches are no part of the proof: the check walks every state of its tables. There is no game data in this file. Page: `1-1/e-2-10-3-30-TimerZero.md`.
 -/
@@ -41,7 +42,7 @@ open AreaCastle (CP)
 variable {sy : Syms}
 
 /-- the master timer control, as a RAM index -/
-abbrev tcI (sy : Syms) : Nat := PhaseFrame.tcI sy
+abbrev tcI (sy : Syms) : Nat := (sy.TimerControl &&& 0x7FF).toNat
 
 theorem tcI_lt : tcI sy < 2048 := PipeTransitionAll.mask_lt _
 
@@ -387,160 +388,3 @@ theorem frame_tc {v : UInt8} {P : CP} (hT : check sy m0 v P = true) (hr : AreaIn
 end Frame
 
 end Smbrta.TimerZero
-
-/-! ## On the frames of `SurfaceFrames.OnFrames` -/
-
-namespace Smbrta.SurfaceFrames
-
-open PoleJoin (Box)
-
-variable {sy : Syms} {m0 : Machine} {B : Box} {T J g : Nat} {seq : Nat → Machine} {Sr : FrameKeep.RealRun} {ar : Nat} {K : FrameKeep.Frames sy m0 Sr ar g seq}
-
-/-- **The frames not counted before the counted frame `j` keep the master timer control 0**: each starts in control and does not come to the player's routine
-(`OnFrames.lagNo`), and walk 1 shows that such a frame keeps it 0 (`TimerZero.keep_noCutT`) -/
-theorem OnFrames.tcLag (hck : CtrlKeep.ctrlCheck sy m0 = true) (hT : TimerZero.ctrlCheckT (TimerZero.cfgT sy m0) (TimerZero.tcI sy) = true)
-    (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
-    {v : UInt8} (Ar : AreaRun sy m0 K v) {j : Nat} (h1 : 1 ≤ j) (h3 : j ≤ g) (h0 : (seq (j - 1)).ram.get! (TimerZero.tcI sy) = 0) :
-    (K.fm j).ram.get! (TimerZero.tcI sy) = 0 := by
-  have ho := K.order (j - 1) (by omega)
-  rw [show j - 1 + 1 = j by omega] at ho
-  have hg := K.ix_mono j g (by omega) (Nat.le_refl g)
-  have h0' : (K.all (K.ix (j - 1))).ram.get! (TimerZero.tcI sy) = 0 := by
-    rw [K.at_ix (j - 1) (by omega)] at h0
-    exact h0
-  have step : ∀ d, K.ix (j - 1) + d + 1 ≤ K.ix j → (K.all (K.ix (j - 1) + d)).ram.get! (TimerZero.tcI sy) = 0 := by
-    intro d
-    induction d with
-    | zero => exact fun _ => h0'
-    | succ d ih =>
-      intro hd
-      have hn := K.next (K.ix (j - 1) + d)
-      rw [show K.ix (j - 1) + (d + 1) = K.ix (j - 1) + d + 1 by omega, hn]
-      exact TimerZero.keep_noCutT hT (hst _ (by omega)) (ih (by omega)) (K.clean _ (by omega))
-        (O.lagNo hck Ar hst j h1 h3 _ (by omega) (by omega))
-  have e := step (K.ix j - 1 - K.ix (j - 1)) (by omega)
-  rw [show K.ix (j - 1) + (K.ix j - 1 - K.ix (j - 1)) = K.ix j - 1 by omega] at e
-  exact e
-
-/-- **`TimerZero.frame_tc` on the counted frame `j` before the touch**: from the master timer control 0 and `AreaInv.Inv` at its start, the frame ends with the
-master timer control 0. The hypotheses of `AreaInv.frame_inv` come as in `OnFrames.frameInv` -/
-theorem OnFrames.frameTC (hck : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hT : TimerZero.check sy m0 v (AreaCastle.placesOf sy m0) = true)
-    (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
-    (Ar : AreaRun sy m0 K v) {j : Nat} (h1 : 1 ≤ j) (h3 : j < g) (hI : AreaInv.Inv (AreaCastle.placesOf sy m0) (K.fm j))
-    (htc : (K.fm j).ram.get! (TimerZero.tcI sy) = 0) : (seq j).ram.get! (TimerZero.tcI sy) = 0 := by
-  have a2 := K.ix_mono j g (by omega) (Nat.le_refl g)
-  have a3 := K.order j h3
-  have a5 := K.ix_mono 0 j (by omega) (by omega)
-  have harr := O.arrive hck hst h1 (by omega)
-  have hAf : CtrlKeep.AreaOK sy v (O.fm j) := Ar.all _ (by omega)
-  have h0 := start_fm hst h1 (by omega)
-  have hclE := K.cleanE (K.ix j - 1) (by show K.ix j - 1 < K.ix g; omega)
-  have hxs := K.noStore (K.ix j - 1) (by show K.ix j - 1 + 1 < K.ix g; omega)
-  have hF : SideAcross.FactsAt sy (K.fm j) (K.pad j) := Ar.facts (K.ix j - 1) (by omega)
-  have hsp : peek (K.fm j) sy.JumpspringAnimCtrl = 0 :=
-    (O.lagKeep hck hst Ar h1 (by omega) _ (keepA_mem (by simp))).trans (O.state j h1 (by omega)).spring
-  have h := TimerZero.frame_tc hT Ar.ai Ar.ac h0 hclE hxs hck hAf hF hsp hI htc harr.1 harr.2.1 harr.2.2
-    (O.areaW j h1 h3) (fun n _ => Ar.stair (K.ix j - 1) (by omega) n)
-  rw [K.ends j h1 (by omega)]
-  exact h
-
-/-- **The master timer control is 0 at the end of every counted frame before the touch**, when it is 0 at control (`h0`): by `OnFrames.frameTC` and the frames
-not counted between (`OnFrames.tcLag`), with `AreaInv.Inv` at each start (`OnFrames.invAll`, `OnFrames.invLag`). So every counted frame before the touch
-also starts with it 0 (`OnFrames.tcLag`). `hT` is the check on the ROM. -/
-theorem OnFrames.tcAll (hck : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hT : TimerZero.check sy m0 v (AreaCastle.placesOf sy m0) = true)
-    (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
-    (Ar : AreaRun sy m0 K v) (h0 : (seq 0).ram.get! (TimerZero.tcI sy) = 0) : ∀ j, j < g → (seq j).ram.get! (TimerZero.tcI sy) = 0 := by
-  have hT1 : TimerZero.ctrlCheckT (TimerZero.cfgT sy m0) (TimerZero.tcI sy) = true := by
-    simp only [TimerZero.check, Bool.and_eq_true] at hT
-    exact hT.1.1
-  intro j
-  induction j with
-  | zero => exact fun _ => h0
-  | succ j ih =>
-    intro h3
-    have hl := O.tcLag hck hT1 hst Ar (j := j + 1) (by omega) (by omega) (ih (by omega))
-    have hI : AreaInv.Inv (AreaCastle.placesOf sy m0) (K.fm (j + 1)) :=
-      AreaInv.inv_of_eq (O.invAll hck hst Ar j (by omega)) (O.invLag hck hst Ar (j := j + 1) (by omega) (by omega))
-    exact O.frameTC hck hT hst Ar (j := j + 1) (by omega) h3 hI hl
-
-/-- **Every counted frame before the touch starts with the master timer control 0**, when it is 0 at control -/
-theorem OnFrames.tcStart (hck : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hT : TimerZero.check sy m0 v (AreaCastle.placesOf sy m0) = true)
-    (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
-    (Ar : AreaRun sy m0 K v) (h0 : (seq 0).ram.get! (TimerZero.tcI sy) = 0) {j : Nat} (h1 : 1 ≤ j) (h3 : j ≤ g) :
-    (K.fm j).ram.get! (TimerZero.tcI sy) = 0 := by
-  have hT1 : TimerZero.ctrlCheckT (TimerZero.cfgT sy m0) (TimerZero.tcI sy) = true := by
-    simp only [TimerZero.check, Bool.and_eq_true] at hT
-    exact hT.1.1
-  exact O.tcLag hck hT1 hst Ar h1 h3 (O.tcAll hck hT hst Ar h0 (j - 1) (by omega))
-
-/-- **Every frame of the run before the touch, counted or not, starts with the master timer control 0**, when it is 0 at control: the counted frames' ends by
-`OnFrames.tcAll`, and the frames not counted between by walk 1 (`TimerZero.keep_noCutT`) -/
-theorem OnFrames.tcFrames (hck : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hT : TimerZero.check sy m0 v (AreaCastle.placesOf sy m0) = true)
-    (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
-    (Ar : AreaRun sy m0 K v) (h0 : (seq 0).ram.get! (TimerZero.tcI sy) = 0) : ∀ n, n < K.ix g → (K.all n).ram.get! (TimerZero.tcI sy) = 0 := by
-  have hT1 : TimerZero.ctrlCheckT (TimerZero.cfgT sy m0) (TimerZero.tcI sy) = true := by
-    simp only [TimerZero.check, Bool.and_eq_true] at hT
-    exact hT.1.1
-  have hA := O.tcAll hck hT hst Ar h0
-  have hin : ∀ j, 1 ≤ j → j ≤ g → ∀ d, K.ix (j - 1) + d + 1 ≤ K.ix j → (K.all (K.ix (j - 1) + d)).ram.get! (TimerZero.tcI sy) = 0 := by
-    intro j h1 h3 d
-    have ho := K.order (j - 1) (by omega)
-    rw [show j - 1 + 1 = j by omega] at ho
-    have hg := K.ix_mono j g (by omega) (Nat.le_refl g)
-    have h0' : (K.all (K.ix (j - 1))).ram.get! (TimerZero.tcI sy) = 0 := by
-      have e := hA (j - 1) (by omega)
-      rw [K.at_ix (j - 1) (by omega)] at e
-      exact e
-    induction d with
-    | zero => exact fun _ => h0'
-    | succ d ih =>
-      intro hd
-      have hn := K.next (K.ix (j - 1) + d)
-      rw [show K.ix (j - 1) + (d + 1) = K.ix (j - 1) + d + 1 by omega, hn]
-      exact TimerZero.keep_noCutT hT1 (hst _ (by omega)) (ih (by omega)) (K.clean _ (by omega))
-        (O.lagNo hck Ar hst j h1 h3 _ (by omega) (by omega))
-  have P : ∀ j, j ≤ g → ∀ n, n ≤ K.ix j → n < K.ix g → (K.all n).ram.get! (TimerZero.tcI sy) = 0 := by
-    intro j
-    induction j with
-    | zero =>
-      intro _ n hn _
-      have hn0 : n = 0 := by rw [K.ix0] at hn; omega
-      have e0 : seq 0 = K.all 0 := by rw [K.at_ix 0 (Nat.zero_le _), K.ix0]
-      rw [hn0, ← e0]
-      exact h0
-    | succ j ih =>
-      intro hj n hn hng
-      by_cases h1 : n ≤ K.ix j
-      · exact ih (by omega) n h1 hng
-      · by_cases h2 : n = K.ix (j + 1)
-        · rcases Nat.lt_or_ge (j + 1) g with hlt | hge
-          · have e := hA (j + 1) hlt
-            rw [K.at_ix (j + 1) (by omega)] at e
-            rw [h2]
-            exact e
-          · have e : j + 1 = g := by omega
-            rw [e] at h2
-            omega
-        · have e := hin (j + 1) (by omega) hj (n - K.ix j) (by simp only [Nat.add_sub_cancel]; omega)
-          simp only [Nat.add_sub_cancel] at e
-          rw [show K.ix j + (n - K.ix j) = n by omega] at e
-          exact e
-  exact fun n hn => P g (Nat.le_refl g) n (Nat.le_of_lt hn) hn
-
-/-- **The master timer control at control** is that of the box's machine `B.m` (`Start.tcB`, round 41: the rows of the side pipe's change know it at each state
-with control) -/
-theorem tc_of_start {m : Machine} (st : Start sy B m) (hB : peek B.m sy.TimerControl = 0) : m.ram.get! (TimerZero.tcI sy) = 0 := by
-  have e := st.tcB sy.TimerControl (by simp [tcBytes])
-  show peek m sy.TimerControl = 0
-  rw [e]
-  exact hB
-
-/-- **Every frame of the run before the touch, counted or not, starts with the master timer control 0**: `OnFrames.tcFrames` with the master timer control at
-control from `Start` (`tc_of_start`) and the box's machine (`hB`, a check on the ROM) -/
-theorem OnFrames.tcRun (hck : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hT : TimerZero.check sy m0 v (AreaCastle.placesOf sy m0) = true)
-    (O : OnFrames sy m0 B T J g seq K) (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n))
-    (Ar : AreaRun sy m0 K v) (st : Start sy B (seq 0)) (hB : peek B.m sy.TimerControl = 0) :
-    ∀ n, n < K.ix g → (K.all n).ram.get! (TimerZero.tcI sy) = 0 :=
-  O.tcFrames hck hT hst Ar (tc_of_start st hB)
-
-end Smbrta.SurfaceFrames

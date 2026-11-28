@@ -46,7 +46,7 @@ ROM のチェックは `PoleCastle.xCheck sy m0 v` と、パート e の `SideAc
 `castle_all` は、各フレーム `n` を 2 つの数えるフレームのあいだに置きます（`locate`: `ix(j − 1) ≤ n < ix j`）:
 
 * `n + 1 < ix j` なら、そのフレームは数えないフレームで、プレイヤーのルーチンに来ません（`OnFrames.lagNo`）。だから `RowAt` は、示すことなしに成り立ちます。
-* `n + 1 = ix j` なら、それは数えるフレーム `j < g` です。`AreaInv.Inv` で始まるので（`OnFrames.invAll`、`OnFrames.invLag`）、パート e の歩きが、スクロールの処理を呼んだところから行を与えます（`OnFrames.frameInv`）。フレームは、ルーチンに来たあと、その呼び出しに 1 度だけ来ます（`GuardE.subs_onceE`）。これは `OnFrames.castleRowAt` の証明です。`castleRowAt` には、使わない前提が 1 つ多くあります。
+* `n + 1 = ix j` なら、それは数えるフレーム `j < g` です。`AreaInv.Inv` で始まるので（`OnFrames.invAll`、`OnFrames.invLag`）、パート e の歩きが、スクロールの処理を呼んだところから行を与えます（`OnFrames.frameInv`）。フレームは、ルーチンに来たあと、その呼び出しに 1 度だけ来ます（`GuardE.subs_onceE`）。これは `OnFrames.castleRowAt` の証明です。
 
 `PoleJoin.Run.ctlR`: フレーム `n` の城のループの命令では、`ctl_frame` と `castle_all` で。
 

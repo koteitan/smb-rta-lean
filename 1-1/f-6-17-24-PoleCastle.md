@@ -46,7 +46,7 @@ The checks on the ROM are `PoleCastle.xCheck sy m0 v` and part e's `SideAcross.c
 `castle_all` puts each frame `n` between two counted frames (`locate`: `ix(j − 1) ≤ n < ix j`):
 
 * if `n + 1 < ix j`, the frame is not counted, and it does not come to the player's routine (`OnFrames.lagNo`), so `RowAt` holds with nothing to show;
-* if `n + 1 = ix j`, it is the counted frame `j < g`. It starts with `AreaInv.Inv` (`OnFrames.invAll`, `OnFrames.invLag`), so part e's walk gives the row from the scroll handler's call on (`OnFrames.frameInv`), and the frame comes to that call once after the arrival (`GuardE.subs_onceE`). This is the proof of `OnFrames.castleRowAt`, which has one more premise that it does not use.
+* if `n + 1 = ix j`, it is the counted frame `j < g`. It starts with `AreaInv.Inv` (`OnFrames.invAll`, `OnFrames.invLag`), so part e's walk gives the row from the scroll handler's call on (`OnFrames.frameInv`), and the frame comes to that call once after the arrival (`GuardE.subs_onceE`). This is the proof of `OnFrames.castleRowAt`.
 
 `PoleJoin.Run.ctlR`: at an instruction of the castle's loop of frame `n`, `ctl_frame` with `castle_all`.
 

@@ -16,7 +16,8 @@ After a store of the routine the rest of the frame runs with the routine's new v
 value: it is about five times round 36's.
 
 The search that makes the table is no part of the proof (`PoleNear.searchN` with no cut); the check is `uCheck`. From this round `PoleNear.nCheck` is the check
-of `PoleStair` and this one, defined here. There is no game data in this file. Page: `1-1/f-6-17-22-PoleUncut.md`.
+of `PoleStair` and this one; from round 42 it is these two and that of `PoleHead`, defined there. There is no game data in this file. Page:
+`1-1/f-6-17-22-PoleUncut.md`.
 -/
 
 namespace Smbrta.PoleUncut
@@ -106,21 +107,3 @@ theorem uncut_frames {Sr : FrameKeep.RealRun} {a g : Nat} {seq : Nat → Machine
 end Frames
 
 end Smbrta.PoleUncut
-
-namespace Smbrta.PoleNear
-
-variable {sy : Syms}
-
-/-- **The check of `PoleNear` from round 38**: the walk of `PoleStair` (`PoleStair.sCheck`, for the control byte) and the walk with no cut
-(`PoleUncut.uCheck`, for `B`). In round 37 it was round 36's walk (`nCheckN`) and `PoleOffset.oCheck` -/
-def nCheck (sy : Syms) (m0 : Machine) : Bool := PoleStair.sCheck sy m0 && PoleUncut.uCheck sy m0
-
-theorem nCheck_s {m0 : Machine} (h : nCheck sy m0 = true) : PoleStair.sCheck sy m0 = true := by
-  simp only [nCheck, Bool.and_eq_true] at h
-  exact h.1
-
-theorem nCheck_u {m0 : Machine} (h : nCheck sy m0 = true) : PoleUncut.uCheck sy m0 = true := by
-  simp only [nCheck, Bool.and_eq_true] at h
-  exact h.2
-
-end Smbrta.PoleNear

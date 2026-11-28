@@ -458,7 +458,7 @@ theorem locate (K : FrameKeep.Frames sy m0 S a g seq) : ∀ g', ∀ n, n < K.ix 
 /-- **The castle's start row on every frame before the touch's frame** (`RowAt`), counted or not, from part e's walk: a frame that is not counted does not come
 to the player's routine (`SurfaceFrames.OnFrames.lagNo`); a counted frame `j` starts with `AreaInv.Inv` (`OnFrames.invAll`, `OnFrames.invLag`), so the walk of
 `AreaInv.frame_inv` gives the row from its scroll handler's call on (`OnFrames.frameInv`), and the frame comes to that call once after the arrival
-(`GuardE.subs_onceE`). The proof is that of part e's `OnFrames.castleRowAt`, which has one more premise that it does not use. -/
+(`GuardE.subs_onceE`). The proof is that of part e's `OnFrames.castleRowAt`. -/
 theorem castle_all (hck : CtrlKeep.ctrlCheck sy m0 = true) (O : SurfaceFrames.OnFrames sy m0 B T J g seq K)
     (hst : ∀ n, n < K.ix g → FrameKeep.StartK sy m0 (K.all n)) {v : UInt8} (Ar : SurfaceFrames.AreaRun sy m0 K v) :
     ∀ n, n + 1 < K.ix g → RowAt sy (K.all n) (K.inp n) := by

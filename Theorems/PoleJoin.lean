@@ -17,6 +17,7 @@ import Theorems.PoleUncut
 import Theorems.PoleFloor
 import Theorems.StopRead
 import Theorems.PoleCastle
+import Theorems.PoleHead
 
 /-!
 # Above ground: the castle entry from control
@@ -1410,9 +1411,13 @@ structure Run (sy : Syms) (m0 b : Machine) (vs : List Jump.VS) (B : Box) (T J Nc
   touch's frame at the instructions after its first store of the routine, the mode or the task by its address: at the other instructions the walk of `PoleNear`
   proves it (`PoleNear.near_frames`), and at the parser's store the walk of `PoleBcol` (`Run.bNoW`).
   Round 38 (`1-1/f-6-17-22-PoleUncut.md`): asked only at `PoleNear.ResidB`: the walk with no cut at the stores of the routine, the mode or the task proves it
-  also after the touch's store of the routine (`PoleUncut.uncut_frames`). It asks less than the round 36 field -/
+  also after the touch's store of the routine (`PoleUncut.uncut_frames`). It asks less than the round 36 field.
+  Round 42 (`1-1/f-6-17-25-PoleHead.md`): asked only at `PoleHead.ResidH`: not at the head's two stores (`PlayerHeadCollision`'s store into the block
+  buffers and that of `CheckTopOfBlock`) on a frame that starts with `PoleOffset.InvS`, up to the frame's first store of the routine, the mode or the task by
+  its address: there the walk of `PoleHead`, which follows his height, size and crouching flag through his collision routine, proves it
+  (`PoleHead.head_frames`, `hcN`). It asks less than the round 38 field -/
   bKeep : ∀ n, n < FrameKeep.ixOf sy m0 S a keep.top g → ∀ k,
-    PoleNear.ResidB sy m0 (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) k) →
+    PoleHead.ResidH sy m0 (S.seq (a + n)) (S.inp (a + n)) k →
     PoleBcol.BcR (PoleBcol.bcOf sy m0) (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) k)
   /-- round 35 (`1-1/f-6-17-17-PoleCoin.md`; with `readC` and `ctlKeep` in place of the old field `ctlU`, which asked at each `UpdScrollVar` of these frames the
   screen buffers' control byte not 6 or the parser's lag `S + 3·N` below 157 there): each instruction of each frame before the touch's frame, counted or not: a
@@ -1644,7 +1649,9 @@ theorem Run.low {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : 
 /-- round 36 (`1-1/f-6-17-19-PoleNear.md`): **on each frame up to the touch's frame, no store through an index or a pointer but the parser's store of a column
 writes `B`**: up to the frame's first store of the routine, the mode or the task by its address and away from the places of `PoleNear.ResidB` by the walk of
 `PoleNear` (`PoleNear.near_frames`, `hcN`), and at those places and after such a store by the field `bKeep`. Round 38: away from `PoleNear.ResidB` by the walk
-with no cut (`PoleUncut.uncut_frames`, `hcN`), at `ResidB` by `bKeep` -/
+with no cut (`PoleUncut.uncut_frames`, `hcN`), at `ResidB` by `bKeep`. Round 42: at the head's store of a frame that starts with `PoleOffset.InvS`, before the
+frame's first store of the routine, the mode or the task by its address, and at the store of `CheckTopOfBlock` likewise, by the walk of `PoleHead`
+(`PoleHead.head_frames`, `hcN`, the field `keepB`); at the other places of `ResidB` (`PoleHead.ResidH`) by `bKeep` -/
 theorem Run.bNoW {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : Int} {Sr : FrameKeep.RealRun} {ar : Nat} (R : Run sy m0 b vs B T J Nc F Sr ar)
     (hk : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (hs0 : FrameKeep.StartK sy m0 (R.seq 0))
     (hw0 : FrameKeep.Watched (FrameKeep.watchOf sy) (R.seq 0)) :
@@ -1653,7 +1660,11 @@ theorem Run.bNoW {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F :
       PoleBcol.NoW (PoleBcol.bcOf sy m0).bI (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k) := by
   intro n hn k hf hpc
   by_cases hr : PoleNear.ResidB sy m0 (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k)
-  · exact PoleBcol.b_of_R (R.bKeep n hn k hr)
+  · by_cases hh : PoleHead.ResidH sy m0 (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k
+    · exact PoleBcol.b_of_R (R.bKeep n hn k hh)
+    · obtain ⟨h1, h2, h3⟩ := PoleHead.of_not_residH hr hh
+      exact PoleHead.head_frames hk (PoleNear.nCheck_h hcN) R.keep.toFrames hs0 hw0
+        (fun n' hn' k' => PoleKeepFar.keepB_of_R (R.keepB n' hn' k')) n hn h2 k h3 hf hpc h1
   · exact PoleUncut.uncut_frames hk (PoleNear.nCheck_u hcN) R.keep.toFrames hs0 hw0 n hn k hf hpc hr
 
 /-- round 36: **on each frame before the touch's frame no store through an index or a pointer writes the control byte** (`PoleCoin.CtlR` on each instruction of

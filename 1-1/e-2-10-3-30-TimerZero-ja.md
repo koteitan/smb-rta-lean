@@ -62,3 +62,5 @@ OnFrames.tcRun   : Start(seq 0) ∧ tc(B.m) = 0  →  ∀ n < ix g,  tc(all n) =
 - `clampR`（フレームをまたいでスクロールの止めが 0）。同じ 3 つの歩きでスクロールの止めを追えますが、プログラムはそれを 5 つのところでアドレスで書きます（スクロールの止めのエリアのオブジェクト、画面の下への落下、旗ざお、レベルの終わり、ワープゾーン）。歩きは、本当のフレームがそのどの道をとるかを知りません。スクロールの止めは、まだ `Syms` の記号でもありません。試していません。
 
 **ファイル:** 新しい `Theorems/TimerZero.lean`。`Theorems/SurfaceFrames.lean`（`tcBytes`、`Start` の部分 `tcB`、`rowStart`、`start_of_state`）。`Main.lean`（私的なファイル `Proof/TimerZero.lean` の新しい生成 `genTimerZero`、`gen-proofs` が呼ぶ）。`OnFrames` と `Moves` のフィールドは変わらず、ルートはまだこれらの定理を使いません。
+
+**第 42 ラウンド.** ルートはいまこれらの定理を使います（[横のタイマーは押し戻しの値より大きくならず、その値で終わるフレームは速さ 0 で終わる](e-2-10-3-31-SideBound-ja.md)）: `Moves.stop` の場合 B には、どのフレームでもタイマーが進むことがいります。フレームでの定理（`OnFrames.tcLag`、`frameTC`、`tcAll`、`tcStart`、`tcFrames`、`tc_of_start`、`tcRun`）は、`OnFrames.stopAt` のある `Theorems/SurfaceFrames.lean` へ移りました。`Theorems/TimerZero.lean` には歩きが残り、もう `SurfaceFrames` を import しません（バイトの位置は `PhaseFrame` からとらず、書き出す）。`TimerZero.check` と tc(B.m) = 0 は `numbersCheck` の部分です（`AreaRun.tz`、`AreaRun.tc₀`）。だから私的なファイル `Proof/TimerZero.lean` とその生成 `genTimerZero` はなくなりました。

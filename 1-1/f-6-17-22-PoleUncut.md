@@ -44,7 +44,7 @@ bKeep :  ∀ n, n < ix g → ∀ k,  ResidB(trace(all n, k))  →  BcR(trace(all
 
 Round 36 asked `(ResidB(trace(all n, k)) ∨ ∃ j < k, CtlStore(trace(all n, j))) → BcR(trace(all n, k))`. No field is added.
 
-`PoleNear.nCheck` is now `PoleStair.sCheck && PoleUncut.uCheck`, defined here; round 36's check `PoleNear.nCheckN` is no part of it. The private proof `pole_near_walk : PoleNear.nCheck sy ctx = true` imports `Theorems.PoleUncut`.
+`PoleNear.nCheck` is now `PoleStair.sCheck && PoleUncut.uCheck`, defined here; round 36's check `PoleNear.nCheckN` is no part of it. The private proof `pole_near_walk : PoleNear.nCheck sy ctx = true` imports `Theorems.PoleUncut`. Round 42 ([the head's stores into the block buffers miss the block buffer's column](f-6-17-25-PoleHead.md)): `PoleNear.nCheck` is these two and `PoleHead.hCheck`, defined in `PoleHead`, and `bKeep` is not asked at the head's two stores on a frame that starts with `InvS`, before its first store of the routine, the mode or the task.
 
 ## Measured
 

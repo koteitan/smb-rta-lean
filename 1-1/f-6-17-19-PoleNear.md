@@ -114,6 +114,7 @@ The frames: 719 on the TAS, 14,318 and 25,980 on the random runs (the frames tha
 
 * Round 37 ([the head's collision with the block objects' offset known](f-6-17-20-PoleOffset.md)): the check `nCheck` of this page is now `PoleNear.nCheckN`; `PoleNear.nCheck` is it and the check of `PoleOffset`. With the offset known, `ctlKeep` is asked at the head's collision only on a frame that does not start with the offset 0 or 1.
 * Round 38 ([the staircase's read of its row table](f-6-17-21-PoleStair.md), [the block buffer's column after the touch's store of the routine](f-6-17-22-PoleUncut.md)): `PoleNear.nCheck` is now the check of `PoleStair` and that of `PoleUncut`; `nCheckN` is no part of it, and `near_frame`, `near_frames` are not used by the route. `ctlKeep` is asked only in the castle's loop of rows (with the new field `stairRow`), and `bKeep` only at `ResidB`.
+* Round 42 ([the head's stores into the block buffers miss the block buffer's column](f-6-17-25-PoleHead.md)): `PoleNear.nCheck` also holds the check of `PoleHead`, and `bKeep` is asked only at `PoleHead.ResidH`.
 * `ctlKeep` at the places of `ResidC`, `bKeep` at the places of `ResidB` and on the touch's frame after its first store of the routine, the mode or the task (0 measured where they are false).
 * `coinBuf`, `readC`, `bufAll`, `keepB`, `tilesCol`: unchanged.
 
