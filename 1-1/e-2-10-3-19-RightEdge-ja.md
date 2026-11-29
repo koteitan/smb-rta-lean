@@ -81,4 +81,6 @@ endKeep : … → EndKeep(Calls(Q) ∧ ¬(0 < v(Q) ∧ v(seq j) = v(Q)), Rt, seq
 
 **第 32 回.** `endKeep` のピクセルの部分は、横のタイマーが高々 1 で終わるすべてのフレームで定理になりました。1 つの命令についての新しいフィールド `sideW` を使います（[彼を動かす押し戻しは横のタイマーを 16 にする](e-2-10-3-20-PushTimer-ja.md)）。
 
+**第 44 ラウンド.** スクロールの区間も補正の入口で止まります（`Places.cl`、`pieceOKA`、`piece0A`）。`scroll_relA` は、画面外のビットのルーチンより前のどの一歩も補正の入口にないことも言います。`scroll_rel` はその系で、主張は同じです。[左端より右では、スクロールの処理のあとの補正は画面の右の 16 px でだけ走る](e-2-10-3-33-ClampPlace-ja.md) がそれを使います。
+
 **ファイル:** `Theorems/RightEdge.lean`。`Theorems/SurfaceFrames.lean` がそれを使います（`rel_zero`、`rel_congr`、`OnFrames.relStep`、`OnFrames.relAll`、`PageOK`、`page_of_base`、`OnFrames.readAllP`、`OnFrames.pageAll`、`OnFrames.nearStepAt`）。`Theorems/EdgeStep.lean`（`eI`）と `Theorems/FrameKeep.lean`（`edgeE`）は右端の 2 バイトを、`Theorems/ClampSide.lean`（`Places.speed`、`W0` の中）は彼の速さを持ちます。`Main.lean`: `edge-real` のフィルターの確認の名前だけ。

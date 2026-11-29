@@ -40,6 +40,8 @@ structure Places where
   rp : Nat
   /-- round 31: his speed, kept up to the routine of the offscreen bits (for the field `clampR` at the clamp's entry) -/
   sp : Nat
+  /-- round 44: the clamp's entry, where no piece may pass (`ClampSide.InFrameA`) -/
+  cl : UInt16
   deriving Inhabited
 
 def places (sy : Syms) (m0 : Machine) : Places :=
@@ -49,7 +51,7 @@ def places (sy : Syms) (m0 : Machine) : Places :=
   let jsr := PipeEntryRule.findOp m0 S.pg 0x20 32
   let gsp := E.w (jsr + 1)
   { subs := S.subs, entry := S.entry, chk := S.chk, jsr, gsp, rts := PipeEntryRule.findOp m0 gsp 0x60 32,
-    lx := ClampSide.eX C 0, lp := ClampSide.eP C 0, rx := ClampSide.eX C 1, rp := ClampSide.eP C 1, sp := I sy.Player_X_Speed }
+    lx := ClampSide.eX C 0, lp := ClampSide.eP C 0, rx := ClampSide.eX C 1, rp := ClampSide.eP C 1, sp := I sy.Player_X_Speed, cl := C.entry }
 
 /-- `1` as a word -/
 theorem one16 : (1 : UInt8).toUInt16 = 1 := by decide
@@ -73,18 +75,27 @@ def edges (P : Places) : List Nat := [P.lx, P.lp, P.rx, P.rp, P.sp]
 def gLo (P : Places) : UInt8 := (P.jsr + 2).toUInt8
 def gHi (P : Places) : UInt8 := ((P.jsr + 2) >>> 8).toUInt8
 
-/-! ## The pieces -/
+/-! ## The pieces
+
+Round 44: each piece also stops at the clamp's entry `P.cl` (`ClampSide.stopA`), where its goal fails; so no step of the scroll's part is at the clamp's entry
+(`scroll_relA`). -/
+
+/-- `pieceOK` and `piece0` that stop at `av` too -/
+def pieceOKA (E : Rom) (av : UInt16) (c c' : Cut) (watch : List Nat) (fuel : Nat) : Bool :=
+  walkT E (ClampSide.stopA av c') (goalC c' watch) fuel (startQ c)
+def piece0A (E : Rom) (av : UInt16) (c c' : Cut) (watch : List Nat) (fuel : Nat) : Bool :=
+  walkT E (ClampSide.stopA av c') (goal0 c' watch) fuel (start0 c)
 
 /-- the scroll handler's call: the return address on the stack, the edges and the position kept -/
 def jsr0Check (E : Rom) (S : ScrollRule.Places) (P : Places) (s : UInt8) : Bool :=
-  pieceOK E (ScrollRule.cAtS P.subs s)
+  pieceOKA E P.cl (ScrollRule.cAtS P.subs s)
     { pc := P.entry, s := s - 1 - 1, K := [(stkI s, ScrollRule.retHi S), (stkI (s - 1), ScrollRule.retLo S)] } (edges P ++ ScrollRule.posW S) 2
 
 /-- the bytes the first walk keeps up to the routine of the offscreen bits, and up to the call of the right edge's routine -/
 def wA (S : ScrollRule.Places) (P : Places) : List Nat := edges P ++ ScrollRule.posW S ++ stackI
 def wB (S : ScrollRule.Places) (P : Places) : List Nat := [P.rx, P.rp, P.sp] ++ ScrollRule.posW S ++ stackI
 
-def stop1 (P : Places) (Q : TS) : Bool := Q.pc == P.chk || Q.pc == P.jsr
+def stop1 (P : Places) (Q : TS) : Bool := Q.pc == P.chk || Q.pc == P.jsr || Q.pc == P.cl
 def goal1 (S : ScrollRule.Places) (P : Places) (Q : TS) : Bool :=
   if Q.pc == P.chk then goal0 (ScrollRule.cAt P.chk) (wA S P) Q else goal0 (ScrollRule.cAt P.jsr) (wB S P) Q
 
@@ -94,20 +105,20 @@ def w1Check (E : Rom) (S : ScrollRule.Places) (P : Places) : Bool :=
 
 /-- the call of the right edge's routine -/
 def jsrCheck (E : Rom) (S : ScrollRule.Places) (P : Places) (s : UInt8) : Bool :=
-  pieceOK E (ScrollRule.cAtS P.jsr s) { pc := P.gsp, s := s - 1 - 1, K := [(stkI s, gHi P), (stkI (s - 1), gLo P)] }
+  pieceOKA E P.cl (ScrollRule.cAtS P.jsr s) { pc := P.gsp, s := s - 1 - 1, K := [(stkI s, gHi P), (stkI (s - 1), gLo P)] }
     (edges P ++ ScrollRule.posW S ++ ScrollRule.stk2 s) 2
 
 /-- the right edge's routine: the left edge plus 255, with the carry into the page -/
 def gspCheck (E : Rom) (S : ScrollRule.Places) (P : Places) (u p : UInt8) : Bool :=
-  piece0 E { pc := P.gsp, s := 0, K := [(P.lx, u), (P.lp, p)] }
+  piece0A E P.cl { pc := P.gsp, s := 0, K := [(P.lx, u), (P.lp, p)] }
     { pc := P.rts, s := 0, K := [(P.rx, (adcC u 0xFF false).1), (P.rp, (adcC p 0 (adcC u 0xFF false).2).1)] } ([P.lx, P.lp, P.sp] ++ ScrollRule.posW S ++ stackI) 8
 
 /-- the routine's return is an `RTS` -/
-def rtsOK (E : Rom) (P : Places) : Bool := decide (0x8000 ≤ P.rts) && E.b P.rts == 0x60 && !idleAt E P.rts
+def rtsOK (E : Rom) (P : Places) : Bool := decide (0x8000 ≤ P.rts) && E.b P.rts == 0x60 && !idleAt E P.rts && P.rts != P.cl
 
 /-- from the instruction after the call to the routine of the offscreen bits -/
 def tailCheck (E : Rom) (S : ScrollRule.Places) (P : Places) : Bool :=
-  piece0 E (ScrollRule.cAt (P.jsr + 3)) (ScrollRule.cAt P.chk) (wA S P) 8
+  piece0A E P.cl (ScrollRule.cAt (P.jsr + 3)) (ScrollRule.cAt P.chk) (wA S P) 8
 
 def checkParts (E : Rom) (S : ScrollRule.Places) (P : Places) : Bool :=
   (List.range 256).all (fun s => jsr0Check E S P s.toUInt8) && w1Check E S P &&
@@ -137,6 +148,35 @@ theorem facts_of_check (h : checkParts E S P = true) : Facts E S P := by
   refine ⟨ScrollRule.all256 h0, h1, ScrollRule.all256 h2, fun u p => ?_, h4, h5⟩
   exact ScrollRule.all256 (f := fun p => gspCheck E S P u p) (ScrollRule.all256 (f := fun u => (List.range 256).all fun p => gspCheck E S P u p.toUInt8) h3 u) p
 
+/-- `piece_spec` for `pieceOKA`: the steps before the end are not at `av` -/
+theorem piece_specA {av : UInt16} {c c' : Cut} {watch : List Nat} {fuel : Nat} {m : Machine} (hc : pieceOKA E av c c' watch fuel = true) (h : At E c m) :
+    ∃ k, k ≤ fuel ∧ At E c' (stepN k m) ∧ (∀ i ∈ watch, i < 2048 → (stepN k m).ram.get! i = m.ram.get! i) ∧ (∀ p ∈ c'.K, p.1 < 2048) ∧
+      ClampSide.InFrameA E av m k := by
+  obtain ⟨k, Q, h1, _, h3, h4, h5⟩ := walkT_spec (m₀ := m) (n₀ := m) fuel (startQ c) m m hc (lk_self h)
+  obtain ⟨a, b, d⟩ := at_of_goal h3 h4
+  exact ⟨k, h1, a, b, d, ClampSide.avoid_of_walk (fun _ hq => ClampSide.stopA_ne hq) h5⟩
+
+/-- `piece0_spec` for `piece0A`: the steps before the end are not at `av` -/
+theorem piece0_specA {av : UInt16} {c c' : Cut} {watch : List Nat} {fuel : Nat} {m : Machine}
+    (hc : piece0A E av c c' watch fuel = true) (h : At E {c with s := m.s} m) :
+    ∃ k, k ≤ fuel ∧ At E {c' with s := m.s} (stepN k m) ∧
+      (∀ i ∈ watch, i < 2048 → (stepN k m).ram.get! i = m.ram.get! i) ∧ ClampSide.InFrameA E av m k := by
+  obtain ⟨k, Q, hk, _, hg, H, hh⟩ := walkT_spec fuel (start0 c) m m hc (lk_start0 h)
+  have hg0 : Q.s.isNone = true ∧ goalC {c' with s := 0} watch {Q with s := some 0} = true := by
+    simpa only [goal0, Bool.and_eq_true] using hg
+  have hn : Q.s = none := Option.isNone_iff_eq_none.1 hg0.1
+  have hs := H.s0 hn
+  have H' : Lk E m m {Q with s := some m.s} (stepN k m) (stepN k m) := by
+    refine ⟨H.gl, H.gr, H.pcl, H.pcr, ⟨H.regs.a, H.regs.x, H.regs.y, H.regs.c, H.regs.z, H.regs.nf⟩, ?_, ?_, H.ram, H.fixl, H.fixr⟩
+    · intro v hv
+      have e := Option.some.inj hv
+      simpa only [← e] using hs
+    · intro hv; cases hv
+  have hg' : goalC {c' with s := m.s} watch {Q with s := some m.s} = true := by
+    simpa only [goalC, beq_self_eq_true] using hg0.2
+  obtain ⟨ha, hw, _⟩ := at_of_goal hg' H'
+  exact ⟨k, hk, ha, hw, ClampSide.avoid_of_walk (fun _ hq => ClampSide.stopA_ne hq) hh⟩
+
 /-- what a walk's end with `goal0` says of the machine -/
 theorem goal0_at {c : Cut} {watch : List Nat} {Q : TS} {m m' : Machine} (hg : goal0 c watch Q = true) (H : Lk E m m Q m' m') :
     At E {c with s := m.s} m' ∧ ∀ i ∈ watch, i < 2048 → m'.ram.get! i = m.ram.get! i := by
@@ -159,11 +199,11 @@ theorem goal0_at {c : Cut} {watch : List Nat} {Q : TS} {m m' : Machine} (hg : go
 /-- **the first walk on a real machine**: from the scroll handler's entry it comes to the routine of the offscreen bits with `wA` kept, or to the call of the right
 edge's routine with `wB` kept, the stack kept -/
 theorem w1_spec (h : w1Check E S P = true) {m : Machine} (hA : At E {ScrollRule.cAt P.entry with s := m.s} m) :
-    ∃ k, InFrameN E m k ∧
+    ∃ k, ClampSide.InFrameA E P.cl m k ∧
       ((At E {ScrollRule.cAt P.chk with s := m.s} (stepN k m) ∧ ∀ i ∈ wA S P, i < 2048 → (stepN k m).ram.get! i = m.ram.get! i) ∨
        (At E {ScrollRule.cAt P.jsr with s := m.s} (stepN k m) ∧ ∀ i ∈ wB S P, i < 2048 → (stepN k m).ram.get! i = m.ram.get! i)) := by
   obtain ⟨k, Q, _, _, hg, H, hh⟩ := walkT_spec (m₀ := m) (n₀ := m) 64 (start0 (ScrollRule.cAt P.entry)) m m h (lk_start0 hA)
-  refine ⟨k, fun j hj => by obtain ⟨_, _, _, _, hi, _⟩ := hh j hj; exact hi, ?_⟩
+  refine ⟨k, ClampSide.avoid_of_walk (fun Q hq e => by simp [stop1, e] at hq) hh, ?_⟩
   unfold goal1 at hg
   split at hg
   · exact Or.inl (goal0_at hg H)
@@ -205,17 +245,20 @@ variable {sy : Syms} {m0 : Machine}
 `k` steps, in the frame, to the routine of the offscreen bits, with the stack 2 below, the call's return address on it, his position kept, and the right edge's
 relation kept (on the paths without a scroll both edges are kept; on the path with a scroll the right edge's routine sets it from the left edge, which is kept to
 the end). `hc` is the check on the ROM. -/
-theorem scroll_rel (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0) Q) (hpc : Q.pc = sy.PlayerSubs) :
+theorem scroll_relA (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0) Q) (hpc : Q.pc = sy.PlayerSubs) :
     ∃ k, Good (Rom.of m0) (stepN k Q) ∧ (stepN k Q).pc = (ClampSide.places sy m0).chk ∧ (stepN k Q).s = Q.s - 1 - 1 ∧
       (stepN k Q).ram.get! (stkI Q.s) = ScrollRule.retHi (ScrollRule.places sy m0) ∧
       (stepN k Q).ram.get! (stkI (Q.s - 1)) = ScrollRule.retLo (ScrollRule.places sy m0) ∧
       (∀ i ∈ ScrollRule.posW (ScrollRule.places sy m0), (stepN k Q).ram.get! i = Q.ram.get! i) ∧
-      (stepN k Q).ram.get! (I sy.Player_X_Speed) = Q.ram.get! (I sy.Player_X_Speed) ∧ InFrameN (Rom.of m0) Q k ∧
+      (stepN k Q).ram.get! (I sy.Player_X_Speed) = Q.ram.get! (I sy.Player_X_Speed) ∧
+      ClampSide.InFrameA (Rom.of m0) (ClampSide.places sy m0).entry Q k ∧
       (Rel (ClampSide.places sy m0) Q → Rel (ClampSide.places sy m0) (stepN k Q)) := by
   have F := facts_of_check hc
   generalize hS : ScrollRule.places sy m0 = S at F
   generalize hP : places sy m0 = P at F
   have eChk : (ClampSide.places sy m0).chk = P.chk := by rw [← hP]; rfl
+  have eCl : (ClampSide.places sy m0).entry = P.cl := by rw [← hP]; rfl
+  rw [eCl]
   have eLx : ClampSide.eX (ClampSide.places sy m0) 0 = P.lx := by rw [← hP]; rfl
   have eLp : ClampSide.eP (ClampSide.places sy m0) 0 = P.lp := by rw [← hP]; rfl
   have eRx : ClampSide.eX (ClampSide.places sy m0) 1 = P.rx := by rw [← hP]; rfl
@@ -243,7 +286,7 @@ theorem scroll_rel (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0
   -- the call
   have J0 : At (Rom.of m0) (ScrollRule.cAtS P.subs Q.s) Q :=
     mkAt hg (by rw [eSub]; exact hpc) (fun _ h => by cases h) (fun _ h => by cases h) (fun _ h => by cases h)
-  obtain ⟨k1, _, A1, W1, _, C1⟩ := piece_spec (F.jsr0 Q.s) J0
+  obtain ⟨k1, _, A1, W1, _, C1⟩ := piece_specA (F.jsr0 Q.s) J0
   generalize hQ1 : stepN k1 Q = Q1 at A1 W1
   have sQ1 : Q1.s = Q.s - 1 - 1 := A1.s
   have hi1 : Q1.ram.get! (stkI Q.s) = ScrollRule.retHi S := A1.K (stkI Q.s, ScrollRule.retHi S) (by simp)
@@ -266,7 +309,7 @@ theorem scroll_rel (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0
       rw [stepN_add, hQ1, W2 i (List.mem_append_left _ (List.mem_append_right _ hi)) (hW i hi), k1W i hi]
     · rw [stepN_add, hQ1, eSp]
       exact (W2 _ (List.mem_append_left _ (List.mem_append_left _ mSp)) (hE _ mSp)).trans (k1E _ mSp)
-    · exact InFrameN.add' C1 hQ1 C2
+    · exact ClampSide.InFrameA.add' C1 hQ1 C2
     · intro hr
       rw [stepN_add, hQ1]
       have kk : ∀ i ∈ edges P, (stepN k2 Q1).ram.get! i = Q.ram.get! i := fun i hi =>
@@ -277,7 +320,7 @@ theorem scroll_rel (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0
     have sQ2 : Q2.s = Q1.s := A2.s
     have J2 : At (Rom.of m0) (ScrollRule.cAtS P.jsr Q2.s) Q2 :=
       mkAt A2.good A2.pc (fun _ h => by cases h) (fun _ h => by cases h) (fun _ h => by cases h)
-    obtain ⟨k3, _, A3, W3, _, C3⟩ := piece_spec (F.jsr Q2.s) J2
+    obtain ⟨k3, _, A3, W3, _, C3⟩ := piece_specA (F.jsr Q2.s) J2
     generalize hQ3 : stepN k3 Q2 = Q3 at A3 W3
     have sQ3 : Q3.s = Q2.s - 1 - 1 := A3.s
     have ghi : Q3.ram.get! (stkI Q2.s) = gHi P := A3.K (stkI Q2.s, gHi P) (by simp)
@@ -288,7 +331,7 @@ theorem scroll_rel (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0
       intro q hq
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl <;> rfl
-    obtain ⟨k4, _, A4, W4, C4⟩ := piece0_spec (F.gsp (Q3.ram.get! P.lx) (Q3.ram.get! P.lp)) A3'
+    obtain ⟨k4, _, A4, W4, C4⟩ := piece0_specA (F.gsp (Q3.ram.get! P.lx) (Q3.ram.get! P.lp)) A3'
     generalize hQ4 : stepN k4 Q3 = Q4 at A4 W4
     have rx4 : Q4.ram.get! P.rx = (adcC (Q3.ram.get! P.lx) 0xFF false).1 := A4.K (P.rx, (adcC (Q3.ram.get! P.lx) 0xFF false).1) (by simp)
     have rp4 : Q4.ram.get! P.rp = (adcC (Q3.ram.get! P.lp) 0 (adcC (Q3.ram.get! P.lx) 0xFF false).2).1 :=
@@ -298,16 +341,22 @@ theorem scroll_rel (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0
     have sQ4 : Q4.s = Q3.s := A4.s
     -- the return
     have hr := F.rts
-    simp only [rtsOK, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, Bool.not_eq_true'] at hr
-    have hr1 : 0x8000 ≤ Q4.pc := by rw [A4.pc]; exact hr.1.1
-    have hr2 : lookupOp ((Rom.of m0).b Q4.pc) insList = some .rts := by rw [A4.pc, hr.1.2]; exact lookup_rts
-    have hr3 : idleAt (Rom.of m0) Q4.pc = false := by rw [A4.pc]; exact hr.2
+    simp only [rtsOK, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, Bool.not_eq_true', bne_iff_ne, ne_eq] at hr
+    have hr1 : 0x8000 ≤ Q4.pc := by rw [A4.pc]; exact hr.1.1.1
+    have hr2 : lookupOp ((Rom.of m0).b Q4.pc) insList = some .rts := by rw [A4.pc, hr.1.1.2]; exact lookup_rts
+    have hr3 : idleAt (Rom.of m0) Q4.pc = false := by rw [A4.pc]; exact hr.1.2
     obtain ⟨rp5, rs5, rm5, rg5⟩ := step_rts A4.good hr1 hr2 hr3
     rw [← stepN_one] at rp5 rs5 rm5 rg5
-    have C5 : InFrameN (Rom.of m0) Q4 1 := fun j hj => by
-      have e : j = 0 := by omega
-      subst e
-      exact inFrame_rts A4.good hr1 hr2 hr3
+    have C5 : ClampSide.InFrameA (Rom.of m0) P.cl Q4 1 := by
+      refine ⟨fun j hj => ?_, fun j hj => ?_⟩
+      · have e : j = 0 := by omega
+        subst e
+        exact inFrame_rts A4.good hr1 hr2 hr3
+      · have e : j = 0 := by omega
+        subst e
+        show Q4.pc ≠ P.cl
+        rw [A4.pc]
+        exact hr.2
     generalize hQ5 : stepN 1 Q4 = Q5 at rp5 rs5 rm5 rg5
     have lo4 : Q4.ram.get! (stkI (Q4.s + 1)) = gLo P := by
       rw [sQ4, sQ3, ScrollRule.sub2_add1, W4 _ (List.mem_append_right _ (stack_mem _)) (mask_stk _)]
@@ -325,7 +374,7 @@ theorem scroll_rel (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0
     -- the tail
     have A5 : At (Rom.of m0) {ScrollRule.cAt (P.jsr + 3) with s := Q5.s} Q5 :=
       mkAt rg5 pc5 (fun _ h => by cases h) (fun _ h => by cases h) (fun _ h => by cases h)
-    obtain ⟨k6, _, A6, W6, C6⟩ := piece0_spec F.tail A5
+    obtain ⟨k6, _, A6, W6, C6⟩ := piece0_specA F.tail A5
     generalize hQ6 : stepN k6 Q5 = Q6 at A6 W6
     have eQ : stepN (k1 + (k2 + (k3 + (k4 + (1 + k6))))) Q = Q6 := by
       rw [stepN_add, hQ1, stepN_add, hQ2, stepN_add, hQ3, stepN_add, hQ4, stepN_add, hQ5, hQ6]
@@ -375,8 +424,19 @@ theorem scroll_rel (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0
       exact pos i hi
     · rw [eQ, eSp]
       exact spd
-    · exact InFrameN.add' C1 hQ1 (InFrameN.add' C2 hQ2 (InFrameN.add' C3 hQ3 (InFrameN.add' C4 hQ4 (InFrameN.add' C5 hQ5 C6))))
+    · exact ClampSide.InFrameA.add' C1 hQ1 (ClampSide.InFrameA.add' C2 hQ2 (ClampSide.InFrameA.add' C3 hQ3 (ClampSide.InFrameA.add' C4 hQ4 (ClampSide.InFrameA.add' C5 hQ5 C6))))
     · rw [eQ]; exact hrel
+
+/-- **The right edge's relation through the scroll's part of the scroll handler** (`scroll_relA` without the clamp's entry) -/
+theorem scroll_rel (hc : check sy m0 = true) {Q : Machine} (hg : Good (Rom.of m0) Q) (hpc : Q.pc = sy.PlayerSubs) :
+    ∃ k, Good (Rom.of m0) (stepN k Q) ∧ (stepN k Q).pc = (ClampSide.places sy m0).chk ∧ (stepN k Q).s = Q.s - 1 - 1 ∧
+      (stepN k Q).ram.get! (stkI Q.s) = ScrollRule.retHi (ScrollRule.places sy m0) ∧
+      (stepN k Q).ram.get! (stkI (Q.s - 1)) = ScrollRule.retLo (ScrollRule.places sy m0) ∧
+      (∀ i ∈ ScrollRule.posW (ScrollRule.places sy m0), (stepN k Q).ram.get! i = Q.ram.get! i) ∧
+      (stepN k Q).ram.get! (I sy.Player_X_Speed) = Q.ram.get! (I sy.Player_X_Speed) ∧ InFrameN (Rom.of m0) Q k ∧
+      (Rel (ClampSide.places sy m0) Q → Rel (ClampSide.places sy m0) (stepN k Q)) := by
+  obtain ⟨k, a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := scroll_relA hc hg hpc
+  exact ⟨k, a1, a2, a3, a4, a5, a6, a7, a8.1, a9⟩
 
 end Run
 

@@ -245,3 +245,5 @@ CastleObject
 WaterPipe
 ChkLrgObjLength
 GetAreaObjXPosition
+# the platforms' side collision's call of the push (round 44, part e)
+SideC

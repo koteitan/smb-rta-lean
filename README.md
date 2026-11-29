@@ -461,7 +461,7 @@ How the tree is written:
       - ✅ 1-1-e-2-10-1 Each frame from control that meets `CollideE` from the scroll handler to its end is a `TopSpeed.Frame` with the start and the end of its machines
       - ✅ 1-1-e-2-10-2 At the start of every frame from control to the touch the collision bits are one of the four values of `collBits`: only Left and Right can be blocked
       - 🚨 1-1-e-2-10-3 After the scroll handler each frame before the touch meets `CollideE`: the speed stays or becomes 0, the subspeed stays, and the position stays, goes 1 px back, or, if he is not moving right, goes right to at most 1 px past max(start, screen's left edge) (assumed: `collide`, `CollideS`, `posW`, `clampR`, `OnFrames.endKeep`, `OnFrames.areaW`)
-        <details><summary>31 lines of proved parts (the parent's own assumptions remain)</summary>
+        <details><summary>33 lines of proved parts (the parent's own assumptions remain)</summary>
 
         - ✅ 1-1-e-2-10-3-1 Each frame before the touch ends with the speed of the scroll handler or with speed 0
         - ✅ 1-1-e-2-10-3-2 A frame that does not end with speed 0 and subspeed 0 ends with the subspeed of the scroll handler
@@ -494,6 +494,8 @@ How the tree is written:
         - ✅ 1-1-e-2-10-3-30 On part e's run every frame up to the touch's frame, counted or not, starts with the master timer control 0
         - ✅ 1-1-e-2-10-3-31 On part e's run every counted frame ends with the side timer at most the push's value and, when it ends with that value, with the speed 0, so the next frame moves him at most 1 px up to the scroll handler
         - ✅ 1-1-e-2-10-3-32 On part e's run a counted frame that ends at the position of the scroll handler with the side timer at the push's value runs the clamp after the scroll handler, or the push again after a call of it that moved him
+        - ✅ 1-1-e-2-10-3-33 On part e's run, on a counted frame where at the scroll handler he is right of the screen's left edge and the clamp runs after it, he is there at least 240 px right of the left edge
+        - ✅ 1-1-e-2-10-3-34 On part e's run a counted frame that ends at the position of the scroll handler with the side timer at the push's value runs the clamp after the scroll handler, or, after a call of the push that moved him, the push again from the platforms' side collision
 
         </details>
         - 🚨 1-1-e-2-10-3-10 On a frame before the touch that does not move right at the scroll handler, a push to the right ends at most 1 px past the larger of the frame's start and the screen's left edge (assumed: `collide`)
@@ -530,7 +532,7 @@ How the tree is written:
     - 🚨 1-1-f-6-15 Mario comes to the flagpole from the left without going over it and coming back
     - ✅ 1-1-f-6-16 On a real frame that touches the pole, the position at the end of the move before the write is at or right of the left end of the pole's range
     - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `coinBuf`, `readC`, `stairRow`)
-      <details><summary>26 lines of proved parts (the parent's own assumptions remain)</summary>
+      <details><summary>27 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-f-6-17-1 A frame-start condition that puts the pole's tiles of a RAM range in the pole's column survives every instruction whose writes pass a value-aware check, and an actual load in that range then meets `TileRead`
       - ✅ 1-1-f-6-17-2 `TileRead` on each instruction of the touch's frame up to the write follows from the map of pole tiles at control and from conditions on single stores and reads
@@ -558,8 +560,10 @@ How the tree is written:
       - ✅ 1-1-f-6-17-24 On the frames before the touch, if the staircase reads its row table inside the table and the stores after the scroll handler's call miss the area data's pointer, no store of the castle's loop of rows writes the screen buffers' control byte through an index or a pointer
       - ✅ 1-1-f-6-17-25 On the frames up to the touch that start with the block objects' offset 0 or 1, before the first store of the routine, the mode or the task, the head's two stores into the block buffers do not write the block buffer's column
       - ✅ 1-1-f-6-17-26 On the frames up to the touch that start with the block objects' offset 0 or 1, before the first store of the routine, the mode or the task, the store of BlockObjMT_Updater where the saved rows and low bytes have allowed values does not write the block buffer's column
+      - ✅ 1-1-f-6-17-28 If the block buffers hold no coin's tile at control, every frame before the touch's frame starts so and no instruction of it is the store of ErACM
 
       </details>
+      - 🚨 1-1-f-6-17-27 Up to the touch, before each frame's first store of the routine, the mode or the task, every instruction has the block objects' saved rows and low bytes at allowed values (assumed: `KeepA` and the fields of `Run`, `bKeep` among them)
     - 🚨 1-1-f-6-18 On the touch's frame, neither the edge store nor the head's collision brings Mario into the pole's range after the move, and `P₂(g)` is the position at the end of the move (assumed: `edge`)
       <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 

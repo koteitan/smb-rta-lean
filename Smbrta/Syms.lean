@@ -223,6 +223,7 @@ structure Syms where
   WaterPipe : UInt16
   ChkLrgObjLength : UInt16
   GetAreaObjXPosition : UInt16
+  SideC : UInt16
   deriving Repr, Inhabited
 
 /-- every field with its name, in the order of `tools/smb-symbols.txt` -/
@@ -438,7 +439,8 @@ def Syms.fields : List (String × (Syms → UInt16)) := [
   ("CastleObject", fun s => s.CastleObject),
   ("WaterPipe", fun s => s.WaterPipe),
   ("ChkLrgObjLength", fun s => s.ChkLrgObjLength),
-  ("GetAreaObjXPosition", fun s => s.GetAreaObjXPosition)]
+  ("GetAreaObjXPosition", fun s => s.GetAreaObjXPosition),
+  ("SideC", fun s => s.SideC)]
 
 set_option maxRecDepth 100000 in
 /-- Parse a symbol file (`key value` per line, decimal). -/
@@ -664,6 +666,7 @@ def Syms.parse (text : String) : Except String Syms := do
     WaterPipe := ← get "WaterPipe"
     ChkLrgObjLength := ← get "ChkLrgObjLength"
     GetAreaObjXPosition := ← get "GetAreaObjXPosition"
+    SideC := ← get "SideC"
   }
 
 def Syms.load (path : String) : IO Syms := do

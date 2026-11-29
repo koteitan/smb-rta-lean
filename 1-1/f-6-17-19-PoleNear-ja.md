@@ -117,6 +117,7 @@ bKeep   :  ∀ n, n < ix g → ∀ k,  (ResidB(trace(all n, k)) ∨ ∃ j < k, C
 * 38 回目（[階段が行の表を読むとき](f-6-17-21-PoleStair-ja.md)、[触るときのルーチンの書き込みのあとのブロックのバッファの列](f-6-17-22-PoleUncut-ja.md)）: `PoleNear.nCheck` は `PoleStair` のチェックと `PoleUncut` のチェックになりました。`nCheckN` はその一部ではなく、`near_frame`、`near_frames` はルートで使いません。`ctlKeep` は城の行のループでだけ（新しいフィールド `stairRow` とともに）、`bKeep` は `ResidB` でだけ求めます。
 * 42 回目（[頭がブロックのバッファに書くときはブロックのバッファの列を書かない](f-6-17-25-PoleHead-ja.md)）: `PoleNear.nCheck` は `PoleHead` の検査も持ち、`bKeep` は `PoleHead.ResidH` でだけ求めます。
 * 43 回目（[ブロックのオブジェクトがブロックのバッファに書くときはブロックのバッファの列を書かない](f-6-17-26-PoleUpd-ja.md)）: `PoleNear.nCheck` は `sCheck`、`uCheck`、`PoleUpd.dCheck` で（`PoleUpd` で定義）、`bKeep` は `PoleUpd.ResidU` でだけ求めます。
+* 44 回目（[触るフレームより前のフレームはコインを消す書き込みに来ない](f-6-17-28-PoleErase-ja.md)）: `PoleNear.nCheck` は `PoleErase` の検査も持ち（`PoleErase.eCheck`、`nCheck_e`。`nCheck_of` はそれを 3 つ目の引数に取る）、`bKeep` は、触るフレームより前の、コインの地図で始まるフレームでの `ErACM` の書き込みでは求めません。
 * `coinBuf`、`readC`、`bufAll`、`keepB`、`tilesCol`: 変わらない。
 
 **ファイル。** `Theorems/PoleNear.lean`（新しい）。`Theorems/PoleBcol.lean`（`NoW`、`Bc.ctlI`、`missS`、`store_target`、`store_miss`、`cov_preB0`、歩きとその定理）。`Theorems/PoleCoin.lean`（フレームの命令での `CleanK` と `CtlR`）。`Theorems/PoleJoin.lean`（`ctlKeep`、`bKeep`、`Run.bNoW`、`Run.ctlR`、`Run.ctl6`）。`Theorems/PoleParserRun.lean`（シグネチャ）。`Smbrta/Syms.lean`、`tools/smb-symbols.txt`（`SpriteShuffler`、`RenderUnderPart`）。`Main.lean`（`genPoleNear`、Route のブロック、`pole-keep near-check`、`near-search`、`near`、`pole-keep parser` の数）。

@@ -81,4 +81,6 @@ endKeep : … → EndKeep(Calls(Q) ∧ ¬(0 < v(Q) ∧ v(seq j) = v(Q)), Rt, seq
 
 **Round 32.** The pixel part of `endKeep` is a theorem on every frame that ends with the side timer at most 1, with a new field `sideW` on single instructions ([A push that moves him leaves the side timer at 16](e-2-10-3-20-PushTimer.md)).
 
+**Round 44.** The scroll's pieces also stop at the clamp's entry (`Places.cl`, `pieceOKA`, `piece0A`): `scroll_relA` says also that no step before the routine of the offscreen bits is at the clamp's entry. `scroll_rel` is its corollary with the same statement. [Right of the left edge, the clamp after the scroll handler runs only in the last 16 px of the screen](e-2-10-3-33-ClampPlace.md) uses it.
+
 **File:** `Theorems/RightEdge.lean`. `Theorems/SurfaceFrames.lean` uses it (`rel_zero`, `rel_congr`, `OnFrames.relStep`, `OnFrames.relAll`, `PageOK`, `page_of_base`, `OnFrames.readAllP`, `OnFrames.pageAll`, `OnFrames.nearStepAt`). `Theorems/EdgeStep.lean` (`eI`) and `Theorems/FrameKeep.lean` (`edgeE`) have the right edge's two bytes, and `Theorems/ClampSide.lean` (`Places.speed`, in `W0`) his speed. `Main.lean`: only the names of the checks in the filters of `edge-real`.

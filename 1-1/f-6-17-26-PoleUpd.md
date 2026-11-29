@@ -117,4 +117,6 @@ The checks of the brief (`pole-frame-check`, `pole-rule-check`, `pole-read-check
 
 On the measured runs `ErACM`'s store never runs above ground (0, 0 and 0 stores in the three columns of the table above).
 
+Round 44: the walk tests the stores through a pointer and through the zero page and an index, so `KeepU` is replaced by `PoleUpd.KeepV` in the claims of this page and by `PoleUpd.KeepA` (only the stores through an absolute address and an index) in `Run.invUAll`; `KeepA` is not proved ([the saved rows and low bytes](f-6-17-27-PoleSaved.md)). The store of `ErACM` is not reached on the frames before the touch's frame ([no frame before the touch's frame reaches the coin's erase](f-6-17-28-PoleErase.md)).
+
 **Files.** `Theorems/PoleUpd.lean`, `Theorems/PoleUpdCtl.lean` (new); `Theorems/PoleHead.lean` (`PoleNear.nCheck` moved out); `Theorems/PoleJoin.lean` (`bKeep`, `Run.bNoW`, `Run.invUAll`); `Main.lean` (`genPoleUpd`, `genPoleUpdCtl`, `genPoleNear`, `pole-keep upd`, the parser's round 43 counters).

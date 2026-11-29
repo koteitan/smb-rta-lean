@@ -51,7 +51,23 @@ structure Bc where
   loopE : UInt16
   /-- round 36: the screen buffers' control byte (`PoleCoin.Coin.ctlI`), which the parser's store must not write either -/
   ctlI : Nat
+  /-- round 44: the block objects' saved rows and low bytes (`PoleUpd.uI`), which the parser's store must not write either -/
+  sv : List Nat
   deriving Inhabited
+
+/-- the first `LDA abs,X` from `a` on, within `n` bytes, whose next instruction is `STA zp` of the zero page byte `z` (as `PoleUpd.findLdSt`) -/
+def findLdStB (m : Machine) (a : UInt16) (z : UInt8) : Nat → UInt16
+  | 0 => a
+  | n + 1 => if romByte m a == 0xBD && romByte m (a + 3) == 0x85 && romByte m (a + 4) == z then a else findLdStB m (a + 1) z n
+
+/-- round 44: the block objects' saved rows and low bytes, as `PoleUpd.uI` finds them: the operands of `BlockObjMT_Updater`'s loads (`LDA abs,X`) that it stores
+to the zero page bytes of the row (`PoleHead.HP.rowI`) and of the pointer's low byte (`PoleHead.HP.ptrI`), and the next byte of each -/
+def svOf (sy : Syms) (m0 : Machine) : List Nat :=
+  let rowI := romByte m0 (PipeEntryRule.findOp m0 (PipeEntryRule.findOp m0 sy.BlockBufferCollision 0xE9 64) 0x85 8 + 1)
+  let ptrI := romByte m0 (PipeEntryRule.findOp m0 sy.GetBlockBufferAddr 0x60 32 - 1)
+  let yI := (PoleTileKeep.romW m0 (findLdStB m0 sy.BlockObjMT_Updater rowI 64 + 1) &&& 0x7FF).toNat
+  let lI := (PoleTileKeep.romW m0 (findLdStB m0 sy.BlockObjMT_Updater ptrI 64 + 1) &&& 0x7FF).toNat
+  [yI, yI + 1, lI, lI + 1]
 
 /-- the first `JSR t` from `a` on, within `n` bytes -/
 def findJsr (m : Machine) (a t : UInt16) : Nat → UInt16
@@ -72,7 +88,8 @@ def bcOf (sy : Syms) (m0 : Machine) : Bc :=
     incP := rt + 0x0D
     loopP := sy.ExecGameLoopback
     loopE := PipeEntryRule.findOp m0 sy.ExecGameLoopback 0x60 128
-    ctlI := (PoleCoin.coinOf sy m0).ctlI }
+    ctlI := (PoleCoin.coinOf sy m0).ctlI
+    sv := svOf sy m0 }
 
 /-- **The invariant on one state**: `B` is the parser's column mod 32, and the column in its page is below 16 -/
 def BInv (K : Bc) (m : Machine) : Prop :=
@@ -120,11 +137,11 @@ def storeOK (E : Env) (K : Bc) (b : Nat) (A : AS) : Bool :=
     | some t => !(decide (t < 0x2000)) || !PoleTileWalk.inBufB K.Q (t &&& 0x7FF).toNat || PoleRing.ringCol K.Q (t &&& 0x7FF).toNat == b
     | none => false
 
-/-- round 36: at the parser's store the target is known, and it is not `B` or the control byte -/
+/-- round 36: at the parser's store the target is known, and it is not `B` or the control byte; round 44: nor a saved byte of the block objects -/
 def missS (E : Env) (K : Bc) (A : AS) : Bool :=
   A.pc != K.store ||
     match storeT E K A with
-    | some t => !(decide (t < 0x2000)) || ((t &&& 0x7FF).toNat != K.bI && (t &&& 0x7FF).toNat != K.ctlI)
+    | some t => !(decide (t < 0x2000)) || ((t &&& 0x7FF).toNat != K.bI && (t &&& 0x7FF).toNat != K.ctlI && !K.sv.contains (t &&& 0x7FF).toNat)
     | none => false
 
 /-- at the frame's end: `B`, the column and the page's lowest bit are known, with the invariant -/
@@ -386,7 +403,7 @@ theorem store_target (hP : PlacesB K E) {A : AS} {m : Machine} (hs : Sim E F A m
 
 /-- round 36: **the parser's store writes neither `B` nor the control byte**, from `missS` -/
 theorem store_miss (hP : PlacesB K E) {A : AS} {m : Machine} (hs : Sim E F A m) (hpc : m.pc = K.store) (hok : missS E K A = true) :
-    NoW K.bI m ∧ NoW K.ctlI m := by
+    NoW K.bI m ∧ NoW K.ctlI m ∧ ∀ s ∈ K.sv, NoW s m := by
   have hA : A.pc = K.store := hs.pc.symm.trans hpc
   simp only [missS, hA, bne_self_eq_false, Bool.false_or] at hok
   cases ht : storeT E K A with
@@ -396,20 +413,25 @@ theorem store_miss (hP : PlacesB K E) {A : AS} {m : Machine} (hs : Sim E F A m) 
   | some t =>
     rw [ht] at hok
     have hw := store_target hP hs hpc ht
-    simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not, Bool.and_eq_true, bne_iff_ne, ne_eq] at hok
-    refine ⟨fun t' ht' hlt => ?_, fun t' ht' hlt => ?_⟩
+    have key : t < 0x2000 → (t &&& 0x7FF).toNat ≠ K.bI ∧ (t &&& 0x7FF).toNat ≠ K.ctlI ∧ (t &&& 0x7FF).toNat ∉ K.sv := by
+      intro hlt
+      simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not, Bool.and_eq_true, bne_iff_ne, ne_eq] at hok
+      rcases hok with h | ⟨⟨h1, h2⟩, h3⟩
+      · exact absurd hlt h
+      · exact ⟨h1, h2, fun hm => by rw [List.contains_iff_mem.2 hm] at h3; cases h3⟩
+    refine ⟨fun t' ht' hlt => ?_, fun t' ht' hlt => ?_, fun s hsv t' ht' hlt => ?_⟩
     · rw [hw] at ht'
       have e := Option.some.inj ht'
       subst e
-      rcases hok with h | ⟨h1, _⟩
-      · exact absurd hlt h
-      · exact h1
+      exact (key hlt).1
     · rw [hw] at ht'
       have e := Option.some.inj ht'
       subst e
-      rcases hok with h | ⟨_, h2⟩
-      · exact absurd hlt h
-      · exact h2
+      exact (key hlt).2.1
+    · rw [hw] at ht'
+      have e := Option.some.inj ht'
+      subst e
+      exact fun he => (key hlt).2.2 (he ▸ hsv)
 
 end
 
@@ -474,7 +496,7 @@ knows the target (`missS`) -/
 theorem live_stepB (hP : PlacesB K C.E) (ht : C.t.all (walkB C K b Fu) = true) (hkl : C.kl = C.t.map knownOf) (hops : C.ops = (aRows C.E).toArray)
     (hT : 2 ≤ F.2.toNat) {A : AS} {m : Machine} (hl : LiveB C K b F A m) (hh0 : CleanK { C.G with prot := [] } C.S.store m)
     (hh : NoW K.bI m → CleanK C.G C.S.store m) (hnw : m.pc ≠ K.store → NoW K.bI m) :
-    (m.pc = K.store → StoreRing K b m ∧ NoW K.bI m ∧ NoW K.ctlI m) ∧
+    (m.pc = K.store → StoreRing K b m ∧ NoW K.bI m ∧ NoW K.ctlI m ∧ ∀ s ∈ K.sv, NoW s m) ∧
     ((∃ A', LiveB C K b F A' (go step m).2 ∧ A'.k = A.k ∧ (go step m).2.frame = m.frame ∧ m.fdot + 3 ≤ (go step m).2.fdot) ∨
       ((go step m).2.frame = m.frame + 1 ∧ ∃ B, endB K B = true ∧ Sim C.E F B (go step m).2)) := by
   obtain ⟨hs, n, hw⟩ := hl
@@ -521,7 +543,8 @@ theorem frame_of_walkB (hP : PlacesB K C.E) (ht : C.t.all (walkB C K b Fu) = tru
     (hk0 : ∀ j, (trace m i j).frame = m.frame → CleanK { C.G with prot := [] } C.S.store (trace m i j))
     (hk : ∀ j, (trace m i j).frame = m.frame → NoW K.bI (trace m i j) → CleanK C.G C.S.store (trace m i j))
     (hnw : ∀ j, (trace m i j).frame = m.frame → (trace m i j).pc ≠ K.store → NoW K.bI (trace m i j)) :
-    (∀ j, (trace m i j).pc = K.store → StoreRing K b (trace m i j) ∧ NoW K.bI (trace m i j) ∧ NoW K.ctlI (trace m i j)) ∧
+    (∀ j, (trace m i j).pc = K.store → StoreRing K b (trace m i j) ∧ NoW K.bI (trace m i j) ∧ NoW K.ctlI (trace m i j) ∧
+      ∀ s ∈ K.sv, NoW s (trace m i j)) ∧
       ∃ B, endB K B = true ∧ Sim C.E F B (PipeTransition.frame m i) := by
   have hs0 : Sim C.E F S { m with pad := smbToPad i } := { hs with pad := by rw [hp]; exact TaintRun.mem_top _ }
   have key : ∀ j, (∃ A, LiveB C K b F A (trace m i j) ∧ (trace m i j).frame = m.frame ∧ m.fdot + 3 * j ≤ (trace m i j).fdot) ∨
@@ -650,7 +673,7 @@ theorem frame_bcol (hc : bcolCheckW S G E K = true) (hE : E.pad = AB.top) {m : M
     (hk : ∀ j, (trace m i j).frame = m.frame → NoW K.bI (trace m i j) → CleanK G S.store (trace m i j))
     (hnw : ∀ j, (trace m i j).frame = m.frame → (trace m i j).pc ≠ K.store → NoW K.bI (trace m i j)) :
     BInv K (PipeTransition.frame m i) ∧ ∀ j, (trace m i j).pc = K.store → StoreRing K (m.ram.get! K.bI).toNat (trace m i j) ∧ NoW K.bI (trace m i j) ∧
-      NoW K.ctlI (trace m i j) := by
+      NoW K.ctlI (trace m i j) ∧ ∀ s ∈ K.sv, NoW s (trace m i j) := by
   have hC := bcolOK_of_check hc
   have hb : (m.ram.get! K.bI).toNat < 32 := by
     rw [hI.1]
@@ -710,12 +733,14 @@ theorem frames_bcol {sy : Syms} {m0 : Machine} {Sr : FrameKeep.RealRun} {a g : N
       NoW (bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) k)) :
     ∀ n, n < Fr.ix g → BInv (bcOf sy m0) (Fr.all n) ∧
       ∀ k, (trace (Fr.all n) (Fr.inp n) k).pc = (bcOf sy m0).store → StoreRing (bcOf sy m0) ((Fr.all n).ram.get! (bcOf sy m0).bI).toNat (trace (Fr.all n) (Fr.inp n) k) ∧
-        NoW (bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) k) ∧ NoW (bcOf sy m0).ctlI (trace (Fr.all n) (Fr.inp n) k) := by
+        NoW (bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) k) ∧ NoW (bcOf sy m0).ctlI (trace (Fr.all n) (Fr.inp n) k) ∧
+        ∀ s ∈ (bcOf sy m0).sv, NoW s (trace (Fr.all n) (Fr.inp n) k) := by
   have e0 : seq 0 = Fr.all 0 := by rw [Fr.at_ix 0 (Nat.zero_le _), Fr.ix0]
   have one : ∀ n, n < Fr.ix g → BInv (bcOf sy m0) (Fr.all n) →
       BInv (bcOf sy m0) (PipeTransition.frame (Fr.all n) (Fr.inp n)) ∧
       ∀ k, (trace (Fr.all n) (Fr.inp n) k).pc = (bcOf sy m0).store → StoreRing (bcOf sy m0) ((Fr.all n).ram.get! (bcOf sy m0).bI).toNat (trace (Fr.all n) (Fr.inp n) k) ∧
-        NoW (bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) k) ∧ NoW (bcOf sy m0).ctlI (trace (Fr.all n) (Fr.inp n) k) := by
+        NoW (bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) k) ∧ NoW (bcOf sy m0).ctlI (trace (Fr.all n) (Fr.inp n) k) ∧
+        ∀ s ∈ (bcOf sy m0).sv, NoW s (trace (Fr.all n) (Fr.inp n) k) := by
     intro n hn hI
     obtain ⟨a1, _⟩ := Fr.all_start hcK hs0 h0 n hn
     exact frame_bcol hcB rfl (start_B a1) hI (fun j _ => FrameKeep.cleanK_sub (Fr.cleanE n hn j) (fun x hx => by cases hx) rfl rfl rfl rfl)

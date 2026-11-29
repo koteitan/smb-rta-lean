@@ -117,4 +117,6 @@ ROM の上で（ネイティブに）:
 
 測った走りでは、`ErACM` の書き込みは地上で一度も動きません（上の表の 3 つの列で 0、0、0）。
 
+44 回目: 歩きはポインタを通す書き込みと、ゼロページと添字を通す書き込みを調べます。なので、このページの主張では `KeepU` のかわりに `PoleUpd.KeepV`、`Run.invUAll` では `PoleUpd.KeepA`（絶対アドレスと添字を通す書き込みだけ）です。`KeepA` は証明していません（[保存された行と下位バイト](f-6-17-27-PoleSaved-ja.md)）。`ErACM` の書き込みには、触るフレームより前のフレームでは来ません（[触るフレームより前のフレームはコインを消す書き込みに来ない](f-6-17-28-PoleErase-ja.md)）。
+
 **ファイル。** `Theorems/PoleUpd.lean`、`Theorems/PoleUpdCtl.lean`（新しい）、`Theorems/PoleHead.lean`（`PoleNear.nCheck` を外に移した）、`Theorems/PoleJoin.lean`（`bKeep`、`Run.bNoW`、`Run.invUAll`）、`Main.lean`（`genPoleUpd`、`genPoleUpdCtl`、`genPoleNear`、`pole-keep upd`、解析の 43 回目のラウンドの数）。

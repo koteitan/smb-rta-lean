@@ -126,26 +126,66 @@ def selM (E : Rom) (P : Places) (R : Machine) : Option UInt8 :=
   if bR != 0 then selOf P bR
   else selOf P (sideBits E P 0 (R.ram.get! (eX P 0)) (R.ram.get! P.x) (R.ram.get! (eP P 0)) (R.ram.get! P.page))
 
+/-! ## Round 44: the walks do not pass the clamp's entry
+
+Each piece below also stops at the clamp's entry `P.entry`, where its goal fails unless the goal is that entry. So a piece that succeeds does not come to the
+clamp's entry before its end (`InFrameA`): the routine comes to the clamp's entry only at its end, when the choice is a clamp. -/
+
+/-- **The first `k` steps from `m` are not at `av`** -/
+def AvoidN (av : UInt16) (m : Machine) (k : Nat) : Prop := ∀ j, j < k → (stepN j m).pc ≠ av
+
+/-- in the frame (`InFrameN`), and not at `av`, for the first `k` steps -/
+def InFrameA (E : Rom) (av : UInt16) (m : Machine) (k : Nat) : Prop := InFrameN E m k ∧ AvoidN av m k
+
+theorem InFrameA.add' {E : Rom} {av : UInt16} {m m' : Machine} {k1 k2 : Nat} (h1 : InFrameA E av m k1) (e : stepN k1 m = m') (h2 : InFrameA E av m' k2) :
+    InFrameA E av m (k1 + k2) := by
+  refine ⟨InFrameN.add' h1.1 e h2.1, fun j hj => ?_⟩
+  by_cases hl : j < k1
+  · exact h1.2 j hl
+  · have e2 : j = k1 + (j - k1) := by omega
+    rw [e2, stepN_add, e]
+    exact h2.2 _ (by omega)
+
+/-- what a walk that stops at `av` says of the steps before its end: they are in the frame and not at `av` -/
+theorem avoid_of_walk {S : TS → Bool} {av : UInt16} {m : Machine} {k : Nat} (hS : ∀ Q, S Q = false → Q.pc ≠ av)
+    (hh : ∀ j, j < k → ∃ Qj, S Qj = false ∧ 0x8000 ≤ Qj.pc ∧ Lk E m m Qj (stepN j m) (stepN j m) ∧ InFrame E (stepN j m) ∧ InFrame E (stepN j m)) :
+    InFrameA E av m k := by
+  refine ⟨fun j hj => by obtain ⟨_, _, _, _, c1, _⟩ := hh j hj; exact c1, fun j hj => ?_⟩
+  obtain ⟨Qj, h1, _, h3, _, _⟩ := hh j hj
+  rw [h3.pcl]
+  exact hS Qj h1
+
+/-- the stop of a piece: its end, or `av` -/
+def stopA (av : UInt16) (c' : Cut) (Q : TS) : Bool := Q.pc == c'.pc || Q.pc == av
+
+theorem stopA_ne {av : UInt16} {c' : Cut} {Q : TS} (h : stopA av c' Q = false) : Q.pc ≠ av := by
+  intro e
+  simp [stopA, e] at h
+
 /-! ## The pieces -/
 
-/-- a piece with a known stack pointer, and `Y` known at its start or its end when asked -/
+/-- a piece with a known stack pointer, and `Y` known at its start or its end when asked; round 44: it stops at `av` too -/
 def startSY (c : Cut) (y : Option UInt8) : TS := { startQ c with y := match y with | some v => Tag.kn v v | none => .eq }
 def goalSY (c : Cut) (watch : List Nat) (y : Option UInt8) (Q : TS) : Bool :=
   goalC c watch Q && (match y with | some v => Q.y.same == some v | none => true)
-def pieceSY (E : Rom) (c c' : Cut) (watch : List Nat) (y y' : Option UInt8) (fuel : Nat) : Bool :=
-  walkT E (fun Q => Q.pc == c'.pc) (goalSY c' watch y') fuel (startSY c y)
+def pieceSY (E : Rom) (av : UInt16) (c c' : Cut) (watch : List Nat) (y y' : Option UInt8) (fuel : Nat) : Bool :=
+  walkT E (stopA av c') (goalSY c' watch y') fuel (startSY c y)
+
+/-- `ScreenClamp.pieceY` (a piece with no known stack pointer and a known `Y`) that stops at `av` too (round 44) -/
+def pieceYA (E : Rom) (av : UInt16) (c c' : Cut) (watch : List Nat) (y : UInt8) (fuel : Nat) : Bool :=
+  walkT E (stopA av c') (ScreenClamp.goalY c' watch y) fuel (ScreenClamp.startY c y)
 
 /-- four stack bytes above `s` -/
 def stk4 (s : UInt8) : List Nat := [stkI (s + 1), stkI (s + 1 + 1), stkI (s + 1 + 1 + 1), stkI (s + 1 + 1 + 1 + 1)]
 
 /-- the routine's start: the call of the offscreen bits' routine, up to its loop with `Y = 1` -/
 def jCheck (E : Rom) (P : Places) (s : UInt8) : Bool :=
-  pieceSY E { pc := P.chk, s, K := [] } { pc := P.loop, s := s - 1 - 1, K := [(stkI s, retHi P), (stkI (s - 1), retLo P), (P.z04, 0)], x := some 0 }
+  pieceSY E P.entry { pc := P.chk, s, K := [] } { pc := P.loop, s := s - 1 - 1, K := [(stkI s, retHi P), (stkI (s - 1), retLo P), (P.z04, 0)], x := some 0 }
     (W0 P ++ [stkI (s + 1), stkI (s + 1 + 1)]) none (some 1) 8
 
 /-- the low byte of the difference of the edge's pixel and his -/
 def s1Check (E : Rom) (P : Places) (y e v : UInt8) : Bool :=
-  ScreenClamp.pieceY E { pc := P.loop, s := 0, K := [(eX P y, e), (P.x, v)], x := some 0 }
+  pieceYA E P.entry { pc := P.loop, s := 0, K := [(eX P y, e), (P.x, v)], x := some 0 }
     { pc := P.pgL, s := 0, K := [(P.z07, (lo e v).1)], x := some 0, cf := some (lo e v).2 } (W0 P ++ [P.z04] ++ stackI) y 8
 
 /-- where the high byte `h` of the difference leads: the bits, or the divide -/
@@ -156,12 +196,12 @@ def s2Goal (E : Rom) (P : Places) (y h : UInt8) : Cut :=
 
 /-- the high byte of the difference, with the carry of the low byte -/
 def s2Check (E : Rom) (P : Places) (y ep p : UInt8) (c : Bool) : Bool :=
-  ScreenClamp.pieceY E { pc := P.pgL, s := 0, K := [(eP P y, ep), (P.page, p)], x := some 0, cf := some c }
+  pieceYA E P.entry { pc := P.pgL, s := 0, K := [(eP P y, ep), (P.page, p)], x := some 0, cf := some c }
     (s2Goal E P y (hi ep p c)) (W0 P ++ [P.z04, P.z07] ++ stackI) y 12
 
 /-- the divide (a call), from the low difference `d` -/
 def s3Check (E : Rom) (P : Places) (y d s : UInt8) : Bool :=
-  pieceSY E { pc := P.div, s, K := [(P.z07, d)], x := some (E.b (P.dxo + 1 + y.toUInt16)) }
+  pieceSY E P.entry { pc := P.div, s, K := [(P.z07, d)], x := some (E.b (P.dxo + 1 + y.toUInt16)) }
     { pc := P.ld, s, K := [], x := some (divX P y d (E.b (P.dxo + 1 + y.toUInt16))) } (W0 P ++ [P.z04] ++ stk4 s) (some y) (some y) 24
 
 /-- where the bits lead: the loop again with `Y = 0` (bits 0 on the right edge), or the return of the offscreen bits' routine and the routine's test, to
@@ -175,7 +215,7 @@ def s4Goal (E : Rom) (P : Places) (y v s : UInt8) : Cut × Option UInt8 × List 
 
 def s4Check (E : Rom) (P : Places) (y v s : UInt8) : Bool :=
   let g := s4Goal E P y v s
-  pieceSY E { pc := P.ld, s, K := [(P.z04, 0), (stkI (s + 1), retLo P), (stkI (s + 1 + 1), retHi P)], x := some v } g.1 g.2.2 (some y) g.2.1 40
+  pieceSY E P.entry { pc := P.ld, s, K := [(P.z04, 0), (stkI (s + 1), retLo P), (stkI (s + 1 + 1), retHi P)], x := some v } g.1 g.2.2 (some y) g.2.1 40
 
 /-- every index of the bits is below 16 -/
 def xBound (E : Rom) (P : Places) : Bool :=
@@ -278,19 +318,44 @@ theorem lk_startSY {c : Cut} {y : Option UInt8} {m : Machine} (h : At E c m) (hy
   | some v => rw [hy v hv]; exact Tag.R_kn _ _
 
 /-- a piece with a known stack pointer, on a real machine -/
-theorem pieceSY_spec {c c' : Cut} {watch : List Nat} {y y' : Option UInt8} {fuel : Nat} {m : Machine}
-    (hc : pieceSY E c c' watch y y' fuel = true) (h : At E c m) (hy : ∀ v, y = some v → m.y = v) :
+theorem pieceSY_spec {av : UInt16} {c c' : Cut} {watch : List Nat} {y y' : Option UInt8} {fuel : Nat} {m : Machine}
+    (hc : pieceSY E av c c' watch y y' fuel = true) (h : At E c m) (hy : ∀ v, y = some v → m.y = v) :
     ∃ k, k ≤ fuel ∧ At E c' (stepN k m) ∧ (∀ v, y' = some v → (stepN k m).y = v) ∧
-      (∀ i ∈ watch, i < 2048 → (stepN k m).ram.get! i = m.ram.get! i) ∧ InFrameN E m k := by
+      (∀ i ∈ watch, i < 2048 → (stepN k m).ram.get! i = m.ram.get! i) ∧ InFrameA E av m k := by
   obtain ⟨k, Q, h1, _, h3, h4, h5⟩ := walkT_spec (m₀ := m) (n₀ := m) fuel (startSY c y) m m hc (lk_startSY h hy)
   simp only [goalSY, Bool.and_eq_true] at h3
   obtain ⟨a, b, _⟩ := at_of_goal h3.1 h4
-  refine ⟨k, h1, a, ?_, b, fun j hj => by obtain ⟨_, _, _, _, c1, _⟩ := h5 j hj; exact c1⟩
+  refine ⟨k, h1, a, ?_, b, avoid_of_walk (fun _ hq => stopA_ne hq) h5⟩
   intro v hv
   have h6 := h3.2
   rw [hv] at h6
   simp only [beq_iff_eq] at h6
   exact (Tag.same_spec h6 h4.regs.y).1
+
+/-- `ScreenClamp.pieceY_spec` for `pieceYA`: the same, and the steps before the end are not at `av` -/
+theorem pieceYA_spec {av : UInt16} {c c' : Cut} {watch : List Nat} {y : UInt8} {fuel : Nat} {m : Machine}
+    (hc : pieceYA E av c c' watch y fuel = true) (h : At E {c with s := m.s} m) (hy : m.y = y) :
+    ∃ k, k ≤ fuel ∧ At E {c' with s := m.s} (stepN k m) ∧ (stepN k m).y = y ∧
+      (∀ i ∈ watch, i < 2048 → (stepN k m).ram.get! i = m.ram.get! i) ∧ InFrameA E av m k := by
+  have H := lk_start0 h
+  have HY : Lk E m m (ScreenClamp.startY c y) m m := by
+    refine ⟨H.gl,H.gr,H.pcl,H.pcr,⟨H.regs.a,H.regs.x,?_,H.regs.c,H.regs.z,H.regs.nf⟩,H.s,H.s0,H.ram,H.fixl,H.fixr⟩
+    rw [hy]
+    exact Tag.R_kn _ _
+  obtain ⟨k,Q,hk,_,hg,H1,hh⟩ := walkT_spec fuel (ScreenClamp.startY c y) m m hc HY
+  have hg0 : goal0 c' watch Q = true ∧ Q.y.same = some y := by simpa only [ScreenClamp.goalY,Bool.and_eq_true,beq_iff_eq] using hg
+  have hg1 : Q.s.isNone = true ∧ goalC {c' with s := 0} watch {Q with s := some 0} = true := by
+    simpa only [goal0,Bool.and_eq_true] using hg0.1
+  have hn := Option.isNone_iff_eq_none.1 hg1.1
+  have hs := H1.s0 hn
+  have H2 : Lk E m m {Q with s := some m.s} (stepN k m) (stepN k m) := by
+    refine ⟨H1.gl,H1.gr,H1.pcl,H1.pcr,⟨H1.regs.a,H1.regs.x,H1.regs.y,H1.regs.c,H1.regs.z,H1.regs.nf⟩,?_,?_,H1.ram,H1.fixl,H1.fixr⟩
+    · intro v hv; have e := Option.some.inj hv; simpa only [← e] using hs
+    · intro hv; cases hv
+  have hg2 : goalC {c' with s := m.s} watch {Q with s := some m.s} = true := by
+    simpa only [goalC,beq_self_eq_true] using hg1.2
+  obtain ⟨ha,hw,_⟩ := at_of_goal hg2 H2
+  exact ⟨k,hk,ha,(Tag.same_spec hg0.2 H1.regs.y).1,hw, avoid_of_walk (fun _ hq => stopA_ne hq) hh⟩
 
 /-- every index of the bits is below 16 -/
 theorem xOf_lt (F : Facts E P) {y : UInt8} (hy : y ∈ [(0 : UInt8), 1]) (l h : UInt8) : (xOf E P y l h).toNat < 16 := by
@@ -342,13 +407,13 @@ saved index and four stack bytes above are kept -/
 theorem side_run (F : Facts E P) {M : Machine} {y : UInt8} (hy2 : y ∈ [(0 : UInt8), 1]) (hg : Good E M) (hpc : M.pc = P.loop)
     (hx : M.x = 0) (hy : M.y = y) :
     ∃ k, Good E (stepN k M) ∧ (stepN k M).pc = P.ld ∧ (stepN k M).s = M.s ∧ (stepN k M).y = y ∧ (stepN k M).x = xM E P y M ∧
-      (∀ i ∈ W0 P ++ [P.z04] ++ stk4 M.s, (stepN k M).ram.get! i = M.ram.get! i) ∧ InFrameN E M k := by
+      (∀ i ∈ W0 P ++ [P.z04] ++ stk4 M.s, (stepN k M).ram.get! i = M.ram.get! i) ∧ InFrameA E P.entry M k := by
   have A0 : At E { pc := P.loop, s := M.s, K := [(eX P y, M.ram.get! (eX P y)), (P.x, M.ram.get! P.x)], x := some 0 } M := by
     refine mkAtX hg hpc ?_ (fun v hv => by cases hv; exact hx) (fun _ h => by cases h)
     intro q hq
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl <;> rfl
-  obtain ⟨k1, _, A1, y1, W1, C1⟩ := ScreenClamp.pieceY_spec (F.s1 y hy2 (M.ram.get! (eX P y)) (M.ram.get! P.x)) A0 hy
+  obtain ⟨k1, _, A1, y1, W1, C1⟩ := pieceYA_spec (F.s1 y hy2 (M.ram.get! (eX P y)) (M.ram.get! P.x)) A0 hy
   generalize hM1 : stepN k1 M = M1 at A1 y1 W1
   have w1 : ∀ i ∈ W0 P ++ [P.z04] ++ stk4 M.s, M1.ram.get! i = M.ram.get! i := fun i hi => W1 i (mem_w1 hi) (lt_w F hi)
   have w1' : ∀ i ∈ W0 P, M1.ram.get! i = M.ram.get! i := fun i hi => w1 i (by simp [hi])
@@ -361,7 +426,7 @@ theorem side_run (F : Facts E P) {M : Machine} {y : UInt8} (hy2 : y ∈ [(0 : UI
     rcases hq with rfl | rfl
     · exact w1' _ (eP_mem hy2)
     · exact w1' _ (by simp [W0])
-  obtain ⟨k2, _, A3, y2, W2, C2⟩ := ScreenClamp.pieceY_spec (F.s2 y hy2 (M.ram.get! (eP P y)) (M.ram.get! P.page) (lowM P y M).2) A2 y1
+  obtain ⟨k2, _, A3, y2, W2, C2⟩ := pieceYA_spec (F.s2 y hy2 (M.ram.get! (eP P y)) (M.ram.get! P.page) (lowM P y M).2) A2 y1
   generalize hM2 : stepN k2 M1 = M2 at A3 y2 W2
   have w2 : ∀ i ∈ W0 P ++ [P.z04] ++ stk4 M.s, M2.ram.get! i = M.ram.get! i := fun i hi => (W2 i (mem_w2 hi) (lt_w F hi)).trans (w1 i hi)
   have z7' : M2.ram.get! P.z07 = (lowM P y M).1 := (W2 _ (by simp) (lt_z07 F)).trans z7
@@ -372,7 +437,7 @@ theorem side_run (F : Facts E P) {M : Machine} {y : UInt8} (hy2 : y ∈ [(0 : UI
   split at A3
   · rename_i h7
     refine ⟨k1 + k2, by rw [e12]; exact A3.good, by rw [e12]; exact A3.pc, by rw [e12]; exact s2, by rw [e12]; exact y2, ?_, by rw [e12]; exact w2,
-      InFrameN.add' C1 hM1 C2⟩
+      InFrameA.add' C1 hM1 C2⟩
     rw [e12, A3.x _ rfl]
     unfold xM xOf
     rw [← hh] at h7
@@ -386,7 +451,7 @@ theorem side_run (F : Facts E P) {M : Machine} {y : UInt8} (hy2 : y ∈ [(0 : UI
       generalize hM3 : stepN k3 M2 = M3 at A5 y3 W3
       have e13 : stepN (k1 + k2 + k3) M = M3 := by rw [stepN_add, e12, hM3]
       refine ⟨k1 + k2 + k3, by rw [e13]; exact A5.good, by rw [e13]; exact A5.pc, by rw [e13]; exact A5.s.trans s2, by rw [e13]; exact y3 _ rfl, ?_, ?_,
-        InFrameN.add' (InFrameN.add' C1 hM1 C2) e12 C3⟩
+        InFrameA.add' (InFrameA.add' C1 hM1 C2) e12 C3⟩
       · rw [e13, A5.x _ rfl]
         unfold xM xOf
         rw [← hh] at h7 h8
@@ -398,7 +463,7 @@ theorem side_run (F : Facts E P) {M : Machine} {y : UInt8} (hy2 : y ∈ [(0 : UI
         exact hi
     · rename_i h8
       refine ⟨k1 + k2, by rw [e12]; exact A3.good, by rw [e12]; exact A3.pc, by rw [e12]; exact s2, by rw [e12]; exact y2, ?_, by rw [e12]; exact w2,
-        InFrameN.add' C1 hM1 C2⟩
+        InFrameA.add' C1 hM1 C2⟩
       rw [e12, A3.x _ rfl]
       unfold xM xOf
       rw [← hh] at h7 h8
@@ -435,7 +500,7 @@ theorem fin_run (F : Facts E P) {M : Machine} {y v : UInt8} (hy2 : y ∈ [(0 : U
     (hx : M.x = v) (hyv : M.y = y) (hz : M.ram.get! P.z04 = 0) (hlo : M.ram.get! (stkI (M.s + 1)) = retLo P) (hhi : M.ram.get! (stkI (M.s + 1 + 1)) = retHi P)
     (hb : bitsOf E P v ≠ 0 ∨ y = 0) :
     ∃ k, Good E (stepN k M) ∧ EndAt P (selOf P (bitsOf E P v)) (M.s + 1 + 1) (stepN k M) ∧
-      (∀ i ∈ W0 P ++ [stkI (M.s + 1 + 1 + 1), stkI (M.s + 1 + 1 + 1 + 1)], (stepN k M).ram.get! i = M.ram.get! i) ∧ InFrameN E M k := by
+      (∀ i ∈ W0 P ++ [stkI (M.s + 1 + 1 + 1), stkI (M.s + 1 + 1 + 1 + 1)], (stepN k M).ram.get! i = M.ram.get! i) ∧ InFrameA E P.entry M k := by
   have A : At E { pc := P.ld, s := M.s, K := [(P.z04, 0), (stkI (M.s + 1), retLo P), (stkI (M.s + 1 + 1), retHi P)], x := some v } M := by
     refine mkAtX hg hpc ?_ (fun u hu => by cases hu; exact hx) (fun _ h => by cases h)
     intro q hq
@@ -470,7 +535,7 @@ theorem loop_run (F : Facts E P) {M : Machine} {v : UInt8} (hv : v.toNat < 16) (
     (hx : M.x = v) (hyv : M.y = 1) (hz : M.ram.get! P.z04 = 0) (hlo : M.ram.get! (stkI (M.s + 1)) = retLo P) (hhi : M.ram.get! (stkI (M.s + 1 + 1)) = retHi P)
     (hb : bitsOf E P v = 0) :
     ∃ k, Good E (stepN k M) ∧ (stepN k M).pc = P.loop ∧ (stepN k M).s = M.s ∧ (stepN k M).y = 0 ∧ (stepN k M).x = 0 ∧
-      (∀ i ∈ W0 P ++ [P.z04] ++ stk4 M.s, (stepN k M).ram.get! i = M.ram.get! i) ∧ InFrameN E M k := by
+      (∀ i ∈ W0 P ++ [P.z04] ++ stk4 M.s, (stepN k M).ram.get! i = M.ram.get! i) ∧ InFrameA E P.entry M k := by
   have A : At E { pc := P.ld, s := M.s, K := [(P.z04, 0), (stkI (M.s + 1), retLo P), (stkI (M.s + 1 + 1), retHi P)], x := some v } M := by
     refine mkAtX hg hpc ?_ (fun u hu => by cases hu; exact hx) (fun _ h => by cases h)
     intro q hq
@@ -497,7 +562,7 @@ clamp's entry with `Y = t` when `selM R = some t`, and to the scroll handler's r
 two stack bytes above (the scroll handler's return address) are kept. -/
 theorem chk_run (F : Facts E P) {R : Machine} (hg : Good E R) (hpc : R.pc = P.chk) :
     ∃ k, Good E (stepN k R) ∧ EndAt P (selM E P R) R.s (stepN k R) ∧
-      (∀ i ∈ W0 P ++ [stkI (R.s + 1), stkI (R.s + 1 + 1)], (stepN k R).ram.get! i = R.ram.get! i) ∧ InFrameN E R k := by
+      (∀ i ∈ W0 P ++ [stkI (R.s + 1), stkI (R.s + 1 + 1)], (stepN k R).ram.get! i = R.ram.get! i) ∧ InFrameA E P.entry R k := by
   have A0 : At E { pc := P.chk, s := R.s, K := [] } R :=
     mkAtX (x := none) (cf := none) hg hpc (fun _ h => by cases h) (fun _ h => by cases h) (fun _ h => by cases h)
   obtain ⟨k1, _, A1, y1, W1, C1⟩ := pieceSY_spec (F.j R.s) A0 (fun _ h => by cases h)
@@ -553,7 +618,7 @@ theorem chk_run (F : Facts E P) {R : Machine} (hg : Good E R) (hpc : R.pc = P.ch
     obtain ⟨k5, g5, E5, w5, C5⟩ := fin_run F (y := 0) (by simp) (xOf_lt F (by simp) _ _) g4 pc4 x4 y4 z4 lo4 hi4 (Or.inr rfl)
     have e15 : stepN (k1 + k2 + k3 + k4 + k5) R = stepN k5 M4 := by rw [stepN_add, stepN_add, stepN_add, e12, hM3, hM4]
     refine ⟨k1 + k2 + k3 + k4 + k5, by rw [e15]; exact g5, ?_, ?_,
-      InFrameN.add' (InFrameN.add' (InFrameN.add' (InFrameN.add' C1 hM1 C2) e12 C3) (by rw [stepN_add, e12, hM3]) C4)
+      InFrameA.add' (InFrameA.add' (InFrameA.add' (InFrameA.add' C1 hM1 C2) e12 C3) (by rw [stepN_add, e12, hM3]) C4)
         (by rw [stepN_add, stepN_add, e12, hM3, hM4]) C5⟩
     · rw [e15, selM_eq, if_neg (by simp [hb])]
       rw [s34, ss] at E5
@@ -573,7 +638,7 @@ theorem chk_run (F : Facts E P) {R : Machine} (hg : Good E R) (hpc : R.pc = P.ch
   · -- the right edge decides
     obtain ⟨k5, g5, E5, w5, C5⟩ := fin_run F (y := 1) (by simp) (xOf_lt F (by simp) _ _) g2 pc2 x2 y2 z2 lo2 hi2 (Or.inl hb)
     have e15 : stepN (k1 + k2 + k5) R = stepN k5 M2 := by rw [stepN_add, e12]
-    refine ⟨k1 + k2 + k5, by rw [e15]; exact g5, ?_, ?_, InFrameN.add' (InFrameN.add' C1 hM1 C2) e12 C5⟩
+    refine ⟨k1 + k2 + k5, by rw [e15]; exact g5, ?_, ?_, InFrameA.add' (InFrameA.add' C1 hM1 C2) e12 C5⟩
     · rw [e15, selM_eq, if_pos (by simp [hb])]
       rw [ss] at E5
       exact E5
@@ -812,7 +877,7 @@ theorem clamp_end {sy : Syms} {m0 : Machine} (hc : checkAll sy m0 = true) (hcC :
   generalize Rom.of m0 = E at F FC hCC hg ⊢
   generalize ScreenClamp.places sy m0 = C at FC hCC c1 c2 c3 c4 c5 c6 c7 c8
   generalize places sy m0 = P at F hCC hpc c1 c2 c3 c4 c5 c6 c7 c8 ⊢
-  obtain ⟨k1, g1, E1, w1, C1⟩ := chk_run F hg hpc
+  obtain ⟨k1, g1, E1, w1, ⟨C1, _⟩⟩ := chk_run F hg hpc
   generalize hM : stepN k1 R = M at g1 E1 w1
   have wM : ∀ i ∈ W0 P, M.ram.get! i = R.ram.get! i := fun i hi => w1 i (by simp [hi])
   have upM : ∀ i ∈ [stkI (R.s + 1), stkI (R.s + 1 + 1)], M.ram.get! i = R.ram.get! i := fun i hi => w1 i (by simp_all)

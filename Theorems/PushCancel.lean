@@ -334,8 +334,9 @@ theorem rest_keep {w : List UInt16} {M : Machine} {input : UInt8} {q b : Nat} {s
   exact h
 
 /-- **The chain of pieces from the scroll handler's call `q` to the frame's end `b`, with the side collision's timer** (round 43). If after `q` the clamp does
-not run, no push runs after a call of it that moved him, the frame ends at the position of `q`, and an instruction outside the push and the clamp that starts
-with the timer of `q` ends with it (`hkeep`, the walk of this file), then the frame ends with the timer of `q`. By pieces (as `PositionKeep.keep_end`): an
+not run, no push runs after the return of a call of it that moved him (round 44: `hnp` asks this only from an instruction after the call where the timer
+is at the push's value `ImpedePosition.Sites.tval`, as at that call's return), the frame ends at the position of `q`, and an instruction outside the push and the
+clamp that starts with the timer of `q` ends with it (`hkeep`, the walk of this file), then the frame ends with the timer of `q`. By pieces (as `PositionKeep.keep_end`): an
 instruction outside the two calls keeps the position (`ord_of`) and the timer (`hkeep`); a call of the push that does not move him keeps both
 (`ImpedePosition.routine_returnT`); a call that moves him moves him by 1 px, and after it no push and no clamp runs, so the position stays to the end
 (`rest_keep`), against the position of `q` at the end. -/
@@ -350,8 +351,9 @@ theorem cancel_end (hi : ImpedePosition.check sy m0 = true) (hti : (ImpedePositi
       (trace M input n).ram.get! (SideBound.sI sy m0) = (trace M input q).ram.get! (SideBound.sI sy m0) →
       (trace M input (n + 1)).ram.get! (SideBound.sI sy m0) = (trace M input q).ram.get! (SideBound.sI sy m0))
     (hnc : ∀ n, q ≤ n → n < b → (trace M input n).pc ≠ (ScreenClamp.places sy m0).entry)
-    (hnp : ∀ n₁ n₂, q ≤ n₁ → n₁ < n₂ → n₂ < b → (trace M input n₁).pc = sy.ImpedePlayerMove → (trace M input n₂).pc = sy.ImpedePlayerMove →
-      ImpedePosition.pushes ((trace M input n₁).ram.get! (ImpedePosition.sites sy m0).side) (peek (trace M input n₁) sy.Player_X_Speed) = false)
+    (hnp : ∀ n₁ r n₂, q ≤ n₁ → n₁ < r → r ≤ n₂ → n₂ < b → (trace M input n₁).pc = sy.ImpedePlayerMove →
+      ImpedePosition.pushes ((trace M input n₁).ram.get! (ImpedePosition.sites sy m0).side) (peek (trace M input n₁) sy.Player_X_Speed) = true →
+      (trace M input r).ram.get! (ImpedePosition.sites sy m0).timer = (ImpedePosition.sites sy m0).tval → (trace M input n₂).pc = sy.ImpedePlayerMove → False)
     (hP : posP sy (trace M input b) = posP sy (trace M input q)) :
     (trace M input b).ram.get! (SideBound.sI sy m0) = (trace M input q).ram.get! (SideBound.sI sy m0) := by
   have build : ∀ d a, b - a = d → q ≤ a → a ≤ b → (a < b → PositionWriters.innerP sy m0 (trace M input a).pc = false) →
@@ -370,7 +372,7 @@ theorem cancel_end (hi : ImpedePosition.check sy m0 = true) (hti : (ImpedePositi
         have hin' := hin lt
         by_cases pi : (trace M input a).pc = sy.ImpedePlayerMove
         · have g := A.good (Or.inl pi)
-          obtain ⟨k, _, _, ret, sp, _, _, _, hm, htm, ifr⟩ := ImpedePosition.routine_returnT hi g pi
+          obtain ⟨k, _, _, ret, sp, _, _, _, hm, htm, htv, ifr⟩ := ImpedePosition.routine_returnT hi g pi
           have eq := FrameModel.trace_inFrame idle la ifr time k (Nat.le_refl k)
           have cb := PositionDispatch.before_end finish eq.2
           have kp := PositionKeep.pos_of_stack sp
@@ -387,11 +389,22 @@ theorem cancel_end (hi : ImpedePosition.check sy m0 = true) (hti : (ImpedePositi
             exact ih (b - (a + k)) (by omega) (a + k) rfl (by omega) (by omega) (fun _ => hr) (by omega) (htm'.trans hsa)
           | true =>
             exfalso
+            -- the call takes at least one step: its return has the stack two bytes up
+            have hk1 : 0 < k := by
+              rcases Nat.eq_zero_or_pos k with e | e
+              · exfalso
+                subst e
+                have e2 : (trace M input a).s = (trace M input a).s + 1 + 1 := sp
+                have e3 := congrArg UInt8.toNat e2
+                rw [UInt8.toNat_add, UInt8.toNat_add] at e3
+                have h1 : (1 : UInt8).toNat = 1 := rfl
+                rw [h1] at e3
+                have := (trace M input a).s.toNat_lt
+                omega
+              · exact e
             have hno : ∀ n, a + k ≤ n → n < b → (trace M input n).pc ≠ sy.ImpedePlayerMove := by
               intro n h1 h2 h3
-              have := hnp a n qa (by omega) h2 pi h3
-              rw [hpu] at this
-              cases this
+              exact hnp a (a + k) n qa (by omega) h1 h2 pi hpu (by rw [eq.1]; exact htv hpu) h3
             have hR := rest_keep hoff finish live F hw hnc (r := a + k) (by omega) (by omega) (fun _ => hr) hno
             have hδ : ImpedePosition.delta ((trace M input a).ram.get! (ImpedePosition.sites sy m0).side) (peek (trace M input a) sy.Player_X_Speed) = -1 ∨
                 ImpedePosition.delta ((trace M input a).ram.get! (ImpedePosition.sites sy m0).side) (peek (trace M input a) sy.Player_X_Speed) = 1 := by
@@ -595,10 +608,7 @@ theorem cancel_frame (hc : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hX : ch
     have hkeep := HX (fun j hj hfj => hp k j hk hj hpc hfj) hlt
     have E := cancel_end hi hti idle hsI hoff time hbe hkb live F hpc (fun n h1 h2 => (hp k n hk h1 hpc (live n h1 h2)).1)
       (fun n h1 h2 hin hsn => hkeep n h1 (live n h1 h2) hin hsn) (fun n h1 h2 => hnc n h1 (live n h1 h2))
-      (fun n₁ n₂ h1 h2 h3 h4 h5 => by
-        cases e : ImpedePosition.pushes ((trace m i n₁).ram.get! (ImpedePosition.sites sy m0).side) (peek (trace m i n₁) sy.Player_X_Speed) with
-        | false => rfl
-        | true => exact absurd e (by simp [hnp n₁ n₂ h1 h2 (live n₂ (by omega) h3) h4 h5]))
+      (fun n₁ _ n₂ h1 h2 h3 h4 h5 h6 _ h8 => hnp n₁ n₂ h1 (by omega) (live n₂ (by omega) h4) h5 h8 h6)
       hP
     rw [hsT] at E
     rw [← E] at hlt

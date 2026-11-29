@@ -57,6 +57,8 @@ structure Sites where
   sub : Nat
   /-- round 43: the byte of the first `STY` absolute of the routine (the side collision's timer) -/
   timer : Nat := 0
+  /-- round 44: the operand of the instruction before that `STY` (the value the push stores to the timer) -/
+  tval : UInt8 := 0
   deriving Inhabited
 
 def sites (sy : Syms) (m0 : Machine) : Sites :=
@@ -70,7 +72,8 @@ def sites (sy : Syms) (m0 : Machine) : Sites :=
     speed := I sy.Player_X_Speed, x := I sy.Player_X_Position, page := I sy.Player_PageLoc,
     frac := I sy.SprObject_X_MoveForce, sub := I sy.Player_X_MoveForce,
     timer := let st := PipeEntryRule.findOp m0 sy.ImpedePlayerMove 0x8C 64
-      I ((romByte m0 (st + 1)).toUInt16 ||| ((romByte m0 (st + 2)).toUInt16 <<< 8)) }
+      I ((romByte m0 (st + 1)).toUInt16 ||| ((romByte m0 (st + 2)).toUInt16 <<< 8)),
+    tval := romByte m0 (PipeEntryRule.findOp m0 sy.ImpedePlayerMove 0x8C 64 - 1) }
 
 def pushes (side v : UInt8) : Bool := if side == 1 then v &&& 0x80 == 0 else (v - 1) &&& 0x80 != 0
 def low (side : UInt8) : UInt8 := if side == 1 then 0xFF else 1
@@ -82,7 +85,7 @@ def c0 (D : Sites) (side v : UInt8) : Cut :=
   { pc := D.entry, s := 0, K := [(D.side, side), (D.speed, v)] }
 def c1 (D : Sites) (side v : UInt8) : Cut :=
   if pushes side v then
-    { pc := D.pix, s := 0, K := [(D.speed, 0), (D.temp, high side)], ra := some (low side), cf := some false }
+    { pc := D.pix, s := 0, K := [(D.speed, 0), (D.temp, high side), (D.timer, D.tval)], ra := some (low side), cf := some false }
   else { pc := D.tail, s := 0, K := [(D.speed, v)] }
 def cx (D : Sites) (x d : UInt8) : Cut :=
   { pc := D.pix, s := 0, K := [(D.x, x)], ra := some d, cf := some false }
@@ -125,9 +128,9 @@ theorem prefixW_timer {D : Sites} {side v : UInt8} (h : pushes side v = false) :
 
 def prefixCheck (E : Rom) (D : Sites) (side v : UInt8) : Bool := piece0 E (c0 D side v) (c1 D side v) (prefixW D side v) 40
 def pixelCheck (E : Rom) (D : Sites) (x d : UInt8) : Bool :=
-  piece0 E (cx D x d) (cy D x d) ([D.page,D.temp,D.speed,D.frac,D.sub] ++ stackI) 8
+  piece0 E (cx D x d) (cy D x d) ([D.page,D.temp,D.speed,D.frac,D.sub,D.timer] ++ stackI) 8
 def pageCheck (E : Rom) (D : Sites) (p e : UInt8) (c : Bool) : Bool :=
-  piece0 E (cp D p e c) (cq D p e c) ([D.x,D.speed,D.frac,D.sub] ++ stackI) 8
+  piece0 E (cp D p e c) (cq D p e c) ([D.x,D.speed,D.frac,D.sub,D.timer] ++ stackI) 8
 def tailCheck (E : Rom) (D : Sites) : Bool := piece0 E (ct D) (cr D) ((D.timer :: D.speed :: posWatch D) ++ stackI) 8
 
 /-- Separate the pixel, page, speed and side rather than enumerate their Cartesian product. -/
@@ -188,7 +191,8 @@ theorem run_bytesT {E : Rom} {D : Sites} {R : Machine} (F : Facts E D) (hg : Goo
       (stepN k R).ram.get! D.page = (if pushes (R.ram.get! D.side) (R.ram.get! D.speed) then
         (adcC (R.ram.get! D.page) (high (R.ram.get! D.side)) (adcC (low (R.ram.get! D.side)) (R.ram.get! D.x) false).2).1 else R.ram.get! D.page) ∧
       (∀ i ∈ stackI, (stepN k R).ram.get! i = R.ram.get! i) ∧
-      (pushes (R.ram.get! D.side) (R.ram.get! D.speed) = false → (stepN k R).ram.get! D.timer = R.ram.get! D.timer) ∧ InFrameN E R k := by
+      (pushes (R.ram.get! D.side) (R.ram.get! D.speed) = false → (stepN k R).ram.get! D.timer = R.ram.get! D.timer) ∧
+      (pushes (R.ram.get! D.side) (R.ram.get! D.speed) = true → (stepN k R).ram.get! D.timer = D.tval) ∧ InFrameN E R k := by
   let side := R.ram.get! D.side
   let v := R.ram.get! D.speed
   let x := R.ram.get! D.x
@@ -220,6 +224,7 @@ theorem run_bytesT {E : Rom} {D : Sites} {R : Machine} (F : Facts E D) (hg : Goo
     simp only [c1, hpush, if_true] at A1'
     have sp1 : R1.ram.get! D.speed = 0 := A1'.K _ (.head _)
     have tmp1 : R1.ram.get! D.temp = high side := A1'.K _ (.tail _ (.head _))
+    have tm1 : R1.ram.get! D.timer = D.tval := A1'.K _ (.tail _ (.tail _ (.head _)))
     have AX : At E {cx D x (low side) with s := R1.s} R1 := by
       apply mkAt A1'.good A1'.pc
       · intro q hq; obtain rfl := List.mem_singleton.1 hq
@@ -232,6 +237,7 @@ theorem run_bytesT {E : Rom} {D : Sites} {R : Machine} (F : Facts E D) (hg : Goo
     have pg2 : R2.ram.get! D.page = p := (W2 _ (by simp) hp).trans (w1 _ (by simp [posWatch]))
     have tmp2 : R2.ram.get! D.temp = high side := (W2 _ (by simp) hz).trans tmp1
     have sp2 : R2.ram.get! D.speed = 0 := (W2 _ (by simp) hs).trans sp1
+    have tm2 : R2.ram.get! D.timer = D.tval := (W2 _ (by simp) htm).trans tm1
     have AP : At E {cp D p (high side) (adcC (low side) x false).2 with s := R2.s} R2 := by
       apply mkAt A2.good A2.pc
       · intro q hq
@@ -246,6 +252,7 @@ theorem run_bytesT {E : Rom} {D : Sites} {R : Machine} (F : Facts E D) (hg : Goo
     have pg3 : R3.ram.get! D.page = (adcC p (high side) (adcC (low side) x false).2).1 := A3.K _ (.head _)
     have x3 : R3.ram.get! D.x = (adcC (low side) x false).1 := (W3 _ (by simp) hx).trans x2
     have sp3 : R3.ram.get! D.speed = 0 := (W3 _ (by simp) hs).trans sp2
+    have tm3 : R3.ram.get! D.timer = D.tval := (W3 _ (by simp) htm).trans tm2
     have AT : At E {ct D with s := R3.s} R3 := by
       apply mkAt A3.good A3.pc <;> intro u h <;> cases h
     obtain ⟨k4, hk4, A4, W4, C4⟩ := piece0_spec F.tail AT
@@ -253,7 +260,7 @@ theorem run_bytesT {E : Rom} {D : Sites} {R : Machine} (F : Facts E D) (hg : Goo
     have eq : stepN (k1+(k2+(k3+k4))) R = stepN k4 R3 := by
       rw [stepN_add, hR1, stepN_add, hR2, stepN_add, hR3]
     rw [eq]
-    refine ⟨A4.good,A4.pc,?_,?_,?_,?_,?_,?_,?_,fun h => absurd hP (by rw [h]; decide),?_⟩
+    refine ⟨A4.good,A4.pc,?_,?_,?_,?_,?_,?_,?_,fun h => absurd hP (by rw [h]; decide),fun _ => (W4 _ (by simp) htm).trans tm3,?_⟩
     · exact A4.s.trans (A3.s.trans (A2.s.trans A1'.s))
     · simpa only [hP,side,v,x,p,if_true] using (W4 _ (by simp [posWatch]) hs).trans sp3
     · exact (W4 _ (by simp [posWatch]) hf).trans ((W3 _ (by simp) hf).trans ((W2 _ (by simp) hf).trans (w1 _ (by simp [posWatch]))))
@@ -275,7 +282,8 @@ theorem run_bytesT {E : Rom} {D : Sites} {R : Machine} (F : Facts E D) (hg : Goo
     refine ⟨k1+k2,by omega,?_⟩
     have eq : stepN (k1+k2) R = stepN k2 R1 := by rw [stepN_add,hR1]
     rw [eq]
-    refine ⟨A2.good,A2.pc,A2.s.trans A1'.s,?_,?_,?_,?_,?_,?_,fun _ => (W2 _ (by simp) htm).trans (W1 _ (prefixW_timer hfalse) htm),InFrameN.add' C1 hR1 C2⟩
+    refine ⟨A2.good,A2.pc,A2.s.trans A1'.s,?_,?_,?_,?_,?_,?_,fun _ => (W2 _ (by simp) htm).trans (W1 _ (prefixW_timer hfalse) htm),
+      (fun h => by rw [hF] at h; cases h),InFrameN.add' C1 hR1 C2⟩
     · simpa only [hF,side,v,x,p,Bool.false_eq_true,if_false] using (W2 _ (by simp [posWatch]) hs).trans (A1'.K _ (.head _))
     · exact (W2 _ (by simp [posWatch]) hf).trans (w1 _ (by simp [posWatch]))
     · exact (W2 _ (by simp [posWatch]) hu).trans (w1 _ (by simp [posWatch]))
@@ -294,7 +302,7 @@ theorem run_bytes {E : Rom} {D : Sites} {R : Machine} (F : Facts E D) (hg : Good
       (stepN k R).ram.get! D.page = (if pushes (R.ram.get! D.side) (R.ram.get! D.speed) then
         (adcC (R.ram.get! D.page) (high (R.ram.get! D.side)) (adcC (low (R.ram.get! D.side)) (R.ram.get! D.x) false).2).1 else R.ram.get! D.page) ∧
       (∀ i ∈ stackI, (stepN k R).ram.get! i = R.ram.get! i) ∧ InFrameN E R k := by
-  obtain ⟨k,hk,g,pc,sp,vel,f,u,x,p,stk,_,ih⟩ := run_bytesT F hg hpc
+  obtain ⟨k,hk,g,pc,sp,vel,f,u,x,p,stk,_,_,ih⟩ := run_bytesT F hg hpc
   exact ⟨k,hk,g,pc,sp,vel,f,u,x,p,stk,ih⟩
 
 /-- The two byte additions are a one-pixel signed displacement, modulo the position cycle. -/
@@ -342,9 +350,10 @@ theorem routineT {sy : Syms} {m0 R : Machine} (hc : check sy m0 = true)
       (posP sy (stepN k R) - posP sy R - 256 * delta (R.ram.get! (sites sy m0).side) (peek R sy.Player_X_Speed)) % 0x1000000 = 0 ∧
       (∀ i ∈ stackI, (stepN k R).ram.get! i = R.ram.get! i) ∧
       (pushes (R.ram.get! (sites sy m0).side) (peek R sy.Player_X_Speed) = false → (stepN k R).ram.get! (sites sy m0).timer = R.ram.get! (sites sy m0).timer) ∧
+      (pushes (R.ram.get! (sites sy m0).side) (peek R sy.Player_X_Speed) = true → (stepN k R).ram.get! (sites sy m0).timer = (sites sy m0).tval) ∧
       InFrameN (Rom.of m0) R k := by
-  obtain ⟨k,hk,g,pc,sp,vel,f,u,x,p,stk,tm,ih⟩ := run_bytesT (facts_of_check hc) hg hpc
-  refine ⟨k,hk,g,pc,sp,vel,f,u,?_,stk,tm,ih⟩
+  obtain ⟨k,hk,g,pc,sp,vel,f,u,x,p,stk,tm,tm',ih⟩ := run_bytesT (facts_of_check hc) hg hpc
+  refine ⟨k,hk,g,pc,sp,vel,f,u,?_,stk,tm,tm',ih⟩
   rw [posP_eq,posP_eq]
   change (posOf ((stepN k R).ram.get! (sites sy m0).page) ((stepN k R).ram.get! (sites sy m0).x)
     ((stepN k R).ram.get! (sites sy m0).frac) -
@@ -366,7 +375,7 @@ theorem routine {sy : Syms} {m0 R : Machine} (hc : check sy m0 = true)
       peek (stepN k R) sy.Player_X_MoveForce = peek R sy.Player_X_MoveForce ∧
       (posP sy (stepN k R) - posP sy R - 256 * delta (R.ram.get! (sites sy m0).side) (peek R sy.Player_X_Speed)) % 0x1000000 = 0 ∧
       (∀ i ∈ stackI, (stepN k R).ram.get! i = R.ram.get! i) ∧ InFrameN (Rom.of m0) R k := by
-  obtain ⟨k,hk,g,pc,sp,vel,f,u,hm,stk,_,ih⟩ := routineT hc hg hpc
+  obtain ⟨k,hk,g,pc,sp,vel,f,u,hm,stk,_,_,ih⟩ := routineT hc hg hpc
   exact ⟨k,hk,g,pc,sp,vel,f,u,hm,stk,ih⟩
 
 theorem delta_bounds (side v : UInt8) : -1 ≤ delta side v ∧ delta side v ≤ 1 := by
@@ -440,8 +449,9 @@ theorem routine_returnT {sy : Syms} {m0 R : Machine} (hc : check sy m0 = true)
       peek (stepN k R) sy.Player_X_MoveForce = peek R sy.Player_X_MoveForce ∧
       (posP sy (stepN k R) - posP sy R - 256 * delta (R.ram.get! (sites sy m0).side) (peek R sy.Player_X_Speed)) % 0x1000000 = 0 ∧
       (pushes (R.ram.get! (sites sy m0).side) (peek R sy.Player_X_Speed) = false → (stepN k R).ram.get! (sites sy m0).timer = R.ram.get! (sites sy m0).timer) ∧
+      (pushes (R.ram.get! (sites sy m0).side) (peek R sy.Player_X_Speed) = true → (stepN k R).ram.get! (sites sy m0).timer = (sites sy m0).tval) ∧
       InFrameN (Rom.of m0) R k := by
-  obtain ⟨k,hk,g,pc,sp,vel,f,u,hm,stk,tm,ih⟩ := routineT hc hg hpc
+  obtain ⟨k,hk,g,pc,sp,vel,f,u,hm,stk,tm,tm',ih⟩ := routineT hc hg hpc
   have F := facts_of_check hc
   have hr1 : 0x8000 ≤ (stepN k R).pc := by rw [pc]; exact F.ret.1
   have hr2 : lookupOp ((Rom.of m0).b (stepN k R).pc) insList = some .rts := by rw [pc]; exact F.ret.2.1
@@ -463,7 +473,7 @@ theorem routine_returnT {sy : Syms} {m0 R : Machine} (hc : check sy m0 = true)
   refine ⟨k+1,by omega,?_⟩
   rw [stepN_add]
   exact ⟨rg,rpc,by rw [rs,sp],(wp _).trans vel,(wp _).trans f,(wp _).trans u,by rw [pe]; exact hm,
-    fun h => by rw [rm]; exact tm h, InFrameN.add' ih rfl ic⟩
+    fun h => by rw [rm]; exact tm h, fun h => by rw [rm]; exact tm' h, InFrameN.add' ih rfl ic⟩
 
 theorem routine_return {sy : Syms} {m0 R : Machine} (hc : check sy m0 = true)
     (hg : Good (Rom.of m0) R) (hpc : R.pc = sy.ImpedePlayerMove) :
@@ -474,7 +484,7 @@ theorem routine_return {sy : Syms} {m0 R : Machine} (hc : check sy m0 = true)
       peek (stepN k R) sy.Player_X_MoveForce = peek R sy.Player_X_MoveForce ∧
       (posP sy (stepN k R) - posP sy R - 256 * delta (R.ram.get! (sites sy m0).side) (peek R sy.Player_X_Speed)) % 0x1000000 = 0 ∧
       InFrameN (Rom.of m0) R k := by
-  obtain ⟨k,hk,g,pc,sp,vel,f,u,hm,_,ih⟩ := routine_returnT hc hg hpc
+  obtain ⟨k,hk,g,pc,sp,vel,f,u,hm,_,_,ih⟩ := routine_returnT hc hg hpc
   exact ⟨k,hk,g,pc,sp,vel,f,u,hm,ih⟩
 
 /-- An ordinary CPU step preserves position when it writes none of the three

@@ -73,4 +73,6 @@ stop : ∀ k ≥ n₀, pc(Q) = PlayerSubs → 0 < v(Q) → v(b) = 0 → P(b) = P
 
 **ここで証明していないこと.** `Undo` のあるフレームでの `Moves.stop`。抽象的な歩きでは、マリオを動かした押し戻しのあとの 2 度目の押し戻しの呼び出しは、足場との横の当たりからしか来ません。また、右端での補正は、マリオが右端の 15 px 左にいて右を押しているとき、+1 px の押し戻しを打ち消せます。補正がマリオを 1 px 左へ動かして止め、そのあと押し戻しが 1 px 右へ動かします。スクロールの処理で左端より右にいるとき、補正が走るのは、マリオが画面の右の 16 px にいるか、左端より 255 px より右にいるときだけです（第 32 ラウンドの補正の選び方の評価）。フィールドをなくすには、パート e の走りで足場との横の当たりが走らないことと、スクロールの処理でマリオが画面の右の 16 px にもその先にもいないことを示します。`clampR` は変わりません。
 
+**第 44 ラウンド.** フィールドのために `Undo` の 2 つの部分を狭めます。補正の部分は、スクロールの処理でマリオが画面の右の 16 px にいるフレームに（[1-1-e-2-10-3-33](e-2-10-3-33-ClampPlace-ja.md)）、2 度目の押し戻しの部分は、足場との横の当たりからの押し戻しに（[1-1-e-2-10-3-34](e-2-10-3-34-PushPlatform-ja.md)）。そのために `cancel_end` が求めることを減らしました: マリオを動かした呼び出しの戻りより後、タイマーが押し戻しの値の命令からの押し戻しの入口がないこと（`hnp`）。`cancel_frame` の主張は同じです。
+
 **ファイル:** 新しい `Theorems/PushCancel.lean`。`Theorems/ImpedePosition.lean`（`Sites.timer`、`prefixW`、`prefixCheck` と `tailCheck` の見張りのリスト、`run_bytesT`、`routineT`、`routine_returnT`）。`Theorems/SurfaceFrames.lean`（フィールド `Moves.stop`、`OnFrames.cancelAt`、`OnFrames.stopAt`、`PushCancel.checkX` を入れた `numbersCheck`、`Numbers.pxC`、`AreaRun.px`。走査: `Undo` を入れた `stopB`、`cancelB`、`caseAB`、`MovesScan.caseA`、`undo`、`clampAfter`、`pushAgain`）。`Main.lean`: `surface-frames-check` の 4 つの数。
