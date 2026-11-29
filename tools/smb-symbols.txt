@@ -247,3 +247,6 @@ ChkLrgObjLength
 GetAreaObjXPosition
 # the platforms' side collision's call of the push (round 44, part e)
 SideC
+# the platforms' routines, run from the enemies' dispatch (round 45, part e)
+RunLargePlatform
+RunSmallPlatform

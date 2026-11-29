@@ -58,4 +58,6 @@ P(b) = P(Q)  ∧  s(b) = t   →   UndoQ(k)
 
 **ここで証明していないこと.** マリオを動かした押し戻しのあとで足場との横の当たりがもう一度押し戻すフレームでの `Moves.stop`（測ったフレームは 0）。この場合をなくすには、パート e のフレームで足場との横の当たりが走らないことを示します。それは足場をもつ敵のスロットについてだけ走るので、フレームをまたいだ敵のスロットの種類の限り（レベルの敵のデータと、種類を書くほかのコード）が要ります。補正の場合も残ります（[1-1-e-2-10-3-33](e-2-10-3-33-ClampPlace-ja.md)）。
 
+**第 45 ラウンド.** この場合はもう求めません（[足場の処理が走らなければ、マリオを動かした押し戻しはそのフレームの最後の押し戻し](e-2-10-3-35-PlatformOff-ja.md)）。新しい 1 命令のフィールド `OnFrames.platNo`（スクロールの処理の呼び出しから、どの命令も `RunLargePlatform` や `RunSmallPlatform` の入口にない）のもとでは、このページの歩きをその入口で止めると、マリオを動かした押し戻しのあとで押し戻しの入口に来ません（`PlatformOff.none_after`）。`Moves.stop` は `ClampPlace.UndoP` の 1 つ目の場合 `PlatformOff.UndoF` を仮定に取ります。`plat_after` と `OnFrames.cancelAtP` は定理として残ります。
+
 **ファイル:** 新しい `Theorems/PushPlatform.lean`。`Theorems/ImpedePosition.lean`（`Sites.tval`、切れ目 `c1`、`pixelCheck` と `pageCheck` の見張りのリスト、`run_bytesT`、`routineT`、`routine_returnT`）。`Theorems/PushCancel.lean`（`cancel_end` の仮定 `hnp`）。`Theorems/ClampPlace.lean`（`UndoP`、`undoP_of`）。`Theorems/SurfaceFrames.lean`（`OnFrames.cancelAtP`、`OnFrames.stopAt`、`PushPlatform.checkY` を入れた `numbersCheck`、`Numbers.pyC`、`AreaRun.py`。走査: `MovesScan.pushPlat`）。`Smbrta/Syms.lean` と `tools/smb-symbols.txt`: 記号 `SideC`。`Main.lean`: `surface-frames-check` の 1 つの数。

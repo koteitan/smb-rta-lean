@@ -45,6 +45,7 @@ import Theorems.PoleUpd
 import Theorems.PoleUpdCtl
 import Theorems.PoleJump
 import Theorems.Route
+import Theorems.ChainColour
 import Theorems.OpenAfter
 import Theorems.OpenStore
 import Theorems.SideTransitionAll
@@ -5823,10 +5824,60 @@ def searchChkS (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (Z : Sc
     (SoundLoops.forgetS sy nm m0 Z) (SoundLoops.advS sy nm m0) (ScreenPage.envR sy nm m0) (EraseRange.keyL (EraseRange.keyData sy m0 P)) G pre fz RK sq
     RoomLate.sndDot
 
+/-- round 44 (`ChainColour`, no part of the proof): an increment that keeps the low three bits of a byte when it knows them (the effect of `ChainColour.fcSplit` and the
+join of its pieces after the increment) -/
+def aincLow (v : TaintRun.AB) : TaintRun.AM TaintRun.AB := do
+  let r : TaintRun.AB := if v.k &&& 7 == 7 && v.k != 0xFF then { v := (v.v + 1) &&& 7, k := 7 } else v.map1 (· + 1)
+  TaintRun.asetZN r
+  return r
+
+/-- round 44 (`ChainColour`, no part of the proof): `INC zp` with `aincLow` at the handler's increment of the frame counter `q`, the abstract machine's elsewhere -/
+def incFC (E : TaintRun.Env) (q : UInt16) : TaintRun.AM Unit := fun A =>
+  if A.pc == q + 1 then TaintRun.armw E (TaintRun.aZp E) aincLow A else TaintRun.armw E (TaintRun.aZp E) TaintRun.aincV A
+
+/-- round 44 (`ChainColour`, no part of the proof): `BufferRecords.searchB` with the table of the instructions `ops` -/
+def searchBF (P : ScreenPage.Places) (Z : ScreenPage.Aids) (E : TaintRun.Env) (G : RoomPause.Reg) (ops : Array (TaintRun.AM Unit)) (pre : Option UInt16)
+    (fz : List Nat) (RK : List (Machine × List (Nat × UInt8))) : ScreenPage.SearchS :=
+  let Z := RoomPause.aidsP Z G
+  let S0 := RK.flatMap fun q => ScreenPage.startsR q.1 q.2
+  let S := match pre with
+    | some fpc => (S0.flatMap (BufferRecords.preWalk P E ops G fpc)).map (BufferRecords.forgetL fz)
+    | none => S0
+  RoomPause.searchP P Z E ops G (S.foldl (RoomPause.routeP P Z E) {})
+
+/-- round 44 (`ChainColour`, a search, no part of the proof; `gen-proofs` uses it): `recChain` (with the first buffer's bytes, one search per pattern) with the patterns' entries of the frame counter's low
+bits (`ChainColour.lowE`, `starts6F`), the searches with the table `ops` -/
+def recChainF (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : List StepWrites.SState) (L6 keepL : List (List (Nat × UInt8)))
+    (ops : Array (TaintRun.AM Unit)) (kx : List Nat := []) (envX : Option TaintRun.Env := none) :
+    IO (List (List (Nat × UInt8)) × List (List (Nat × UInt8))) := do
+  let P := ScreenPage.placesR sy nmS m0
+  let G := RoomMusic.regM sy m0 nmS T
+  let c := EntryBuffer.ctlI nmS
+  let o := P.offI
+  let fI := ChainColour.fcIdx nmS
+  let pat := fun (lo n : Nat) (B : TaintRun.AS) => (List.range n).filterMap fun j =>
+    let i := lo + j
+    if (B.getK i).isK then some (i, (B.getK i).v) else none
+  let rt0 := (ScreenPage.refR m0).ram.get! P.rtI
+  let isC := fun (v : UInt8) (B : TaintRun.AS) => (B.getK c).isK && (B.getK c).v == v && !ChainRecords.rtOut P rt0 B
+  -- `kx`: more bytes kept apart (the pause byte: the handler tests its bit 0 before the timers and before the mode's routine)
+  let Zk := BufferRecords.noRegs (ChainTimer.zOFT sy nmS m0 keepL)
+  let srch := fun (S : List (List (Nat × UInt8))) => searchBF P { Zk with keep := Zk.keep ++ kx }
+    (envX.getD (ScreenPage.envR sy nmS m0)) G ops (some (BufferRecords.fpcOf sy m0)) (BufferRecords.ptrBytes sy m0) (BufferRecords.starts6 nmS m0 S)
+  let mut e : List TaintRun.AS := []
+  for s in L6 do
+    let es ← IO.lazyPure fun _ => (srch [s]).ends.toList
+    e := e ++ es
+  let gt := ChainTimer.gtI sy m0
+  let ctr := fun (B : TaintRun.AS) => if (B.getK gt).isK then [(gt, (B.getK gt).v)] else []
+  return (((e.filter (isC 0)).map (pat (o + 1) 63)).eraseDups,
+    ((e.filter (isC 6)).map fun B => pat o 1 B ++ pat (o + 1) 63 B ++ pat (o + 64) 64 B ++ ctr B ++ ChainColour.lowE fI B).eraseDups)
+
 /-- round 42: the patterns of a chain's first frame's ends (a search, no part of the proof; walk (iii) of `LoopTime.recCheckB` checks them, and the walks
 (ii) and (vii) walk from them): `M0`, the first buffer's bytes that the ends with the control at 0 of walk (iii)'s search from `L6` know (they join `L`), and
 `M6`, the first buffer's offset and the second buffer's bytes that its ends with the control at 6 know -/
-def recChain (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : List StepWrites.SState) (L6 : List (List (Nat × UInt8))) :
+def recChain (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : List StepWrites.SState) (L6 : List (List (Nat × UInt8)))
+    (keepL : Option (List (List (Nat × UInt8))) := none) (buf1 : Bool := false) (apart : Bool := false) :
     IO (List (List (Nat × UInt8)) × List (List (Nat × UInt8))) := do
   let P := ScreenPage.placesR sy nmS m0
   let G := RoomMusic.regM sy m0 nmS T
@@ -5840,17 +5891,32 @@ def recChain (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : Lis
   -- the search of round 28's walk (iii) (`BufferRecords.searchB`, as `recPatterns`), with the first free bytes kept apart as `LoopTime.walk3B` keeps them
   -- (`ChainRecords.zOF`): its ends give the same patterns as the search of `LoopTime.walk3B` (`buffer-ctl-check FM2 0 d22:oF`), in about 40 s in place of
   -- about 330 s
-  let X ← IO.lazyPure fun _ => BufferRecords.searchB P (BufferRecords.noRegs (ChainRecords.zOF sy nmS m0 L6)) (ScreenPage.envR sy nmS m0) G
-    (some (BufferRecords.fpcOf sy m0)) (BufferRecords.ptrBytes sy m0) (BufferRecords.starts6 nmS m0 L6)
-  let e := X.ends.toList
-  -- `M6`: the first buffer's offset and the second buffer's bytes
-  return (((e.filter (isC 0)).map (pat (o + 1) 63)).eraseDups, ((e.filter (isC 6)).map fun B => pat o 1 B ++ pat (o + 64) 64 B).eraseDups)
+  -- round 44: `keepL`: the patterns whose first free bytes the search keeps apart (default `L6`); `buf1`: the patterns at 6 hold the first buffer's bytes too
+  -- round 44 (`apart`): one search from each pattern of `L6`, their ends together: the kept bytes keep the starts apart, so the ends are those of the search
+  -- from all (`buffer-ctl-check FM2 0 d23w:C` compares them), and the memory is that of the largest search (one search from the 16 patterns of `M6` with the
+  -- first buffer's bytes: 5.9 GB)
+  let srch := fun (S : List (List (Nat × UInt8))) => BufferRecords.searchB P (BufferRecords.noRegs (ChainTimer.zOFT sy nmS m0 (keepL.getD L6)))
+    (ScreenPage.envR sy nmS m0) G (some (BufferRecords.fpcOf sy m0)) (BufferRecords.ptrBytes sy m0) (BufferRecords.starts6 nmS m0 S)
+  let mut e : List TaintRun.AS := []
+  if apart then
+    for s in L6 do
+      let es ← IO.lazyPure fun _ => (srch [s]).ends.toList
+      e := e ++ es
+  else
+    e ← IO.lazyPure fun _ => (srch L6).ends.toList
+  -- `M6`: the first buffer's offset and the second buffer's bytes; round 44: and the game timer's counter when the end knows it (`ChainTimer.gtI`)
+  let gt := ChainTimer.gtI sy m0
+  let ctr := fun (B : TaintRun.AS) => if (B.getK gt).isK then [(gt, (B.getK gt).v)] else []
+  return (((e.filter (isC 0)).map (pat (o + 1) 63)).eraseDups,
+    ((e.filter (isC 6)).map fun B => pat o 1 B ++ (if buf1 then pat (o + 1) 63 B else []) ++ pat (o + 64) 64 B ++ ctr B).eraseDups)
 
 /-- round 28: the patterns of `BufferRecords` (a search, no part of the proof; the walks of `BufferRecords.recCheck` check them). `L`: the bytes of the first screen
 buffer that the ends with the control at 0 of the searches from the control at 0 know; `L6`: the first buffer's offset and the bytes of both buffers that
 their ends with the control at 6 know. Repeated until the ends of the searches from the patterns each know one. -/
-def recPatterns (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : List StepWrites.SState) (verbose : Bool) (rtCut : Bool := false) :
+def recPatterns (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : List StepWrites.SState) (verbose : Bool) (rtCut : Bool := false)
+    (ex : TaintRun.AS → List (Nat × UInt8) := fun _ => []) (anyP : List (List (Nat × UInt8)) → TaintRun.AS → Bool := BufferRecords.anyPat) :
     IO (List (List (Nat × UInt8)) × List (List (Nat × UInt8))) := do
+  -- round 44 (`ChainColour`, measured only): `ex` adds entries to the patterns at 6 (`ChainColour.lowE`), `anyP` is the test of a known pattern at 6
   let P := ScreenPage.placesR sy nmS m0
   let E := ScreenPage.envR sy nmS m0
   let G := RoomMusic.regM sy m0 nmS T
@@ -5869,10 +5935,13 @@ def recPatterns (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : 
   -- round 42 (`rtCut`): the ends with the routine known and not the reference's (the room's last frame) give no pattern (`ChainRecords.fin0R`)
   let isC := fun (v : UInt8) (B : TaintRun.AS) => (B.getK c).isK && (B.getK c).v == v && !(rtCut && ChainRecords.rtOut P (r.ram.get! P.rtI) B)
   let t0 ← IO.monoMsNow
+  -- round 44: the patterns at 6 also hold the game timer's counter when the end knows it (`ChainTimer.gtI`: after the timer's record)
+  let gt := ChainTimer.gtI sy m0
+  let pat6 := fun (B : TaintRun.AS) => pat o (2 * w) B ++ (if (B.getK gt).isK then [(gt, (B.getK gt).v)] else []) ++ ex B
   let X1 ← IO.lazyPure fun _ => BufferRecords.searchB P Z E G none [] [(r, K)]
   let e1 := X1.ends.toList
   let mut L := ((e1.filter (isC 0)).map (pat (o + 1) (w - 1))).eraseDups
-  let mut L6 := ((e1.filter (isC 6)).map (pat o (2 * w))).eraseDups
+  let mut L6 := ((e1.filter (isC 6)).map pat6).eraseDups
   if verbose then IO.println s!"  search (i): {X1.done.size} states, {X1.fails} failures, ends {e1.length} (other {(e1.filter fun B => !isC 0 B && !isC 6 B).length}): L {L.length}, L6 {L6.length} ({(← IO.monoMsNow) - t0} ms)"
   let mut round := 0
   while round < 4 do
@@ -5882,7 +5951,7 @@ def recPatterns (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : 
     let X2 ← IO.lazyPure fun _ => BufferRecords.searchB P (BufferRecords.noRegs Z) E G (some fpc) fz (BufferRecords.starts0 nmS m0 L')
     let e2 := X2.ends.toList
     let n0 := ((e2.filter fun B => isC 0 B && !BufferRecords.anyPat L' B).map (pat (o + 1) (w - 1))).eraseDups
-    let n6 := ((e2.filter fun B => isC 6 B && !BufferRecords.anyPat L6' B).map (pat o (2 * w))).eraseDups
+    let n6 := ((e2.filter fun B => isC 6 B && !anyP L6' B).map pat6).eraseDups
     if verbose then IO.println s!"  round {round}, search (ii): {X2.done.size} states, {X2.fails} failures, ends {e2.length} (other {(e2.filter fun B => !isC 0 B && !isC 6 B).length}); new patterns at 0 {n0.length}, at 6 {n6.length} ({(← IO.monoMsNow) - t0} ms)"
     flush
     if n0.isEmpty && n6.isEmpty then break
@@ -5902,12 +5971,38 @@ state at first control, every run above the top is too short to reach the block'
 theorem room_top_band_check : RoomJoin.topRunV sy ctx 3 [" ++ s!"{repr (roomV0Of sy m0)}" ++ "] = true := by native_decide
 ")
 
-/-- round 42 (measured only): `LoopTime.recCheckB` natively, with the patterns of a chain's first frame's ends (`recChain`) -/
+/-- round 44 (`ChainColour`, a search, no part of the proof): the patterns of `LoopTime.recCheckB` as `gen-proofs` makes them: `L` (with `M0` and `N0`), `L6`, `M6`,
+`N6`; the patterns at 6 hold the frame counter's low bits when the end knows them (`ChainColour.lowE`), and the chain's searches use the increment that keeps
+them (`incFC`, as `ChainColour.fcSplit`), the pause byte kept apart and its bit 0 split at its loads (as `ChainColour.zOFP`, `ChainColour.pzSplit`) -/
+def recAllC (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : List StepWrites.SState) :
+    IO (List (List (Nat × UInt8)) × List (List (Nat × UInt8)) × List (List (Nat × UInt8)) × List (List (Nat × UInt8))) := do
+  let pzI := ChainColour.pzIdx nmS
+  let E := ScreenPage.envR sy nmS m0
+  let (L1, L6) ← recPatterns sy nmS m0 T false true (ex := ChainColour.lowE (ChainColour.fcIdx nmS))
+  let ops' := (TaintRun.aRows E).toArray.set! 0xE6 (incFC E (ChainColour.incAt sy nmS m0))
+  let Ep : TaintRun.Env := { E with splits := E.splits ++ [(pzI, 1)] }
+  let (M0, M6) ← recChainF sy nmS m0 T L6 L6 ops' [pzI] (some Ep)
+  let (N0, N6) ← recChainF sy nmS m0 T M6 (L6 ++ M6) ops' [pzI] (some Ep)
+  -- round 44 (`ChainColour`, the merged patterns): the patterns of `N6` with the same bytes kept apart by the walk (viii) (`ChainColour.zOTF`: the offset, the game timer's counter,
+  -- the frame counter's low bits) are put into one, their common entries, sorted by those bytes: the walk's starts from them are joined anyway, and each part
+  -- of `LoopTime.walk8H` then walks each start once. A pattern with fewer entries covers the same ends (`fin0R`) and the same machines.
+  let P := ScreenPage.placesR sy nmS m0
+  let ks := [P.offI, ChainTimer.gtI sy m0, 2048 + ChainColour.fcIdx nmS]
+  let keyOf := fun (s : List (Nat × UInt8)) => ks.map fun i => (s.find? (·.1 == i)).map (·.2.toNat)
+  let keys := (N6.map keyOf).eraseDups
+  let rank : List (Option Nat) → Nat := fun k => k.foldl (fun (a : Nat) (o : Option Nat) => a * 512 + (match o with | some v => v + 1 | none => 0)) 0
+  let keys := (keys.toArray.qsort fun (a b : List (Option Nat)) => decide (rank a < rank b)).toList
+  let N6 := keys.map fun k =>
+    match N6.filter (keyOf · == k) with
+    | [] => []
+    | s :: rest => s.filter fun p => rest.all fun t => t.contains p
+  return ((L1 ++ M0 ++ N0).eraseDups, L6, M6, N6)
+
+/-- round 42 (measured only): `LoopTime.recCheckB` natively, with the patterns of a chain's first frame's ends (`recChain`); round 44: those of `recAllC` -/
 def recCheckNow (sy : Syms) (nmS : PipeTransitionAll.Names) (m0 : Machine) (T : List StepWrites.SState) (_L _L6 : List (List (Nat × UInt8))) : IO Bool := do
   -- the patterns as `gen-proofs` makes them (the caller's are round 28's)
-  let (L, L6) ← recPatterns sy nmS m0 T false true
-  let (M0, M6) ← recChain sy nmS m0 T L6
-  IO.lazyPure fun _ => LoopTime.recCheckB sy nmS m0 T (L ++ M0).eraseDups (L6, M6)
+  let (L, L6, M6, N6) ← recAllC sy nmS m0 T
+  IO.lazyPure fun _ => LoopTime.recCheckB sy nmS m0 T L (L6, M6, N6)
 
 /-- the private file of `RoomPause` and `RoomMusic`: the room's walk with the six bytes of the pause, the table of the music bytes (found here by a search; the checks do not
 depend on it), the room's walk with the music bytes, and the checks at the room's first control, with the rows of the time made once -/
@@ -5933,10 +6028,11 @@ def genRoomMusic (sy : Syms) (romPath dir : String) : IO Unit := do
   let showT := fun (t : StepWrites.SState) => "[" ++ ", ".intercalate (t.map fun p => s!"({p.1}, ⟨{p.2.v.toNat}, {p.2.k.toNat}⟩)") ++ "]"
   let tab := "[" ++ ",\n  ".intercalate (T.map showT) ++ "]"
   -- round 28: the patterns of the screen buffers for `BufferRecords.recCheck` (`Proof.SiteMusic`)
-  let (rL1, rL6) ← recPatterns sy nmS m0 T false true
   -- round 42: the patterns of a chain's first frame's ends: `M0` joins `L`, and `M6` is the class of a chain's second frame
-  let (rM0, rM6) ← recChain sy nmS m0 T rL6
-  let rL := (rL1 ++ rM0).eraseDups
+  -- round 44: `M6` holds the first buffer's bytes too, so that the walk (vi)'s ends with the control at 0 know the first buffer's records; the patterns of a
+  -- chain's second frame's ends (the ends of the walk (vi), keeping the first free bytes of `L6 ++ M6` apart as the walk (vi) does): `N0` joins `L`, and `N6`
+  -- is the class of a chain's third frame; `ChainColour`: with the frame counter's low bits (`recAllC`)
+  let (rL, rL6, rM6, rN6) ← recAllC sy nmS m0 T
   let showP := fun (L : List (List (Nat × UInt8))) => "[" ++ ",\n  ".intercalate (L.map fun q => "[" ++ ", ".intercalate (q.map fun p => s!"({p.1}, {p.2.toNat})") ++ "]") ++ "]"
   IO.FS.writeFile s!"{dir}/RoomPause.lean" ("import Proof.PipeChangeBound\nimport Proof.PipeChangeEnd\nimport Proof.SideChangeBound\nimport Proof.SideChangeEnd\nimport Proof.ScreenPage\nimport Proof.Rom\nimport Theorems.RoomMusic\n" ++ s!"/-! {privateNote} -/
 open Smbrta Smbrta.Rom
@@ -5962,6 +6058,11 @@ def recL6 : List (List (Nat × UInt8)) :=
 the program `gen-proofs`; the check of `Proof.SiteMusic` does not depend on how they were found -/
 def recM6 : List (List (Nat × UInt8)) :=
   " ++ showP rM6 ++ "
+
+/-- round 44: the patterns of the second screen buffer at a chain's third frame's start (the ends with the control at 6 of the walk (vi)), found by a search of
+the program `gen-proofs`; the check of `Proof.SiteMusic` does not depend on how they were found -/
+def recN6 : List (List (Nat × UInt8)) :=
+  " ++ showP rN6 ++ "
 
 /-- in the rows of the time of the change into the room, a state with control knows that the pause is silent and not paused, knows the noise effect's queue, and has
 its music bytes in a state of the table (the rows made once) -/
@@ -6118,13 +6219,19 @@ theorem buffer_coin_check : BufferCoin.coinCheck sy screenNames ctx = true := by
 screen's buffers known at 0 and at 6, and the checks of `SiteParts` at each state -/
 def genSiteMusic (dir : String) : IO Unit := do
   -- round 30: the four walks of `LoopTime.recCheckB` in four files, which lake builds at the same time; round 38: walk (iii) in two halves (3 and 5);
-  -- round 42: walk (iii) ends in `recL0` or `recM6` (halves of two patterns each), the walk (vii) from `recM6` (6) and the walk (vi) in three parts (7, 8, 9)
+  -- round 42: walk (iii) ends in `recL0` or `recM6` (halves of two patterns each), the walk (vii) from `recM6` (6) and the walk (vi) in three parts (7, 8, 9);
+  -- round 44: no walk (vii): the walk (vi) from all of `recM6` into `recL0` or `recN6`, and the walk (viii) from `recN6` with `Off` where the control is not 6;
+  -- round 44 (`ChainColour`, the merged patterns): each in parts of `LoopTime.partsOf` (the walk (vi): `SiteMusicV0` .. , `LoopTime.part6` patterns each and the rest; the walk (viii):
+  -- `SiteMusicW0` .. , `LoopTime.part8` patterns each and the rest)
+  let dropN := fun (l k : String) (i : Nat) => (List.range i).foldl (fun acc _ => "(" ++ acc ++ ".drop " ++ k ++ ")") l
+  let partE := fun (l k : String) (n i : Nat) => if i < n then "(" ++ dropN l k i ++ ".take " ++ k ++ ")" else dropN l k i
+  let w6 : List (String × String) := (List.range (LoopTime.parts6 + 1)).map fun i =>
+    (s!"V{i}", "LoopTime.walk3B sy screenNames ctx musicTab recL0 (recL6 ++ recM6) " ++ partE "recM6" "LoopTime.part6" LoopTime.parts6 i ++ " recN6")
+  let w8 : List (String × String) := (List.range (LoopTime.parts8 + 1)).map fun i =>
+    (s!"W{i}", "LoopTime.walk8C sy screenNames ctx musicTab " ++ partE "recN6" "LoopTime.part8" LoopTime.parts8 i)
   for (k, c) in [("1", "LoopTime.walk1B sy screenNames ctx musicTab recL0 recL6"), ("2", "LoopTime.walk2B sy screenNames ctx musicTab recL0 recL6"),
       ("3", "LoopTime.walk3B sy screenNames ctx musicTab recL0 recL6 (recL6.take 2) recM6"), ("5", "LoopTime.walk3B sy screenNames ctx musicTab recL0 recL6 (recL6.drop 2) recM6"),
-      ("4", "LoopTime.walk4B sy screenNames ctx musicTab"), ("6", "LoopTime.walk7B sy screenNames ctx musicTab recM6"),
-      ("7", "LoopTime.walk6B sy screenNames ctx musicTab ((ChainRecords.lowOf (ScreenPage.placesR sy screenNames ctx) recM6).take 2)"),
-      ("8", "LoopTime.walk6B sy screenNames ctx musicTab (((ChainRecords.lowOf (ScreenPage.placesR sy screenNames ctx) recM6).drop 2).take 2)"),
-      ("9", "LoopTime.walk6B sy screenNames ctx musicTab ((ChainRecords.lowOf (ScreenPage.placesR sy screenNames ctx) recM6).drop 4)")] do
+      ("4", "LoopTime.walk4B sy screenNames ctx musicTab")] ++ w6 ++ w8 do
     IO.FS.writeFile s!"{dir}/SiteMusic{k}.lean" ("import Proof.RoomPause\nimport Theorems.LoopTime\n" ++ s!"/-! {privateNote} -/\n" ++ "
 open Smbrta Smbrta.Rom
 set_option maxHeartbeats 0
@@ -6132,25 +6239,32 @@ set_option maxHeartbeats 0
 /-- round 30: one of the four walks of `LoopTime.recCheckB`, with the time clamped only at the loops' back jumps -/
 theorem buffer_walk" ++ k ++ " : " ++ c ++ " = true := by native_decide
 ")
-  IO.FS.writeFile s!"{dir}/SiteMusic.lean" ("import Proof.RoomPause\nimport Proof.SiteMusic1\nimport Proof.SiteMusic2\nimport Proof.SiteMusic3\nimport Proof.SiteMusic4\nimport Proof.SiteMusic5\nimport Proof.SiteMusic6\nimport Proof.SiteMusic7\nimport Proof.SiteMusic8\nimport Proof.SiteMusic9\nimport Theorems.LoopTime\n" ++ s!"/-! {privateNote} -/\n" ++ "
+  -- the parts joined: `walk6H_succ` and `walk6H_zero` (`walk8H_succ`, `walk8H_zero`) from the first part to the last
+  let chain := fun (succ zero : String) (ks : List String) => match ks.reverse with
+    | [] => ""
+    | last :: rest => rest.foldl (fun acc k => "(" ++ succ ++ " buffer_walk" ++ k ++ " " ++ acc ++ ")") ("(" ++ zero ++ " buffer_walk" ++ last ++ ")")
+  let imps := String.join ((["1", "2", "3", "4", "5"] ++ w6.map (·.1) ++ w8.map (·.1)).map fun k => "import Proof.SiteMusic" ++ k ++ "\n")
+  let c6 := chain "LoopTime.walk6H_succ" "LoopTime.walk6H_zero" (w6.map (·.1))
+  let c8 := chain "LoopTime.walk8H_succ" "LoopTime.walk8H_zero" (w8.map (·.1))
+  IO.FS.writeFile s!"{dir}/SiteMusic.lean" ("import Proof.RoomPause\n" ++ imps ++ "import Theorems.LoopTime\n" ++ s!"/-! {privateNote} -/\n" ++ "
 open Smbrta Smbrta.Rom
 set_option maxHeartbeats 0
 
 /-- round 30: the parts of `LoopTime.recCheckB` that are not walks -/
-theorem buffer_records_small : LoopTime.recSmall sy screenNames ctx recL0 recL6 recM6 = true := by native_decide
+theorem buffer_records_small : LoopTime.recSmall sy screenNames ctx recL0 recL6 recM6 recN6 = true := by native_decide
 
 /-- round 28: the four walks of `BufferRecords` (the walk of `RoomMusic` with the control known): from the control at 0 the first buffer's offset below 64; the
 high byte of each pointer of an `LDA (zp),Y`, at the screen update's pointer only from the patterns `recL0`, `recL6`; the frame from the control at 0 ends in a
 pattern. Round 29: the walks from the patterns with the time (`RoomLate.recCheckT`). Round 30: all four walks with the time, clamped only at the loops' back
 jumps (`LoopTime.recCheckB`) -/
-theorem buffer_records_check : LoopTime.recCheckB sy screenNames ctx musicTab recL0 (recL6, recM6) = true :=
-  LoopTime.recCheckB_of buffer_records_small buffer_walk1 buffer_walk2 (LoopTime.walk3H_of buffer_walk3 buffer_walk5) buffer_walk4 buffer_walk6
-    (LoopTime.walk6H_of buffer_walk7 buffer_walk8 buffer_walk9)
+theorem buffer_records_check : LoopTime.recCheckB sy screenNames ctx musicTab recL0 (recL6, recM6, recN6) = true :=
+  LoopTime.recCheckB_of buffer_records_small buffer_walk1 buffer_walk2 (LoopTime.walk3H_of buffer_walk3 buffer_walk5) buffer_walk4
+    " ++ c6 ++ " " ++ c8 ++ "
 
 /-- the facts of `RoomMusic` and the check, with the same table -/
 theorem buffer_music : ∃ T L₀ L₆, RoomMusic.Facts sy ctx pipeBoundNames pipeEndData (SideChangeEnd.refs2 sideBoundNames sideEndNames (SideTransition.entry ctx)) screenNames T ∧
     LoopTime.recCheckB sy screenNames ctx T L₀ L₆ = true :=
-  ⟨musicTab, recL0, (recL6, recM6), RoomMusic.factsOf room_music_walk (RoomMusic.startBoth_parts room_starts).2 room_music_derive room_music_refs room_music_rt room_music_bit,
+  ⟨musicTab, recL0, (recL6, recM6, recN6), RoomMusic.factsOf room_music_walk (RoomMusic.startBoth_parts room_starts).2 room_music_derive room_music_refs room_music_rt room_music_bit,
     buffer_records_check⟩
 ")
 
@@ -18299,6 +18413,15 @@ structure FramesCount where
   caseAUndoPN : Nat := 0
   /-- round 44 (measured): frames where the push runs again from the platforms' side collision after a call of it that moved him -/
   pushPlatN : Nat := 0
+  /-- round 45 (measured): frames with an instruction at the entry of a platform's routine from the scroll handler on (against the field `platNo`); frames with case
+  A's premises and `PlatformOff.UndoF` (the field narrowed again asks them) -/
+  platRunN : Nat := 0
+  caseAUndoFN : Nat := 0
+  /-- round 45 (measured, for the next round): counted frames whose end has the side timer at most 1 and the scroll lock 0 but the place byte not
+  (pixel16 − left16) mod 256 (`EndKeep` without its threshold premise); the largest place (pixel16 − left16) and place + 3·(side timer) at a counted frame's start -/
+  endKeepAN : Nat := 0
+  placeMax : Int := -100000
+  phiMax : Int := -100000
 
 def FramesCount.bad (c : FramesCount) : Nat := c.lagMoved + c.one + c.mid + c.move + c.gain + c.impV + c.impF + c.impP + c.boxBad + c.ends + c.movesBad + c.boxM +
   c.lagArr + c.endPaused + c.spare + c.lagUnpaused + c.areaMoved
@@ -18315,7 +18438,7 @@ def spareHits (sy : Syms) (m0 m : Machine) (pad : UInt8) : Nat := Id.run do
   return n
 
 def FramesCount.str (c : FramesCount) : String :=
-  s!"frames {c.frames} (not in control {c.noCtl}, lag {c.lag}, moved on a lag frame {c.lagMoved}, not clean {c.unclean}); FAILS: OneFrame {c.one}, mid {c.mid}, `Frame` move {c.move} gain {c.gain} impedeV {c.impV} impedeF {c.impF} impedeP {c.impP}; kinds: quiet {c.quiet}, block of Left {c.blockL}, hit {c.hit}, mask stop {c.maskStop}; P' held at the edge {c.clamp}; a hit moving right with no push: largest v₂ {c.edgeV}; frames before J {c.boxN}, FAILS {c.boxBad}; OnFrames: Moves {c.moves}, masked {c.masked}, FAILS: end {c.ends}, Moves {c.movesBad} {c.why}, box from the scroll handler {c.boxM}; input at the routine not that of the two ends {c.inDiff}; masked at the mover: the model's speed {c.maskSame}, the speed 0 {c.maskZero}, not Pre ∧ Coll (so MaskStop) {c.maskStopNeed}; frames before J where a vertical byte changes after the scroll handler {c.vMid}; FAILS: lag frames at the player's routine {c.lagArr}, counted frames that end paused {c.endPaused}, frames with a store through an index to a byte of `spareI` {c.spare}, lag frames that end not paused {c.lagUnpaused}, frames that change the area's type, the swimming flag or the change of size {c.areaMoved}; round 28 (measured, not failures): frame starts against `NearM` {c.nearM}, frame starts with the side timer at most 1 and the place byte not pixel − left in [0, 256) {c.placeEq}; round 29 (measured): frames where `nearM` asks more than `NearA` {c.nearMore}; round 35 (measured): frames that come to a store of `SideLoop.Resid` {c.residN}; round 36 (measured): frames without `SideAcross.FactsAt` {c.factsN}; round 37 (measured): frames that start with the scroll lock not 0 {c.lockN}, with the timers' control not 0 {c.timerN}; round 38 (measured): frames with an instruction after the scroll handler's call that is not `AreaCastle.Good` {c.goodN}; round 39 (measured): frames with a store through an index or a pointer to the area data's pointer after the scroll handler's call {c.areaWN}, frames that do not start or end with `AreaInv.Inv` {c.invN}; round 42 (measured): frames that start left of the left edge after a frame that ended with the side timer at the push's value (the old case B of `Moves.stop`) {c.caseBN}; round 43 (measured): frames with the premises of round 42's case A of `Moves.stop` {c.caseAN}, frames where the clamp runs after the scroll handler {c.clampAfterN}, frames where the push runs again after a call of it that moved him {c.pushAgainN}, frames with case A's premises and `PushCancel.Undo` (the narrowed field asks them) {c.caseAUndoN}; round 44 (measured): frames where the clamp runs after the scroll handler and he is right of the left edge there {c.clampRightN}, of them at least 256 − amt₁ px right of it {c.clampFarN}, frames with case A's premises and `ClampPlace.UndoP` (the field narrowed again asks them) {c.caseAUndoPN}, frames where the push runs again from the platforms' side collision after a call of it that moved him {c.pushPlatN}"
+  s!"frames {c.frames} (not in control {c.noCtl}, lag {c.lag}, moved on a lag frame {c.lagMoved}, not clean {c.unclean}); FAILS: OneFrame {c.one}, mid {c.mid}, `Frame` move {c.move} gain {c.gain} impedeV {c.impV} impedeF {c.impF} impedeP {c.impP}; kinds: quiet {c.quiet}, block of Left {c.blockL}, hit {c.hit}, mask stop {c.maskStop}; P' held at the edge {c.clamp}; a hit moving right with no push: largest v₂ {c.edgeV}; frames before J {c.boxN}, FAILS {c.boxBad}; OnFrames: Moves {c.moves}, masked {c.masked}, FAILS: end {c.ends}, Moves {c.movesBad} {c.why}, box from the scroll handler {c.boxM}; input at the routine not that of the two ends {c.inDiff}; masked at the mover: the model's speed {c.maskSame}, the speed 0 {c.maskZero}, not Pre ∧ Coll (so MaskStop) {c.maskStopNeed}; frames before J where a vertical byte changes after the scroll handler {c.vMid}; FAILS: lag frames at the player's routine {c.lagArr}, counted frames that end paused {c.endPaused}, frames with a store through an index to a byte of `spareI` {c.spare}, lag frames that end not paused {c.lagUnpaused}, frames that change the area's type, the swimming flag or the change of size {c.areaMoved}; round 28 (measured, not failures): frame starts against `NearM` {c.nearM}, frame starts with the side timer at most 1 and the place byte not pixel − left in [0, 256) {c.placeEq}; round 29 (measured): frames where `nearM` asks more than `NearA` {c.nearMore}; round 35 (measured): frames that come to a store of `SideLoop.Resid` {c.residN}; round 36 (measured): frames without `SideAcross.FactsAt` {c.factsN}; round 37 (measured): frames that start with the scroll lock not 0 {c.lockN}, with the timers' control not 0 {c.timerN}; round 38 (measured): frames with an instruction after the scroll handler's call that is not `AreaCastle.Good` {c.goodN}; round 39 (measured): frames with a store through an index or a pointer to the area data's pointer after the scroll handler's call {c.areaWN}, frames that do not start or end with `AreaInv.Inv` {c.invN}; round 42 (measured): frames that start left of the left edge after a frame that ended with the side timer at the push's value (the old case B of `Moves.stop`) {c.caseBN}; round 43 (measured): frames with the premises of round 42's case A of `Moves.stop` {c.caseAN}, frames where the clamp runs after the scroll handler {c.clampAfterN}, frames where the push runs again after a call of it that moved him {c.pushAgainN}, frames with case A's premises and `PushCancel.Undo` (the narrowed field asks them) {c.caseAUndoN}; round 44 (measured): frames where the clamp runs after the scroll handler and he is right of the left edge there {c.clampRightN}, of them at least 256 − amt₁ px right of it {c.clampFarN}, frames with case A's premises and `ClampPlace.UndoP` (the field narrowed again asks them) {c.caseAUndoPN}, frames where the push runs again from the platforms' side collision after a call of it that moved him {c.pushPlatN}; round 45 (measured): frames with an instruction at the entry of a platform's routine from the scroll handler on {c.platRunN}, frames with case A's premises and `PlatformOff.UndoF` (the field narrowed again asks them) {c.caseAUndoFN}, counted frames that end with the side timer at most 1 and the scroll lock 0 and the place byte not (pixel − left) mod 256 {c.endKeepAN}, the largest place at a counted frame's start {c.placeMax} px, and of place + 3·(side timer) {c.phiMax}"
 
 /-- One frame from `cur` to `b`, as `SurfaceFrames` states it, where `a` is the machine when the routine of the frame before it ended: `cur` is `a`, or later by `lag` frames. `j` is the frame's number from control, or 0 -/
 def framesOne (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (B : PoleJoin.Box) (a cur b : Machine) (pad : UInt8) (j : Nat) (c0 : FramesCount) : FramesCount := Id.run do
@@ -18333,6 +18456,13 @@ def framesOne (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (B : Pol
         peek cur sy.RunningTimer != peek b sy.RunningTimer then c := { c with lagMoved := c.lagMoved + 1 }
     return c
   if !CtrlKeep.unpausedB sy m0 b then c := { c with endPaused := c.endPaused + 1 }
+  -- round 45 (measured): `EndKeep` at the end without its threshold premise, and the place at the frame's start
+  let SP45 := ScrollRule.places sy m0
+  if decide (b.ram.get! SP45.sideB ≤ 1) && b.ram.get! SP45.lockB == 0 &&
+      (b.ram.get! SP45.pfs).toNat != (ClampSide.pix16 (ClampSide.places sy m0) b + 65536 - ClampSide.edge16 (ClampSide.places sy m0) 0 b) % 256 then
+    c := { c with endKeepAN := c.endKeepAN + 1 }
+  let pl45 : Int := (EdgeStep.pixel16 sy a : Int) - (ScrollRule.left16 SP45 a : Int)
+  c := { c with placeMax := max c.placeMax pl45, phiMax := max c.phiMax (pl45 + 3 * ((a.ram.get! SP45.sideB).toNat : Int)) }
   let some e := framesAt cur pad sy.MoveObjectHorizontally | return { c with move := c.move + 1 }
   let v := sbyte (peek a sy.Player_X_Speed)
   let f : Int := (peek a sy.Player_X_MoveForce).toNat
@@ -18389,6 +18519,8 @@ def framesOne (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (B : Pol
   if ms.clampFar then c := { c with clampFarN := c.clampFarN + 1 }
   if ms.caseAUndoP then c := { c with caseAUndoPN := c.caseAUndoPN + 1 }
   if ms.pushPlat then c := { c with pushPlatN := c.pushPlatN + 1 }
+  if ms.platRun then c := { c with platRunN := c.platRunN + 1 }
+  if ms.caseAUndoF then c := { c with caseAUndoFN := c.caseAUndoFN + 1 }
   if !ms.boxFails.isEmpty then
     c := { c with boxM := c.boxM + 1 }
     for w in ms.boxFails do
@@ -25266,6 +25398,505 @@ def bufferCtlCheck22 (sy : Syms) (romPath : String) (mode : String) : IO UInt32 
     if !ok then okA := false
   return (if okA then 0 else 1)
 
+/-- round 44 (measured only): the modes `d23real` and `d23gpc` of `buffer-ctl-check` (`bufferCtlCheck` passes them here). `d23real`: on real frames of the room
+(the movie's, and own runs from them, small and big, `runs` each, as in `d21chain`), what each frame writes into the first buffer, by the part of the frame: before
+the game timer's routine (the coin's records, the player's colour record), in it (the timer's record), from the colour rotation on (the background colour record);
+with the game timer's counter, the frame counter's low 3 bits and the master timer control at the frame's start. It checks that after a frame that writes the
+timer's record (the colour record) the next 23 (7) frames that run the routine write none, and prints what each place of a chain writes. `d23gpc`: the states of
+the search of walk (i) at the entry of GetPlayerColors, with their callers. No part of the proof. -/
+def bufferCtlCheck23 (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : String) : IO UInt32 := do
+  let cart ← loadCart romPath
+  let m0 := smb11Start sy cart
+  let txt ← IO.FS.readFile (← (← Config.load none).path "disasm")
+  let ls := txt.splitOn "\n"
+  let nmS := ScreenPage.namesOf txt
+  let P := ScreenPage.placesR sy nmS m0
+  let cI := EntryBuffer.ctlI nmS
+  let ev := SideEntryRule.vs sy
+  let ixOf := fun (n : String) => ((PipeTransitionAll.asmValue ls n).getD 0) &&& 0x7FF
+  let gtI := ixOf "GameTimerCtrlTimer"
+  let tcI := ixOf "TimerControl"
+  let fcI := ixOf "FrameCounter"
+  let o := P.offI
+  if mode == "d23real" then
+    let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
+    let mut t := powerOn cart 0
+    let mut seen := false
+    let mut k := 0
+    while k < inputs.size && (!seen || (peek t sy.GameEngineSubroutine).toUInt16 != sy.EngVerticalPipe) do
+      t := runFrame t inputs[k]!
+      seen := seen || controllable sy t
+      k := k + 1
+    while k < inputs.size && !controllable sy t do
+      t := runFrame t inputs[k]!
+      k := k + 1
+    let mut hist : Array Machine := #[t]
+    let mut hin : Array UInt8 := #[]
+    while k < inputs.size && peek t sy.GameEngineSubroutine != ev do
+      hin := hin.push inputs[k]!
+      t := runFrame t inputs[k]!
+      hist := hist.push t
+      k := k + 1
+    let kE := hist.size - 1
+    -- one frame by instructions: the offset after the screen update (at the sound routine's entry), at the game timer's routine's entry, at the colour
+    -- rotation's entry and at the end; the number of entries of GetPlayerColors; the game timer's counter at the timer routine's entry (none: not reached)
+    let parts := fun (m : Machine) (i : UInt8) => Id.run do
+      let tt := m.frame + 1
+      -- the inputs are in the pad's format, as `runFrame` takes them
+      let mut c : Machine := { m with pad := i }
+      let mut n := 0
+      let mut b : Option Nat := none
+      let mut r1 : Option Nat := none
+      let mut r2 : Option Nat := none
+      let mut g : Option Nat := none
+      let mut f : Option Nat := none
+      let mut gpc := 0
+      while n < fuelPerFrame && !(c.frame ≥ tt || c.halted) do
+        if c.pc == sy.SoundEngine && b.isNone then b := some (c.ram.get! o).toNat
+        if c.pc == sy.RunGameTimer && r1.isNone then
+          r1 := some (c.ram.get! o).toNat
+          g := some (c.ram.get! gtI).toNat
+        if c.pc == sy.ColorRotation && r2.isNone then
+          r2 := some (c.ram.get! o).toNat
+          f := some ((c.ram.get! fcI) &&& 7).toNat
+        if c.pc == sy.GetPlayerColors then gpc := gpc + 1
+        c := PipeEntryRule.nxt tt c
+        n := n + 1
+      return (b, r1, r2, (c.ram.get! o).toNat, gpc, g, f, c)
+    let statusA := nmS.ad "PlayerStatus"
+    let big := fun (c : Machine) => poke (poke c sy.PlayerSize 0) statusA 1
+    let mut z : UInt64 := 81993
+    let mut okR := true
+    for (label, mk, nr) in [("movie", fun (c : Machine) => c, 1), ("small", fun (c : Machine) => c, runs), ("big", big, runs)] do
+      -- by the place in a chain (0: the frame at 0 that starts a chain): (coin part, timer part, colour part) → frames
+      let mut atP : Std.HashMap String Nat := {}
+      let mut gpcN := 0
+      let mut badT := 0
+      let mut badC := 0
+      let mut tcSeen : Std.HashMap Nat Nat := {}
+      let mut gtAtTick : Std.HashMap Nat Nat := {}
+      let mut fcAtCol : Std.HashMap Nat Nat := {}
+      let mut frames := 0
+      let mut maxStart : Std.HashMap Nat Nat := {}
+      let mut dbg := 0
+      let mut dbgM := 0
+      for q in List.range nr do
+        let a := if label == "movie" then 0 else 1 + (q * 7) % (kE - 2)
+        let mut c := mk hist[a]!
+        let mut f := 0
+        -- frames (that ran the timer's routine) since the last timer's record and the last colour record
+        let mut sinceT := 1000
+        let mut sinceC := 1000
+        let mut chain := 0
+        while f < (if label == "movie" then kE else 600) && (peek c sy.GameEngineSubroutine).toUInt16 == sy.Eng_PlayerCtrl do
+          z := z ^^^ (z <<< 13)
+          z := z ^^^ (z >>> 7)
+          z := z ^^^ (z <<< 17)
+          let w := ((z >>> 11) &&& 15).toNat
+          let ir : UInt8 := match w with
+              | 0 | 1 | 2 | 3 | 4 | 5 => 0x01
+              | 6 | 7 | 8 => 0x81
+              | 9 | 10 => 0x41
+              | 11 => 0xC1
+              | 12 => 0x02
+              | 13 => 0x82
+              | 14 => 0x00
+              | _ => ((z >>> 20) &&& 0xCF).toUInt8
+          let i : UInt8 := if label == "movie" then hin[f]! else ir
+          let cc := c.ram.get! cI
+          let tc := (c.ram.get! tcI).toNat
+          tcSeen := tcSeen.insert tc (tcSeen.getD tc 0 + 1)
+          let (b, r1, r2, e, gpc, g, fc, c1) := parts c i
+          let _ := c1
+          let c1' := runFrame c i
+          if c1'.ram.get! o != c1.ram.get! o then
+            okR := false
+            if dbgM < 4 then
+              dbgM := dbgM + 1
+              IO.println s!"  mismatch {label} run {q} frame {f}: by instructions offset {c1.ram.get! o}, frame {c1.frame}, pc {hex4 c1.pc}, halted {c1.halted}; runFrame offset {c1'.ram.get! o}, frame {c1'.frame}, pc {hex4 c1'.pc}"
+          gpcN := gpcN + gpc
+          let wc := match b, r1 with | some x, some y => y - x | _, _ => 0
+          let wt := match r1, r2 with | some x, some y => y - x | _, _ => 0
+          let wr := match r2 with | some y => e - y | _ => 0
+          if r1.isSome then
+            sinceT := sinceT + 1
+            if wt > 0 then
+              if sinceT ≤ 23 then badT := badT + 1
+              sinceT := 0
+              let gg := g.getD 999
+              gtAtTick := gtAtTick.insert gg (gtAtTick.getD gg 0 + 1)
+          if r2.isSome then
+            sinceC := sinceC + 1
+            if wr > 0 then
+              if sinceC ≤ 7 then badC := badC + 1
+              sinceC := 0
+              let ff := fc.getD 999
+              fcAtCol := fcAtCol.insert ff (fcAtCol.getD ff 0 + 1)
+          -- the chain's places: the frame at 0 that ends with the control at 6 is place 0
+          let pl := if cc == 6 then chain + 1 else if c1'.ram.get! cI == 6 then 0 else 999
+          if cc == 6 then chain := chain + 1 else chain := 0
+          if pl == 0 && wc == 0 && dbg < 6 then
+            dbg := dbg + 1
+            IO.println s!"  debug {label}: place 0 with no coin part: b {b}, r1 {r1}, r2 {r2}, end offset {e}, offset at the frame's start {(c.ram.get! o).toNat}, control at the end {c1'.ram.get! cI}, pc at the end {hex4 c1'.pc}, routine {peek c sy.GameEngineSubroutine}, pause {c.ram.get! ((nmS.ad "GamePauseStatus") &&& 0x7FF).toNat}"
+          if pl != 999 then
+            let key := s!"place {pl}: coin part {wc}, timer {wt}, colour {wr}, gpc {gpc}, start offset {b.getD 999}, timer counter {(c.ram.get! gtI).toNat}, fc {((c.ram.get! fcI) &&& 7).toNat}"
+            atP := atP.insert key (atP.getD key 0 + 1)
+            let st := b.getD 0
+            maxStart := maxStart.insert pl (Nat.max (maxStart.getD pl 0) st)
+          c := c1'
+          f := f + 1
+          frames := frames + 1
+      IO.println s!"{label} ({nr} runs, {frames} frames): GetPlayerColors entries {gpcN}; timer's record within 23 frames of another {badT}; colour record within 7 of another {badC}"
+      IO.println s!"  master timer control at the frames' starts (value: frames) {(tcSeen.toList.toArray.qsort (fun a b => a.1 < b.1)).toList}"
+      IO.println s!"  the game timer's counter at the timer routine's entry on frames with the timer's record {(gtAtTick.toList.toArray.qsort (fun a b => a.1 < b.1)).toList}; the frame counter's low bits at the colour rotation on frames with the colour record {(fcAtCol.toList.toArray.qsort (fun a b => a.1 < b.1)).toList}"
+      IO.println s!"  the largest offset after the screen update by place {(maxStart.toList.toArray.qsort (fun a b => a.1 < b.1)).toList}"
+      for (key, n) in (atP.toList.toArray.qsort (fun a b => a.1 < b.1)).toList do
+        IO.println s!"    {key}: {n}"
+      flush
+      if badT + badC > 0 then okR := false
+    return (if okR then 0 else 1)
+  if mode == "d23gpc" then
+    let nm := PipeChangeBound.namesOf txt
+    let nx := PipeChangeEnd.namesOf txt
+    let e := PipeTransition.entry m0
+    let T0 ← IO.lazyPure fun _ => PipeChangeEnd.tablesOf sy nx m0
+    let song ← IO.lazyPure fun _ => PipeChangeEnd.songTable nx m0 5327
+    let d0 := PipeChangeEnd.assemble sy nx m0 song T0.2.1 T0.1 T0.2.2.1 T0.2.2.2 0 0
+    let dd ← IO.lazyPure fun _ => PipeChangeEnd.dotsOf d0 e
+    let d : PipeChangeEnd.Data := { d0 with dl := dd.1, dh := dd.2 }
+    let rT ← IO.lazyPure fun _ => PipeChangeEnd.timeRows (PipeChangeEnd.timeCtx sy nm d e) d e
+    let cs := RoomStart.ctlStates sy rT
+    let t0 : StepWrites.SState := (RoomMusic.tabIdx nmS).filterMap fun i =>
+      match cs.map (·.getK i) with
+      | a :: l => some (i, l.foldl TaintRun.AB.join a)
+      | [] => none
+    let T ← musicTable sy m0 nmS t0 false
+    let G := RoomMusic.regM sy m0 nmS T
+    let E := ScreenPage.envR sy nmS m0
+    let r := ScreenPage.refR m0
+    let K := SiteParts.knownMC nmS
+    let t1 ← IO.monoMsNow
+    let X ← IO.lazyPure fun _ => BufferRecords.searchB P (BufferRecords.zO sy nmS m0) E G none [] [(r, K)]
+    let sts := X.done.toList.map (·.2)
+    let atG := sts.filter (·.pc == sy.GetPlayerColors)
+    IO.println s!"walk (i)'s search: {X.done.size} states ({(← IO.monoMsNow) - t1} ms); at GetPlayerColors' entry {atG.length}"
+    let showB := fun (A : TaintRun.AS) (i : Nat) => let b := A.getK i; if b.isK then hex2 b.v else s!"?{hex2 b.k}"
+    let rtI := P.rtI
+    let psI := ((nmS.ad "PlayerStatus") &&& 0x7FF).toNat
+    let efI := ((nmS.ad "Enemy_Flag") &&& 0x7FF).toNat
+    for A in atG.take 12 do
+      let sp := A.s.toNat
+      let stk := (List.range 8).map fun j => showB A (0x100 + ((sp + 1 + j) % 256))
+      IO.println s!"  sp {hex2 A.s}, stack {stk}, routine {showB A rtI}, status {showB A psI}, enemy flags {(List.range 6).map fun j => showB A (efI + j)}, offset {showB A o}"
+    flush
+    return 0
+  if mode.startsWith "d23v8" then
+    -- round 44 (measured only): the walk (viii) of `LoopTime.recCheckB` (`walk8C`) natively with its times, from the patterns as `gen-proofs` makes them
+    -- (`recAllC`): `d23v8:K..`, one digit 1 to 9 per part of `walk8H` (`LoopTime.partsOf LoopTime.part8 LoopTime.parts8`), or `p` for each pattern of `N6`
+    -- alone
+    let ks := ((mode.splitOn ":").getD 1 "1234").toList
+    let nm := PipeChangeBound.namesOf txt
+    let nx := PipeChangeEnd.namesOf txt
+    let e := PipeTransition.entry m0
+    let T0 ← IO.lazyPure fun _ => PipeChangeEnd.tablesOf sy nx m0
+    let song ← IO.lazyPure fun _ => PipeChangeEnd.songTable nx m0 5327
+    let d0 := PipeChangeEnd.assemble sy nx m0 song T0.2.1 T0.1 T0.2.2.1 T0.2.2.2 0 0
+    let dd ← IO.lazyPure fun _ => PipeChangeEnd.dotsOf d0 e
+    let d : PipeChangeEnd.Data := { d0 with dl := dd.1, dh := dd.2 }
+    let rT ← IO.lazyPure fun _ => PipeChangeEnd.timeRows (PipeChangeEnd.timeCtx sy nm d e) d e
+    let cs := RoomStart.ctlStates sy rT
+    let t0 : StepWrites.SState := (RoomMusic.tabIdx nmS).filterMap fun i =>
+      match cs.map (·.getK i) with
+      | a :: l => some (i, l.foldl TaintRun.AB.join a)
+      | [] => none
+    let T ← musicTable sy m0 nmS t0 false
+    let t1 ← IO.monoMsNow
+    let (L, L6, M6, N6) ← recAllC sy nmS m0 T
+    IO.println s!"patterns ({(← IO.monoMsNow) - t1} ms): L {L.length}, L6 {L6.length}, M6 {M6.length}, N6 {N6.length}; N6 offsets {N6.map (ChainRecords.offOf P)}"
+    flush
+    let parts := LoopTime.partsOf LoopTime.part8 LoopTime.parts8 N6
+    let mut okW := true
+    for c in ks do
+      let sel : List (String × List (List (Nat × UInt8))) :=
+        if c == 'p' then (List.range N6.length).map fun i => (s!"pattern {i} (offset {ChainRecords.offOf P (N6.getD i [])})", [N6.getD i []])
+        else match c.toNat - '1'.toNat with
+          | i => if i < parts.length then [(s!"part {i + 1}", parts.getD i [])] else []
+      for (name, S) in sel do
+        let t2 ← IO.monoMsNow
+        let ok ← IO.lazyPure fun _ => LoopTime.walk8C sy nmS m0 T S
+        let st ← IO.FS.readFile "/proc/self/status"
+        let rss := ((st.splitOn "\n").filter fun l => l.startsWith "VmRSS" || l.startsWith "VmHWM").map fun l => l.replace "\t" " "
+        IO.println s!"  LoopTime.walk8C {name}: {S.length} patterns, {ok} ({(← IO.monoMsNow) - t2} ms) {rss}"
+        flush
+        if !ok then okW := false
+    return (if okW then 0 else 1)
+  if mode.startsWith "d23w" then
+    -- round 44 (measured only): the patterns with the game timer's counter (`recPatterns`, `recChain`), and the walks `d23w:K..` natively with their times:
+    -- 1, 2 (walks i, ii), x, y (walk iii's halves), 6 (walk vi from each pattern of `M6` alone), a (walk vi from all of `M6`)
+    let ks := ((mode.splitOn ":").getD 1 "").toList
+    let gt := ChainTimer.gtI sy m0
+    IO.println s!"the game timer's counter: index {gt} from the ROM, {gtI} from the disassembly"
+    let nm := PipeChangeBound.namesOf txt
+    let nx := PipeChangeEnd.namesOf txt
+    let e := PipeTransition.entry m0
+    let T0 ← IO.lazyPure fun _ => PipeChangeEnd.tablesOf sy nx m0
+    let song ← IO.lazyPure fun _ => PipeChangeEnd.songTable nx m0 5327
+    let d0 := PipeChangeEnd.assemble sy nx m0 song T0.2.1 T0.1 T0.2.2.1 T0.2.2.2 0 0
+    let dd ← IO.lazyPure fun _ => PipeChangeEnd.dotsOf d0 e
+    let d : PipeChangeEnd.Data := { d0 with dl := dd.1, dh := dd.2 }
+    let rT ← IO.lazyPure fun _ => PipeChangeEnd.timeRows (PipeChangeEnd.timeCtx sy nm d e) d e
+    let cs := RoomStart.ctlStates sy rT
+    let t0 : StepWrites.SState := (RoomMusic.tabIdx nmS).filterMap fun i =>
+      match cs.map (·.getK i) with
+      | a :: l => some (i, l.foldl TaintRun.AB.join a)
+      | [] => none
+    let T ← musicTable sy m0 nmS t0 false
+    let t1 ← IO.monoMsNow
+    let (L, L6) ← recPatterns sy nmS m0 T false true
+    let (M0, M6) ← recChain sy nmS m0 T L6
+    let ctrOf := fun (s : List (Nat × UInt8)) => ((s.find? (·.1 == gt)).map (·.2.toNat))
+    IO.println s!"patterns ({(← IO.monoMsNow) - t1} ms): L {L.length}, L6 {L6.length}, M0 {M0.length} ({(M0.filter fun s => !L.contains s).length} new), M6 {M6.length}"
+    IO.println s!"  L6 (offset, counter): {L6.map fun s => (ChainRecords.offOf P s, ctrOf s)}"
+    IO.println s!"  M6 (offset, counter): {M6.map fun s => (ChainRecords.offOf P s, ctrOf s)}"
+    flush
+    let L := (L ++ M0).eraseDups
+    -- round 44 (plan B): the classes at the ends of the walk (vi) (`recChain` from `M6`): `N0` (the control at 0, joins `L`) and `N6` (at 6, a chain's third frame)
+    let (N0, N6) ← if ks.any (fun c => "nvVWXY8z".contains c) then recChain sy nmS m0 T M6 else pure ([], [])
+    if ks.any (fun c => "nvVWXY8z".contains c) then
+      let P := ScreenPage.placesR sy nmS m0
+      IO.println s!"  N0 {N0.length} ({(N0.filter fun s => !L.contains s).length} new), N6 {N6.length}: (offset, counter) {N6.map fun s => (ChainRecords.offOf P s, ctrOf s)} ({(← IO.monoMsNow) - t1} ms)"
+      -- the ends of the walk (ii)'s search from `N0` that are in no pattern of `L ++ N0` (control 0) or `L6` (control 6)
+      let E := ScreenPage.envR sy nmS m0
+      let G := RoomMusic.regM sy m0 nmS T
+      let c := EntryBuffer.ctlI nmS
+      let LN := (L ++ N0).eraseDups
+      let X2 ← IO.lazyPure fun _ => BufferRecords.searchB P (BufferRecords.noRegs (BufferRecords.zO sy nmS m0)) E G (some (BufferRecords.fpcOf sy m0))
+        (BufferRecords.ptrBytes sy m0) (BufferRecords.starts0 nmS m0 N0)
+      let e2 := X2.ends.toList
+      let rt0 := (ScreenPage.refR m0).ram.get! P.rtI
+      let isC := fun (v : UInt8) (B : TaintRun.AS) => (B.getK c).isK && (B.getK c).v == v && !ChainRecords.rtOut P rt0 B
+      IO.println s!"  walk (ii)'s search from N0: {X2.done.size} states, ends {e2.length}; at 0 in no pattern {(e2.filter fun B => isC 0 B && !BufferRecords.anyPat LN B).length}, at 6 in no pattern {(e2.filter fun B => isC 6 B && !BufferRecords.anyPat L6 B).length}, other {(e2.filter fun B => !isC 0 B && !isC 6 B).length}"
+      flush
+    let LN := (L ++ N0).eraseDups
+    -- round 44 (plan B''): `M6b` = `M6` with the first buffer's bytes (`recChain` with `buf1`), and the classes `N0b`, `N6b` at the ends of the walk (vi) from it,
+    -- whose search keeps the first free bytes of `L6 ++ M6b` apart; `whole`: the pattern knows every record's header and length up to the end mark
+    let P0 := ScreenPage.placesR sy nmS m0
+    let whole := fun (q : List (Nat × UInt8)) => Id.run do
+      let get := fun (j : Nat) => (q.find? (·.1 == P0.offI + 1 + j)).map (·.2)
+      let mut pos := 0
+      let mut ok := false
+      let mut n := 0
+      while n < 40 do
+        n := n + 1
+        match get pos, get (pos + 2) with
+        | some 0, _ => ok := true; break
+        | some _, some c => pos := pos + 3 + (if c &&& 0x40 != 0 then 1 else (c &&& 0x3F).toNat)
+        | _, _ => break
+      return ok
+    let bOn := ks.any (fun c => "BCGPQRS9Zjk".contains c)
+    let M6b ← if bOn then (do let r ← recChain sy nmS m0 T L6 none true; pure r.2) else pure []
+    let (N0b, N6b) ← if bOn then recChain sy nmS m0 T M6b (some (L6 ++ M6b)) true (!ks.contains 'C') else pure ([], [])
+    if ks.contains 'C' then
+      -- round 44 (measured only): the classes from one search per pattern of `M6b` (`recChain`'s `apart`), against the one search from all
+      let tc ← IO.monoMsNow
+      let (N0a, N6a) ← recChain sy nmS m0 T M6b (some (L6 ++ M6b)) true true
+      let same := fun (A B : List (List (Nat × UInt8))) => A.all (B.contains ·) && B.all (A.contains ·)
+      IO.println s!"  apart: N0 {N0a.length}, N6 {N6a.length} ({(← IO.monoMsNow) - tc} ms); the same as from one search: N0 {same N0a N0b}, N6 {same N6a N6b}"
+      flush
+    let LNb := (L ++ N0b).eraseDups
+    if bOn then
+      IO.println s!"  plan B'': M6b {M6b.length} (whole {(M6b.filter whole).length}): (offset, counter) {M6b.map fun s => (ChainRecords.offOf P0 s, ctrOf s)}"
+      IO.println s!"  N0b {N0b.length} (whole {(N0b.filter whole).length}), N6b {N6b.length} (whole {(N6b.filter whole).length}): (offset, counter) {N6b.map fun s => (ChainRecords.offOf P0 s, ctrOf s)} ({(← IO.monoMsNow) - t1} ms)"
+      if ks.contains 'B' then
+        let E := ScreenPage.envR sy nmS m0
+        let G := RoomMusic.regM sy m0 nmS T
+        let c := EntryBuffer.ctlI nmS
+        let X2 ← IO.lazyPure fun _ => BufferRecords.searchB P0 (BufferRecords.noRegs (BufferRecords.zO sy nmS m0)) E G (some (BufferRecords.fpcOf sy m0))
+          (BufferRecords.ptrBytes sy m0) (BufferRecords.starts0 nmS m0 N0b)
+        let e2 := X2.ends.toList
+        let rt0 := (ScreenPage.refR m0).ram.get! P0.rtI
+        let isC := fun (v : UInt8) (B : TaintRun.AS) => (B.getK c).isK && (B.getK c).v == v && !ChainRecords.rtOut P0 rt0 B
+        IO.println s!"  walk (ii)'s search from N0b: {X2.done.size} states, ends {e2.length}; at 0 in no pattern of L ++ N0b {(e2.filter fun B => isC 0 B && !BufferRecords.anyPat LNb B).length}, at 6 in no pattern of L6 {(e2.filter fun B => isC 6 B && !BufferRecords.anyPat L6 B).length}, other {(e2.filter fun B => !isC 0 B && !isC 6 B).length} ({(← IO.monoMsNow) - t1} ms)"
+        flush
+    if ks.contains 'z' then
+      -- round 44 (debug): the screen update's walk (`BufferRecords.preWalk`) from each pattern of `N0` and of `M0`, path by path: the states at its end, the
+      -- steps, the failures, and the pattern's offsets with known bytes
+      let P := ScreenPage.placesR sy nmS m0
+      let E := ScreenPage.envR sy nmS m0
+      let G := RoomMusic.regM sy m0 nmS T
+      let ops := (TaintRun.aRows E).toArray
+      let fpc := BufferRecords.fpcOf sy m0
+      for (lab, LL) in [("N0", N0), ("M0", M0)] do
+        for s in LL do
+          let S0 := (BufferRecords.starts0 nmS m0 [s]).flatMap fun q => ScreenPage.startsR q.1 q.2
+          let mut out := 0
+          let mut fails := 0
+          let mut other := 0
+          let mut n := 0
+          let mut stack := S0
+          let mut lastPc : UInt16 := 0
+          while n < 100000 do
+            match stack with
+            | [] => break
+            | A :: rest =>
+              stack := rest
+              n := n + 1
+              for r in RoomPause.pstep P E ops G A do
+                match r with
+                | none =>
+                  fails := fails + 1
+                  lastPc := A.pc
+                | some B =>
+                  if B.k == A.k then
+                    if B.pc == fpc then out := out + 1 else stack := B :: stack
+                  else other := other + 1
+          IO.println s!"  {lab} pattern (bytes {s.length}, first {s.take 3}, last {s.getLast?}): preWalk ends {out}, steps {n}, failures {fails} (last at {hex4 lastPc}), other kind {other}"
+      flush
+    if ks.contains 'G' then
+      -- round 44 (measured only): the search of the walk (viii) from the patterns of `N6b`, by the first buffer's offset at the start: the states at the three
+      -- places that use the offset where it may be 64 or more, and the states at GetPlayerColors' entry, with their callers (the stack's return addresses)
+      let P := ScreenPage.placesR sy nmS m0
+      let E := ScreenPage.envR sy nmS m0
+      let G := RoomMusic.regM sy m0 nmS T
+      let Z := RoomLate.fixCuts m0 (BufferRecords.noRegs (ScreenPage.aidsOf sy nmS m0))
+      let sd := EraseRange.splitData sy m0 P
+      let SD := SoundLoops.sndData sy nmS m0
+      let ZS := SoundLoops.aidsS sy nmS m0 (EraseRange.aidsV sy m0 P Z)
+      let showB := fun (A : TaintRun.AS) (i : Nat) => let b := A.getK i; if b.isK then hex2 b.v else s!"?{hex2 b.k}/{hex2 (b.v &&& b.k)}"
+      let psI := ((nmS.ad "PlayerStatus") &&& 0x7FF).toNat
+      for o0 in (N6b.map (ChainRecords.offOf P0)).eraseDups do
+        let grp := N6b.filter fun s => ChainRecords.offOf P0 s == o0
+        let tg ← IO.monoMsNow
+        let X ← IO.lazyPure fun _ => EraseRange.searchBV (SoundLoops.splitS sd SD) (EraseRange.rulesOf sy m0 P ZS) P ZS (SoundLoops.forgetS sy nmS m0 Z)
+          (SoundLoops.advS sy nmS m0) E (EraseRange.keyL (EraseRange.keyData sy m0 P)) G (some (BufferRecords.fpcOf sy m0)) (BufferRecords.ptrBytes sy m0)
+          (LoopTime.starts6S sy nmS m0 grp) LoopTime.noQ RoomLate.sndDot
+        let sts := X.done.toList.map (·.2)
+        let bad := sts.filter fun A => P.offAt.contains A.pc && (A.getK P.offI).maxv.toNat ≥ 64
+        let atG := sts.filter (·.pc == sy.GetPlayerColors)
+        IO.println s!"  N6b offset {o0} ({grp.length} patterns, counters {grp.map ctrOf}): {X.done.size} states ({(← IO.monoMsNow) - tg} ms); offset 64 or more at {P.offAt.map fun q => (hex4 q, (bad.filter (·.pc == q)).length)}; at GetPlayerColors {atG.length}"
+        for A in (bad.take 6 ++ atG.take 4) do
+          let sp := A.s.toNat
+          let stk := (List.range 8).map fun j => showB A (0x100 + ((sp + 1 + j) % 256))
+          IO.println s!"    pc {hex4 A.pc}, offset {(A.getK P.offI).minv}..{(A.getK P.offI).maxv}, sp {hex2 A.s}, stack {stk}, status {showB A psI}, counter {showB A gt}, frame counter {showB A fcI}"
+        flush
+    if ks.contains 'F' then
+      -- round 44 (`ChainColour`, measured only): the patterns with the frame counter's low bits (`ChainColour.lowE`), the searches with the increment that keeps
+      -- them (`incFC`, the effect of `ChainColour.fcSplit`); then the search of a chain's third frame from `N6F` with the walk (vi)'s kept bytes: the states at
+      -- the three places that use the offset where it may be 64 or more (the first ones: the step masks the offset there), the states at GetPlayerColors,
+      -- and the ends
+      let P := ScreenPage.placesR sy nmS m0
+      let E := ScreenPage.envR sy nmS m0
+      let G := RoomMusic.regM sy m0 nmS T
+      let fI := ChainColour.fcIdx nmS
+      let q := ChainColour.incAt sy nmS m0
+      IO.println s!"  ChainColour: the frame counter {fI} ({fcI} from the disassembly), its increment at {hex4 q}"
+      let ops' := (TaintRun.aRows E).toArray.set! 0xE6 (incFC E q)
+      -- the pause byte kept apart (option `p`): the handler's two tests of its bit 0 then agree
+      let pzI := ((nmS.ad "GamePauseStatus") &&& 0x7FF).toNat
+      let kx : List Nat := if ks.contains 'p' then [pzI] else []
+      -- option `q`: the pause byte's bit 0 split at each load of it (so that the handler's two tests agree in each piece)
+      let E := if ks.contains 'q' then { E with splits := E.splits ++ [(pzI, 1)] } else E
+      let fcOf := fun (s : List (Nat × UInt8)) => ((s.find? (·.1 == 2048 + fI)).map (·.2.toNat))
+      let recs := fun (get : Nat → Option UInt8) => Id.run do
+        let mut pos := 0
+        let mut out : List Nat := []
+        let mut n := 0
+        while n < 40 do
+          n := n + 1
+          match get pos, get (pos + 2) with
+          | some 0, _ => break
+          | some _, some c =>
+            let l := 3 + (if c &&& 0x40 != 0 then 1 else (c &&& 0x3F).toNat)
+            out := out ++ [l]
+            pos := pos + l
+          | _, _ => out := out ++ [0]; break
+        return out
+      let recOfP := fun (s : List (Nat × UInt8)) => recs fun j => (s.find? (·.1 == P0.offI + 1 + j)).map (·.2)
+      let recOfS := fun (A : TaintRun.AS) => recs fun j => let b := A.getK (P0.offI + 1 + j); if b.isK then some b.v else none
+      let tF ← IO.monoMsNow
+      let (_, L6F) ← recPatterns sy nmS m0 T false true (ex := ChainColour.lowE fI)
+      IO.println s!"  L6F {L6F.length}: (offset, counter, fc) {L6F.map fun s => (ChainRecords.offOf P0 s, ctrOf s, fcOf s)} ({(← IO.monoMsNow) - tF} ms)"
+      flush
+      let (M0F, M6F) ← recChainF sy nmS m0 T L6F L6F ops' kx (some E)
+      IO.println s!"  M0F {M0F.length}, M6F {M6F.length}: (offset, counter, fc, records) {M6F.map fun s => (ChainRecords.offOf P0 s, ctrOf s, fcOf s, recOfP s)} ({(← IO.monoMsNow) - tF} ms)"
+      flush
+      let (N0F, N6F) ← recChainF sy nmS m0 T M6F (L6F ++ M6F) ops' kx (some E)
+      IO.println s!"  N0F {N0F.length}, N6F {N6F.length}: (offset, counter, fc, records) {N6F.map fun s => (ChainRecords.offOf P0 s, ctrOf s, fcOf s, recOfP s)} ({(← IO.monoMsNow) - tF} ms)"
+      flush
+      let c := EntryBuffer.ctlI nmS
+      let rt0 := (ScreenPage.refR m0).ram.get! P0.rtI
+      let isC := fun (v : UInt8) (B : TaintRun.AS) => (B.getK c).isK && (B.getK c).v == v && !ChainRecords.rtOut P0 rt0 B
+      let mut badAll := 0
+      for o0 in (N6F.map (ChainRecords.offOf P0)).eraseDups do
+        let grp := N6F.filter fun s => ChainRecords.offOf P0 s == o0
+        let tg ← IO.monoMsNow
+        -- option `l`: the lighter keep of a chain's third frame (nothing is asked at its end): the offset, the control, the game timer's counter
+        -- (`ChainTimer.zOT`), the frame counter and the pause byte (`kx`); else the walk (vi)'s keep with the first free bytes
+        let Z3 := if ks.contains 'l' then BufferRecords.noRegs (ChainTimer.zOT sy nmS m0) else BufferRecords.noRegs (ChainTimer.zOFT sy nmS m0 (L6F ++ M6F ++ N6F))
+        let k3 := if ks.contains 'l' then [fI] ++ kx else kx
+        let X ← IO.lazyPure fun _ => searchBF P { Z3 with keep := Z3.keep ++ k3 } E G ops' (some (BufferRecords.fpcOf sy m0))
+          (BufferRecords.ptrBytes sy m0) (BufferRecords.starts6 nmS m0 grp)
+        let sts := X.done.toList.map (·.2)
+        let bad0 := sts.filter fun A => P.offAt.contains A.pc && (A.getK P.offI).maxv.toNat ≥ 64
+        -- the states with the control known at 6 (a coin earlier in the frame) apart
+        let isK6 := fun (A : TaintRun.AS) => (A.getK c).isK && (A.getK c).v == 6
+        let bad := bad0.filter fun A => !isK6 A
+        IO.println s!"    with the control known at 6: {(bad0.filter isK6).length} (offsets {(bad0.filter isK6).map fun A => ((A.getK P.offI).minv, (A.getK P.offI).maxv)})"
+        badAll := badAll + bad.length
+        let atG := sts.filter (·.pc == sy.GetPlayerColors)
+        let e3 := X.ends.toList
+        let o6 := (e3.filter (isC 6)).map fun B => ((B.getK P.offI).minv.toNat, (B.getK P.offI).maxv.toNat)
+        IO.println s!"  N6F offset {o0} ({grp.length} patterns, (counter, fc) {grp.map fun s => (ctrOf s, fcOf s)}): {X.done.size} states, {X.fails} failures ({(← IO.monoMsNow) - tg} ms); offset 64 or more at {P.offAt.map fun q => (hex4 q, (bad.filter (·.pc == q)).length)}; at GetPlayerColors {atG.length} (offsets {atG.map fun A => ((A.getK P.offI).minv, (A.getK P.offI).maxv)}); ends at 0 {(e3.filter (isC 0)).length}, at 6 {o6.length} (offsets {o6.eraseDups}), other {(e3.filter fun B => !isC 0 B && !isC 6 B).length}"
+        for A in bad.take 6 do
+          let sp := A.s.toNat
+          let stk := (List.range 6).map fun j => let b := A.getK (0x100 + ((sp + 1 + j) % 256)); if b.isK then hex2 b.v else "?"
+          IO.println s!"    pc {hex4 A.pc}, offset {(A.getK P.offI).minv}..{(A.getK P.offI).maxv}, stack {stk}, records {recOfS A}, counter {(A.getK gt).k}/{(A.getK gt).v}, fc {(A.getK fI).k}/{(A.getK fI).v}"
+        flush
+      IO.println s!"  ChainColour: states with the offset 64 or more at a place that uses it: {badAll} ({(← IO.monoMsNow) - tF} ms)"
+      flush
+    let mut okW := true
+    for k in ks do
+      if "nzBCGFpql".contains k then continue
+      if k == '6' then
+        for s in M6 do
+          let t2 ← IO.monoMsNow
+          let ok ← IO.lazyPure fun _ => LoopTime.walk6B sy nmS m0 T [s]
+          IO.println s!"  walk (vi) from the pattern (offset {ChainRecords.offOf P s}, counter {ctrOf s}): {ok} ({(← IO.monoMsNow) - t2} ms)"
+          flush
+          if !ok then okW := false
+      else
+        let t2 ← IO.monoMsNow
+        let ok ← IO.lazyPure fun _ => match k with
+          | '1' => LoopTime.walk1B sy nmS m0 T L L6
+          | '2' => LoopTime.walk2B sy nmS m0 T L L6
+          | 'x' => LoopTime.walk3B sy nmS m0 T L L6 (L6.take 2) M6
+          | 'y' => LoopTime.walk3B sy nmS m0 T L L6 (L6.drop 2) M6
+          | 'a' => LoopTime.walk6B sy nmS m0 T M6
+          -- round 44 (plan B): the walk (vi) as `walk3B` from `M6` with the classes `L ++ N0`, `N6` at its end (all, and parts of 3);
+          -- the walk (viii) from `N6`; the walk (ii) from `L ++ N0`
+          | 'v' => LoopTime.walk3B sy nmS m0 T LN M6 M6 N6
+          | 'V' => LoopTime.walk3B sy nmS m0 T LN M6 (M6.take 3) N6
+          | 'W' => LoopTime.walk3B sy nmS m0 T LN M6 ((M6.drop 3).take 3) N6
+          | 'X' => LoopTime.walk3B sy nmS m0 T LN M6 (M6.drop 6) N6
+          | '8' => LoopTime.walk8B sy nmS m0 T N6
+          | 'Y' => LoopTime.walk2B sy nmS m0 T LN L6
+          -- plan B'': the walk (vi) from parts of `M6b` (the search keeps the first free bytes of `L6 ++ M6b` apart) into `L ++ N0b` or `N6b`; the walk (viii)
+          -- from `N6b`; the walk (ii) from `L ++ N0b`; the walk (iii) halves into `M6b`
+          | 'P' => LoopTime.walk3B sy nmS m0 T LNb (L6 ++ M6b) (M6b.take 4) N6b
+          | 'Q' => LoopTime.walk3B sy nmS m0 T LNb (L6 ++ M6b) ((M6b.drop 4).take 4) N6b
+          | 'R' => LoopTime.walk3B sy nmS m0 T LNb (L6 ++ M6b) (M6b.drop 8) N6b
+          | '9' => LoopTime.walk8B sy nmS m0 T N6b
+          | 'Z' => LoopTime.walk2B sy nmS m0 T LNb L6
+          | 'j' => LoopTime.walk3B sy nmS m0 T LNb L6 (L6.take 2) M6b
+          | 'k' => LoopTime.walk3B sy nmS m0 T LNb L6 (L6.drop 2) M6b
+          | _ => LoopTime.walk4B sy nmS m0 T
+        IO.println s!"  walk {k}: {ok} ({(← IO.monoMsNow) - t2} ms)"
+        flush
+        if !ok then okW := false
+    return (if okW then 0 else 1)
+  IO.println s!"unknown mode {mode}"
+  return 1
+
 /-- round 23: the control of the screen's buffers in the room (`BufferControl`, `buffer₂`), on real frames and in walks. `real`: the movie's room and own runs (small
 and big, from the movie's frames in the room; kind 0 random, kind 1 from the last 60 frames before the entry, with jumps); `walk`: the buffer's walk from a frame that
 starts with the control at 0 and at 6; `keep`: the two checks of `BufferControl`; `rows`: what the rows of the first change know; `sites`: the parts of `SiteOK` on
@@ -26280,6 +26911,9 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
   if mode.startsWith "d22" then
     -- round 42: the measured mode `d22:S` (the ends of walk (iii) as patterns, and the walks from them)
     return ← bufferCtlCheck22 sy romPath mode
+  if mode.startsWith "d23" then
+    -- round 44: the measured modes `d23real`, `d23gpc`
+    return ← bufferCtlCheck23 sy romPath fm2 runs mode
   if mode == "d20real" then
     -- round 38 (measured only): the four fields `roomOff₆`, `roomReads`, `roomLateU`, `roomLateS` on real frames of the room (the movie's, and own runs from
     -- them, small and big, `runs` each, as in `recreal`): the frames each is asked on, what it depends on, and the largest values
@@ -26417,9 +27051,14 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
     let T ← musicTable sy m0 nmS t0 false
     let (L, L6) ← recPatterns sy nmS m0 T false true
     -- round 42: with 3, x, y or 7 the patterns of a chain's first frame's ends too (`recChain`: `M0` joins `L`), as the proof has them
-    let (M0, M6) ← if ks.any (fun c => "3xy76pqr".contains c) then recChain sy nmS m0 T L6 else pure ([], [])
+    let (M0, M6) ← if ks.any (fun c => "23xy76pqrst8".contains c) then recChain sy nmS m0 T L6 none true else pure ([], [])
     if !M6.isEmpty then IO.println s!"  M6: {M6.length} patterns, offsets {M6.map (ChainRecords.offOf P)}; below offTop {(ChainRecords.lowOf P M6).length}"
+    -- round 44: with 2, 3, x, y, 6, p, q, r, s, t or 8 the patterns of a chain's second frame's ends too (`recChain` from `M6`: `N0` joins `L`, `N6` at 6),
+    -- as the proof has them
+    let (N0, N6) ← if ks.any (fun c => "23xy6pqrst8".contains c) then recChain sy nmS m0 T M6 (some (L6 ++ M6)) true true else pure ([], [])
+    if !N6.isEmpty then IO.println s!"  N0: {N0.length} patterns; N6: {N6.length} patterns, offsets {N6.map (ChainRecords.offOf P)}"
     let L := if M0.isEmpty then L else (L ++ M0).eraseDups
+    let L := if N0.isEmpty then L else (L ++ N0).eraseDups
     let mut okW := true
     for k in ks do
       let t1 ← IO.monoMsNow
@@ -26446,10 +27085,14 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
               (LoopTime.stR sy nmS m0) (LoopTime.rtR sy nmS m0)) (LoopTime.scrQ sy m0)
         | 'x' => LoopTime.walk3B sy nmS m0 T L L6 (L6.take 2) M6
         | 'y' => LoopTime.walk3B sy nmS m0 T L L6 (L6.drop 2) M6
-        | '6' => LoopTime.walk6H sy nmS m0 T M6
-        | 'p' => LoopTime.walk6B sy nmS m0 T ((ChainRecords.lowOf P M6).take 2)
-        | 'q' => LoopTime.walk6B sy nmS m0 T (((ChainRecords.lowOf P M6).drop 2).take 2)
-        | 'r' => LoopTime.walk6B sy nmS m0 T ((ChainRecords.lowOf P M6).drop 4)
+        | '6' => LoopTime.walk6H sy nmS m0 T LoopTime.part6 LoopTime.parts6 L (L6 ++ M6) M6 N6
+        -- round 44: the three parts of the walk (vi), from all of `M6` into `L` or `N6`; the walk (viii) from `N6`
+        | 'p' => LoopTime.walk3B sy nmS m0 T L (L6 ++ M6) (M6.take LoopTime.part6) N6
+        | 'q' => LoopTime.walk3B sy nmS m0 T L (L6 ++ M6) ((M6.drop LoopTime.part6).take LoopTime.part6) N6
+        | 'r' => LoopTime.walk3B sy nmS m0 T L (L6 ++ M6) (((M6.drop LoopTime.part6).drop LoopTime.part6).take LoopTime.part6) N6
+        | 's' => LoopTime.walk3B sy nmS m0 T L (L6 ++ M6) ((((M6.drop LoopTime.part6).drop LoopTime.part6).drop LoopTime.part6).take LoopTime.part6) N6
+        | 't' => LoopTime.walk3B sy nmS m0 T L (L6 ++ M6) ((((M6.drop LoopTime.part6).drop LoopTime.part6).drop LoopTime.part6).drop LoopTime.part6) N6
+        | '8' => LoopTime.walk8B sy nmS m0 T N6
         | 'b' => -- round 37's walk (iii)
           LoopTime.walkChk sy nmS m0 (RoomLate.fixCuts m0 (BufferRecords.noRegs (BufferRecords.zOC sy nmS m0))) (RoomMusic.regM sy m0 nmS T)
             (some (BufferRecords.fpcOf sy m0)) (BufferRecords.ptrBytes sy m0) (LoopTime.starts6S sy nmS m0 L6)
@@ -26697,11 +27340,12 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
       | [] => none
     let T ← musicTable sy m0 nmS t0 false
     -- round 42: the patterns as `gen-proofs` makes them: `L` with the patterns `M0` of a chain's first frame's ends, `L6`, and `M6` (a chain's second frame)
-    let (L1, L6) ← recPatterns sy nmS m0 T false true
-    let (M0, M6) ← recChain sy nmS m0 T L6
-    let L := (L1 ++ M0).eraseDups
-    IO.println s!"the patterns: L {L.length} ({L1.length} and M0 {M0.length}), L6 {L6.length}, M6 {M6.length}"
-    let inP := fun (LL : List (List (Nat × UInt8))) (c : Machine) => LL.any fun q => q.all fun p => c.ram.get! p.1 == p.2
+    -- round 44 (`ChainColour`): with the frame counter's low bits, as `genRoomMusic` (`recAllC`); `L` holds `M0` and `N0`, `N6` is a chain's third frame
+    let (L, L6, M6, N6) ← recAllC sy nmS m0 T
+    IO.println s!"the patterns: L {L.length}, L6 {L6.length}, M6 {M6.length}, N6 {N6.length}"
+    -- round 44: an entry `2048 + i` is the low three bits of byte `i` (`BufferRecords.PV`)
+    let inP := fun (LL : List (List (Nat × UInt8))) (c : Machine) => LL.any fun q => q.all fun p =>
+      if p.1 < 2048 then c.ram.get! p.1 == p.2 else (c.ram.get! (p.1 - 2048) &&& 7) == p.2
     let inputs := alignInputs (parseFm2 (← IO.FS.readFile fm2))
     let mut t := powerOn cart 0
     let mut seen := false
@@ -26720,7 +27364,7 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
       k := k + 1
     let kE := hist.size - 1
     -- the movie's frames: frame q of the room, q ≥ 1, after frame q - 1
-    let mut mv : Array Nat := #[0, 0, 0, 0, 0, 0, 0, 0]
+    let mut mv : Array Nat := #[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     for q in List.range kE do
       if q ≥ 1 then
         let pc := hist[q - 1]!.ram.get! cI
@@ -26733,23 +27377,29 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
           let ppc := if q ≥ 2 then hist[q - 2]!.ram.get! cI else 0
           if ppc != 6 then
             if (cc == 0 && inP L c) || (cc == 6 && inP M6 c) then mv := mv.set! 6 (mv[6]! + 1) else mv := mv.set! 7 (mv[7]! + 1)
+          -- round 44: a frame after a chain's second frame starts in `L` (control 0) or `N6` (control 6)
+          let pppc := if q ≥ 3 then hist[q - 3]!.ram.get! cI else 0
+          if ppc == 6 && q ≥ 3 && pppc != 6 then
+            if (cc == 0 && inP L c) || (cc == 6 && inP N6 c) then mv := mv.set! 8 (mv[8]! + 1) else mv := mv.set! 9 (mv[9]! + 1)
         else if cc == 0 && inP L c then mv := mv.set! 0 (mv[0]! + 1)
         else if cc == 6 && inP L6 c then mv := mv.set! 1 (mv[1]! + 1)
         else mv := mv.set! 3 (mv[3]! + 1)
       else mv := mv.set! 4 (mv[4]! + 1)
     IO.println s!"the movie's {kE} frames of the room before the entering frame: in L {mv[0]!}, in L6 {mv[1]!}, after a frame from 6 {mv[2]!} (of them at 6 too: {mv[5]!}), the first {mv[4]!}; after a frame from 0 but in no pattern {mv[3]!}"
     IO.println s!"  round 42: after a chain's first frame {mv[6]! + mv[7]!}: in L or M6 {mv[6]!}, in no pattern {mv[7]!}"
-    if mv[3]! != 0 || mv[7]! != 0 then okAll := false
+    IO.println s!"  round 44: after a chain's second frame {mv[8]! + mv[9]!}: in L or N6 {mv[8]!}, in no pattern {mv[9]!}"
+    if mv[3]! != 0 || mv[7]! != 0 || mv[9]! != 0 then okAll := false
     let statusA := nmS.ad "PlayerStatus"
     let big := fun (c : Machine) => poke (poke c sy.PlayerSize 0) statusA 1
     let mut z : UInt64 := 71993
     for (label, mk) in [("small", fun (c : Machine) => c), ("big", big)] do
-      let mut cnt : Array Nat := #[0, 0, 0, 0, 0, 0, 0]
+      let mut cnt : Array Nat := #[0, 0, 0, 0, 0, 0, 0, 0, 0]
       -- round 42: the frames that the fields ask: U, U2 (roomReads, roomLateU); roomOff₆ before and now; the largest offset at a chain's second frame's start
-      let mut fq : Array Nat := #[0, 0, 0, 0, 0]
+      let mut fq : Array Nat := #[0, 0, 0, 0, 0, 0, 0, 0, 0]
       let mut frames := 0
       for q in List.range runs do
         let a := 1 + (q * 7) % (kE - 2)
+        let mut ppprev := mk hist[if a ≥ 3 then a - 3 else 0]!
         let mut pprev := mk hist[if a ≥ 2 then a - 2 else 0]!
         let mut prev := mk hist[a - 1]!
         let mut c := mk hist[a]!
@@ -26778,14 +27428,26 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
           if pc == 6 && cc == 6 then fq := fq.set! 2 (fq[2]! + 1)
           if pc == 6 && cc == 6 && (ppc6 || ChainRecords.offTop ≤ offN) then fq := fq.set! 3 (fq[3]! + 1)
           if pc == 6 && cc == 6 && !ppc6 then fq := fq.set! 4 (Nat.max fq[4]! offN)
+          -- round 44: `roomOff₆` only from a chain's third frame on; `roomReads` and `roomLateU` only after three frames from 6 (`U3`)
+          if pc == 6 && cc == 6 && ppc6 then fq := fq.set! 5 (fq[5]! + 1)
+          let pppc6 := ppprev.ram.get! cI == 6
+          if pc == 6 && ppc6 && pppc6 then fq := fq.set! 6 (fq[6]! + 1)
+          -- round 44 (`ChainColour`): `roomOff₆` on a chain's fourth frame on, and on a chain's third frame only where the control is 6 (a coin in that frame: the
+          -- next frame starts with the control at 6)
+          if pc == 6 && cc == 6 && ppc6 && pppc6 then fq := fq.set! 7 (fq[7]! + 1)
+          if pc == 6 && cc == 6 && ppc6 && !pppc6 && (runFrame c i).ram.get! cI == 6 then fq := fq.set! 8 (fq[8]! + 1)
           if pc == 6 then
             cnt := cnt.set! 2 (cnt[2]! + 1)
             -- round 42: a frame after a chain's first frame starts in `L` (control 0) or `M6` (control 6)
             if pprev.ram.get! cI != 6 || a == 1 && f == 0 then
               if (cc == 0 && inP L c) || (cc == 6 && inP M6 c) then cnt := cnt.set! 5 (cnt[5]! + 1) else cnt := cnt.set! 6 (cnt[6]! + 1)
+            -- round 44: a frame after a chain's second frame starts in `L` (control 0) or `N6` (control 6)
+            else if ppprev.ram.get! cI != 6 then
+              if (cc == 0 && inP L c) || (cc == 6 && inP N6 c) then cnt := cnt.set! 7 (cnt[7]! + 1) else cnt := cnt.set! 8 (cnt[8]! + 1)
           else if cc == 0 && inP L c then cnt := cnt.set! 0 (cnt[0]! + 1)
           else if cc == 6 && inP L6 c then cnt := cnt.set! 1 (cnt[1]! + 1)
           else cnt := cnt.set! 3 (cnt[3]! + 1)
+          ppprev := pprev
           pprev := prev
           prev := c
           c := runFrame c i
@@ -26794,8 +27456,11 @@ def bufferCtlCheck (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Strin
       IO.println s!"own runs, {label} ({runs} runs, {frames} frames): in L {cnt[0]!}, in L6 {cnt[1]!}, after a frame from 6 {cnt[2]!} (of them at 6 too: {cnt[4]!}); after a frame from 0 but in no pattern {cnt[3]!}"
       IO.println s!"  round 42: after a chain's first frame {cnt[5]! + cnt[6]!}: in L or M6 {cnt[5]!}, in no pattern {cnt[6]!}"
       IO.println s!"  round 42: frames asked (but the room's first): roomReads and roomLateU on U {fq[0]!}, on U2 {fq[1]!}; roomOff₆ before {fq[2]!}, now {fq[3]!}; the largest offset at a chain's second frame's start {fq[4]!} (offTop {ChainRecords.offTop})"
+      IO.println s!"  round 44: roomOff₆ asked (but the room's first) on {fq[5]!} frames (round 42: {fq[3]!}); roomReads and roomLateU on U3 {fq[6]!} (on U2 {fq[1]!})"
+      IO.println s!"  round 44: after a chain's second frame {cnt[7]! + cnt[8]!}: in L or N6 {cnt[7]!}, in no pattern {cnt[8]!}"
+      IO.println s!"  round 44 (`ChainColour`): roomOff₆ asked on a chain's fourth frame or later on {fq[7]!} frames, and on a chain's third frame that ends with the control at 6 on {fq[8]!} (was {fq[5]!} frames)"
       flush
-      if cnt[3]! != 0 || cnt[6]! != 0 || frames == 0 then okAll := false
+      if cnt[3]! != 0 || cnt[6]! != 0 || cnt[8]! != 0 || frames == 0 then okAll := false
     return (if okAll then 0 else 1)
   if mode == "rec" then
     -- round 28 (measured only; the proof's check is `BufferRecords.recCheck`, natively in `Proof.SiteMusic`): the patterns and the four walks

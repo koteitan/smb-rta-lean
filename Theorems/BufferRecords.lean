@@ -46,34 +46,71 @@ open EntryBuffer (ctlI)
 
 /-! ## Patterns of bytes -/
 
+/-- the entry `p` of a pattern holds: byte `p.1` has the value `p.2`; round 44: an entry `2048 + i` gives the low three bits of byte `i` (`ChainColour`:
+the frame counter's) -/
+def PV (m : Machine) (p : Nat × UInt8) : Prop := if p.1 < 2048 then m.ram.get! p.1 = p.2 else m.ram.get! (p.1 - 2048) &&& 7 = p.2
+
 /-- the bytes of `s` have the values that `s` gives -/
-def Pat (s : List (Nat × UInt8)) (m : Machine) : Prop := ∀ p ∈ s, m.ram.get! p.1 = p.2
+def Pat (s : List (Nat × UInt8)) (m : Machine) : Prop := ∀ p ∈ s, PV m p
 
-/-- the state knows the bytes of `s` with the values that `s` gives -/
-def knowsPat (s : List (Nat × UInt8)) (B : AS) : Bool := s.all fun p => (B.getK p.1).isK && (B.getK p.1).v == p.2
+/-- the state knows the bytes of `s` with the values that `s` gives (round 44: the low three bits for an entry `2048 + i`) -/
+def knowsPat (s : List (Nat × UInt8)) (B : AS) : Bool := s.all fun p =>
+  if p.1 < 2048 then (B.getK p.1).isK && (B.getK p.1).v == p.2
+  else (B.getK (p.1 - 2048)).k &&& 7 == 7 && (B.getK (p.1 - 2048)).v &&& 7 == p.2
 
-/-- the reference with the bytes of `s` set -/
+/-- the reference with the bytes of `s` set (round 44: an entry `2048 + i` sets byte `i` to its value) -/
 def refPat (r : Machine) : List (Nat × UInt8) → Machine
   | [] => r
-  | p :: s => refPat { r with ram := r.ram.set! p.1 p.2 } s
+  | p :: s => refPat { r with ram := r.ram.set! (if p.1 < 2048 then p.1 else p.1 - 2048) p.2 } s
 
-/-- the known bits `K` and all bits of the bytes of `s` -/
+/-- the known bits `K` and all bits of the bytes of `s` (round 44: the low three bits for an entry `2048 + i`) -/
 def knownPat (K : List (Nat × UInt8)) : List (Nat × UInt8) → List (Nat × UInt8)
   | [] => K
-  | p :: s => knownPat (K ++ [(p.1, 0xFF)]) s
+  | p :: s => knownPat (K ++ [if p.1 < 2048 then (p.1, 0xFF) else (p.1 - 2048, 7)]) s
 
-/-- the bytes of `s` are RAM bytes, none of them is listed in `K` or twice in `s` -/
+/-- the bytes of `s` are RAM bytes, none of them is listed in `K` or twice in `s` (round 44: an entry `2048 + i` is for the RAM byte `i`, with a value
+below 8) -/
 def patOK (K : List (Nat × UInt8)) : List (Nat × UInt8) → Bool
   | [] => true
-  | p :: s => decide (p.1 < 2048) && K.all (fun q => q.1 != p.1) && patOK (K ++ [(p.1, 0xFF)]) s
+  | p :: s => if p.1 < 2048 then K.all (fun q => q.1 != p.1) && patOK (K ++ [(p.1, 0xFF)]) s
+      else decide (p.1 < 4096) && decide (p.2.toNat < 8) && K.all (fun q => q.1 != p.1 - 2048) && patOK (K ++ [(p.1 - 2048, 7)]) s
 
-theorem idx_of_patOK : ∀ {K : List (Nat × UInt8)} {s : List (Nat × UInt8)}, patOK K s = true → ∀ p ∈ s, p.1 < 2048
+/-- round 44: the index of an entry of a pattern is below 4096 (a RAM byte, or `2048` and a RAM byte) -/
+theorem idx_of_patOK : ∀ {K : List (Nat × UInt8)} {s : List (Nat × UInt8)}, patOK K s = true → ∀ p ∈ s, p.1 < 4096
   | _, [], _, p, hp => by simp at hp
   | _, q :: s, h, p, hp => by
-    simp only [patOK, Bool.and_eq_true, decide_eq_true_eq] at h
+    unfold patOK at h
     rcases List.mem_cons.1 hp with e | e
-    · rw [e]; exact h.1.1
-    · exact idx_of_patOK h.2 p e
+    · rw [e]
+      by_cases hq : q.1 < 2048
+      · omega
+      · rw [if_neg hq] at h
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+        exact h.1.1.1
+    · by_cases hq : q.1 < 2048
+      · rw [if_pos hq] at h
+        simp only [Bool.and_eq_true] at h
+        exact idx_of_patOK h.2 p e
+      · rw [if_neg hq] at h
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+        exact idx_of_patOK h.2 p e
+
+theorem and7_all : ((List.range 8).all fun n => n.toUInt8 &&& 7 == n.toUInt8) = true := by decide
+
+theorem and7_of {x : UInt8} (h : x.toNat < 8) : x &&& 7 = x := by
+  have h1 := List.all_eq_true.1 and7_all x.toNat (List.mem_range.2 h)
+  have e : x.toNat.toUInt8 = x := by simp
+  rw [e] at h1
+  exact beq_iff_eq.1 h1
+
+/-- a state that knows the low three bits of a byte knows them of the machine -/
+theorem mem_low {b : AB} {x : UInt8} (h : b.mem x) (hk : b.k &&& 7 = 7) : x &&& 7 = b.v &&& 7 := by
+  have h2 : x &&& b.k = b.v &&& b.k := h
+  calc x &&& 7 = x &&& (b.k &&& 7) := by rw [hk]
+    _ = (x &&& b.k) &&& 7 := by rw [UInt8.and_assoc]
+    _ = (b.v &&& b.k) &&& 7 := by rw [h2]
+    _ = b.v &&& (b.k &&& 7) := by rw [UInt8.and_assoc]
+    _ = b.v &&& 7 := by rw [hk]
 
 section
 variable {E : Env} {m : Machine}
@@ -95,25 +132,67 @@ theorem cond_set {r : Machine} {K : List (Nat × UInt8)} {c : Nat} {v : UInt8} (
   show m.ram.get! c = (r.ram.set! c v).get! c
   rw [hv, PipeTransitionAll.ba_get_set_self _ _ _ hc]
 
+/-- round 44: the room's condition, and the low three bits of one more byte with their value in the reference -/
+theorem cond_setL {r : Machine} {K : List (Nat × UInt8)} {c : Nat} {v : UInt8} (hm : RoomCond E r K m) (hK : K.all (fun p => p.1 != c) = true)
+    (hc : c < r.ram.size) (h8 : v.toNat < 8) (hv : m.ram.get! c &&& 7 = v) : RoomCond E { r with ram := r.ram.set! c v } (K ++ [(c, 7)]) m := by
+  have h1 : RoomCond E { r with ram := r.ram.set! c v } K m := by
+    refine { hm with bytes := ?_ }
+    intro p hp
+    have hne : c ≠ p.1 := by
+      have h := List.all_eq_true.1 hK p hp
+      simp only [bne_iff_ne, ne_eq] at h
+      exact fun e => h e.symm
+    show m.ram.get! p.1 &&& p.2 = (r.ram.set! c v).get! p.1 &&& p.2
+    rw [PipeTransitionAll.ba_get_set_ne _ _ _ _ hne]
+    exact hm.bytes p hp
+  refine RoomMusic.roomCond_append h1 (fun p hp => ?_)
+  rw [List.mem_singleton.1 hp]
+  show m.ram.get! c &&& 7 = (r.ram.set! c v).get! c &&& 7
+  rw [PipeTransitionAll.ba_get_set_self _ _ _ hc, hv, and7_of h8]
+
 /-- **The room's condition with a pattern**: the bytes of `s` join the known bits, with their values in the reference -/
 theorem cond_pat : ∀ (s : List (Nat × UInt8)) {r : Machine} {K : List (Nat × UInt8)}, RoomCond E r K m → r.ram.size = 2048 → patOK K s = true → Pat s m →
     RoomCond E (refPat r s) (knownPat K s) m
   | [], _, _, hm, _, _, _ => hm
   | p :: s, r, K, hm, hsz, hok, hp => by
-    simp only [patOK, Bool.and_eq_true, decide_eq_true_eq] at hok
-    obtain ⟨⟨h1, h2⟩, h3⟩ := hok
-    have hm' := cond_set hm h2 (by rw [hsz]; exact h1) (hp p (by simp))
-    have hsz' : ({ r with ram := r.ram.set! p.1 p.2 } : Machine).ram.size = 2048 := by
-      show (r.ram.set! p.1 p.2).size = 2048
-      rw [PipeTransitionAll.ba_size_set, hsz]
-    exact cond_pat s hm' hsz' h3 (fun q hq => hp q (List.mem_cons_of_mem _ hq))
+    have hp0 := hp p (by simp)
+    have hps : Pat s m := fun q hq => hp q (List.mem_cons_of_mem _ hq)
+    unfold patOK at hok
+    unfold PV at hp0
+    show RoomCond E (refPat { r with ram := r.ram.set! (if p.1 < 2048 then p.1 else p.1 - 2048) p.2 } s)
+      (knownPat (K ++ [if p.1 < 2048 then (p.1, 0xFF) else (p.1 - 2048, 7)]) s) m
+    by_cases h1 : p.1 < 2048
+    · rw [if_pos h1] at hok hp0
+      rw [if_pos h1, if_pos h1]
+      simp only [Bool.and_eq_true] at hok
+      have hm' := cond_set hm hok.1 (by rw [hsz]; exact h1) hp0
+      have hsz' : ({ r with ram := r.ram.set! p.1 p.2 } : Machine).ram.size = 2048 := by
+        show (r.ram.set! p.1 p.2).size = 2048
+        rw [PipeTransitionAll.ba_size_set, hsz]
+      exact cond_pat s hm' hsz' hok.2 hps
+    · rw [if_neg h1] at hok hp0
+      rw [if_neg h1, if_neg h1]
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hok
+      obtain ⟨⟨⟨h4, h8⟩, hK⟩, hrest⟩ := hok
+      have hm' := cond_setL hm hK (by rw [hsz]; omega) h8 hp0
+      have hsz' : ({ r with ram := r.ram.set! (p.1 - 2048) p.2 } : Machine).ram.size = 2048 := by
+        show (r.ram.set! (p.1 - 2048) p.2).size = 2048
+        rw [PipeTransitionAll.ba_size_set, hsz]
+      exact cond_pat s hm' hsz' hrest hps
 
-theorem pat_of_knows {s : List (Nat × UInt8)} {B : AS} {F : Nat × UInt8} (hI : ∀ p ∈ s, p.1 < 2048) (h : knowsPat s B = true) (hs : Sim E F B m) :
+theorem pat_of_knows {s : List (Nat × UInt8)} {B : AS} {F : Nat × UInt8} (hI : ∀ p ∈ s, p.1 < 4096) (h : knowsPat s B = true) (hs : Sim E F B m) :
     Pat s m := by
   intro p hp
   have h1 := List.all_eq_true.1 h p hp
-  simp only [Bool.and_eq_true, beq_iff_eq] at h1
-  rw [PipeEntryRule.known_eq h1.1 (hs.ram p.1 (hI p hp)), h1.2]
+  unfold PV
+  by_cases hc : p.1 < 2048
+  · rw [if_pos hc] at h1 ⊢
+    simp only [Bool.and_eq_true, beq_iff_eq] at h1
+    rw [PipeEntryRule.known_eq h1.1 (hs.ram p.1 hc), h1.2]
+  · rw [if_neg hc] at h1 ⊢
+    simp only [Bool.and_eq_true, beq_iff_eq] at h1
+    have hj : p.1 - 2048 < 2048 := by have := hI p hp; omega
+    rw [mem_low (hs.ram _ hj) h1.1, h1.2]
 
 end
 
@@ -138,13 +217,13 @@ theorem ctl_of_is {c : Nat} {v : UInt8} {B : AS} (hc : c < 2048) (h : ctlIs c v 
   simp only [ctlIs, Bool.and_eq_true, beq_iff_eq] at h
   rw [PipeEntryRule.known_eq h.1 (hs.ram c hc), h.2]
 
-theorem inPat_of {c : Nat} {v : UInt8} {L : List (List (Nat × UInt8))} {B : AS} (hc : c < 2048) (hI : ∀ s ∈ L, ∀ p ∈ s, p.1 < 2048)
+theorem inPat_of {c : Nat} {v : UInt8} {L : List (List (Nat × UInt8))} {B : AS} (hc : c < 2048) (hI : ∀ s ∈ L, ∀ p ∈ s, p.1 < 4096)
     (h1 : ctlIs c v B = true) (h2 : anyPat L B = true) (hs : Sim E F B m) : InPat c v L m := by
   refine ⟨ctl_of_is hc h1 hs, ?_⟩
   obtain ⟨s, hs1, hs2⟩ := List.any_eq_true.1 h2
   exact ⟨s, hs1, pat_of_knows (hI s hs1) hs2 hs⟩
 
-theorem end0 {c : Nat} {L L6 : List (List (Nat × UInt8))} {B : AS} (hc : c < 2048) (hI : ∀ s ∈ L, ∀ p ∈ s, p.1 < 2048) (hI6 : ∀ s ∈ L6, ∀ p ∈ s, p.1 < 2048)
+theorem end0 {c : Nat} {L L6 : List (List (Nat × UInt8))} {B : AS} (hc : c < 2048) (hI : ∀ s ∈ L, ∀ p ∈ s, p.1 < 4096) (hI6 : ∀ s ∈ L6, ∀ p ∈ s, p.1 < 4096)
     (h : fin0 c L L6 B = true) (hs : Sim E F B m) : InPat c 0 L m ∨ InPat c 6 L6 m := by
   simp only [fin0, Bool.or_eq_true, Bool.and_eq_true] at h
   rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -385,7 +464,7 @@ theorem rec_parts {L L6 : List (List (Nat × UInt8))} (h : recCheck sy nmS m0 T 
   obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h
   exact ⟨List.all_eq_true.2 h1, h2, h3, h4, h5, h6, h7, h8⟩
 
-theorem idx_of_all {K : List (Nat × UInt8)} {L : List (List (Nat × UInt8))} (h : ∀ s ∈ L, patOK K s = true) : ∀ s ∈ L, ∀ p ∈ s, p.1 < 2048 :=
+theorem idx_of_all {K : List (Nat × UInt8)} {L : List (List (Nat × UInt8))} (h : ∀ s ∈ L, patOK K s = true) : ∀ s ∈ L, ∀ p ∈ s, p.1 < 4096 :=
   fun s hs => idx_of_patOK (h s hs)
 
 /-- the read's check at every pointer gives `Reads` -/

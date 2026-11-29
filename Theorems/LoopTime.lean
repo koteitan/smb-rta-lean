@@ -3,7 +3,7 @@ import Theorems.SideRead
 import Theorems.SizeKeep
 import Theorems.HeadSide
 import Theorems.SoundTime
-import Theorems.ChainRecords
+import Theorems.ChainColour
 
 /-!
 # The time of the room's frames from the loops' back jumps
@@ -66,6 +66,22 @@ clamp. `recCheckB`'s last argument is the pair `(L6, M6)`. So `loop_sites_of_row
 room's first frame and the frames after two frames from 6), and `Off` only from a chain's third frame on and on a chain's second frame whose offset at its start
 is `offTop` or more. Walk (iii)'s search keeps the first free bytes of the patterns of `L6` apart (`ChainRecords.zOF`). `walkChkT` (the table's threshold) is
 measured only. Page: `1-1/d-2-4-2-14-ChainRecords.md`.
+
+Round 44: the patterns of `L6` and `M6` hold the game timer's counter when the end knows it (`ChainTimer.gtI`), and the searches of the walks (iii) and (vi)
+keep it apart (`ChainTimer.zOFT`). A chain's next frame does not write the timer's record again, so no pattern of `M6` has its offset above 48, and the walk
+(vi) proves `Off` from every pattern of `M6`. The walk (vi) is `walk3B` from the patterns of `M6` (`walk6H`, in parts, `partsOf`): it
+ends in a class too, `L` (the control at 0; its patterns `N0` join `L`) or `N6` (the control at 6, a chain's third frame), and the walk (viii) takes a
+chain's third frame from `N6` with every read through every pointer and the time checked. The walk (vii) is not part of `recCheckB` any more (measured only).
+So `loop_sites_of_rows` asks `Off` only from a chain's third frame on, and the time and the reads through the screen update's pointer only on the frames
+`ChainTimer.U3` (the room's first frame and the frames after three frames from 6). `recCheckB`'s last argument is the triple `(L6, M6, N6)`. Page:
+`1-1/d-2-4-2-15-ChainTimer.md`.
+
+Round 44, the frame counter (`ChainColour`): the patterns hold the frame counter's low three bits when the end knows them, and the walks (ii), (iii), (vi)
+and (viii) (`walkChkS`) split the pause byte's bit 0 at its loads and the frame counter at the handler's increment, and keep only its low three bits at the next instruction
+(`ChainColour.splitC`). The walk (viii) is `walk8C` (in parts, `walk8H`, `rec_frame8C`): it proves `Off` at every instruction where the state does not know
+the control at 6. `gen-proofs` puts the patterns of `N6` with the same kept bytes into one (their common bytes), so each start is walked once. So `loop_sites_of_rows` asks `Off` on a chain's third
+frame only where the control is 6 (after a coin taken in that frame), and from a chain's fourth frame on. `walk8B` (no `Off` checked) is measured only.
+Page: `1-1/d-2-4-2-16-ChainColour.md`.
 
 There is no game data in this file. Page: `1-1/d-2-4-2-4-LoopTime.md`.
 -/
@@ -532,10 +548,15 @@ bit, the victory bit of the event music's buffer, square 1's offset by its value
 (`SoundLoops.aidsS`, `SoundLoops.forgetS`). The walks (ii) and (iii) use it with no clamp -/
 def walkChkS (sy : Syms) (nm : Names) (m0 : Machine) (Z : Aids) (G : Reg) (pre : Option UInt16) (fz : List Nat) (RK : List (Machine × List (Nat × UInt8)))
     (fin chk : AS → Bool) (sq : UInt16 → Bool) : Bool :=
-  -- the split's data are computed once: the split is `SoundLoops.splitR` (`splitS` of them)
+  -- the split's data are computed once: the split is `SoundLoops.splitR` (`splitS` of them); round 44: then the pause byte's bit 0 at its loads and the frame
+  -- counter at the handler's increment, and its low bits only at the next instruction (`ChainColour.splitC`)
   let d := EraseRange.splitData sy m0 (placesR sy nm m0)
   let D := SoundLoops.sndData sy nm m0
-  EraseRange.walkCheckV (SoundLoops.splitS d D)
+  let q := ChainColour.incAt sy nm m0
+  let g := ChainColour.pzIdx nm
+  let f := ChainColour.fcIdx nm
+  EraseRange.walkCheckV (fun A => (((SoundLoops.splitS d D A).flatMap (ChainColour.pzSplit m0 g)).flatMap (ChainColour.fcSplit q f)).flatMap
+      (ChainColour.fcLow (q + 2) f))
     (EraseRange.rulesOf sy m0 (placesR sy nm m0) (SoundLoops.aidsS sy nm m0 (EraseRange.aidsV sy m0 (placesR sy nm m0) Z))) (placesR sy nm m0)
     (SoundLoops.aidsS sy nm m0 (EraseRange.aidsV sy m0 (placesR sy nm m0) Z))
     (SoundLoops.forgetS sy nm m0 Z) (SoundLoops.advS sy nm m0)
@@ -612,9 +633,10 @@ def walk2B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) 
 /-- (iii) with the time: from the patterns of `L6`, the control at 6 (a chain's first frame); round 42: the frame ends with the control at 0 in a pattern of
 `L`, or with it at 6 in a pattern of `M6`, or with another routine (`ChainRecords.fin0R`): the walk (ii) (from `L`) and the walks (vi) and (vii) (from `M6`)
 take the frame after it from there. The search keeps the first free bytes of the patterns of `Lk` apart (`ChainRecords.zOF`; `Lk` is the whole list `L6`, the halves start from parts of it),
-so that it does not join two ends with records in another order -/
+so that it does not join two ends with records in another order; round 44: and the game timer's counter (`ChainTimer.zOFT`). Round 44: the walk (vi) is this
+walk from the patterns of `M6` (`L6` := a part of `M6`, `Lk` := `M6`) with `N6` in place of `M6` at its end (`walk6H`) -/
 def walk3B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (L Lk L6 M6 : List (List (Nat × UInt8))) : Bool :=
-  walkChkS sy nm m0 (fixCuts m0 (noRegs (ChainRecords.zOF sy nm m0 Lk))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
+  walkChkS sy nm m0 (fixCuts m0 (noRegs (ChainColour.zOFP sy nm m0 Lk))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
     (starts6S sy nm m0 L6) (finAnd (ChainRecords.fin0R (ctlI nm) L M6 (placesR sy nm m0) (rtR sy nm m0)) (finX (placesR sy nm m0) (stR sy nm m0)))
     (chk2X (placesR sy nm m0) (envR sy nm m0) (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) noQ
 
@@ -624,46 +646,117 @@ def walk4B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) 
     (finX (placesR sy nm m0) (stR sy nm m0))
     (chk4X (placesR sy nm m0) (envR sy nm m0) (SiteParts.ptrS sy m0) (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) (scrL sy m0)
 
-/-- round 42: **(vii)** from the patterns of `M6` whose first buffer's offset is `ChainRecords.offTop` or more (a chain's second frame), the control at 6:
-the second buffer's records are known; the search does not keep the first buffer's offset apart. Every read through every pointer and the time are checked,
-with no clamp; `Off` is not checked (the field `roomOff₆`). At the end nothing is asked -/
+/-- round 42 (measured only since round 44: the walk (vi) takes every pattern of `M6`): **(vii)** from the patterns of `M6` whose first buffer's offset is
+`ChainRecords.offTop` or more (a chain's second frame), the control at 6: the second buffer's records are known; the search does not keep the first buffer's
+offset apart. Every read through every pointer and the time are checked, with no clamp; `Off` is not checked (round 42: the field `roomOff₆`). At the end
+nothing is asked -/
 def walk7B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (M6 : List (List (Nat × UInt8))) : Bool :=
   walkChkS sy nm m0 (fixCuts m0 (noRegs (aidsOf sy nm m0))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
     (starts6S sy nm m0 (ChainRecords.highOf (placesR sy nm m0) M6)) (finX (placesR sy nm m0) (stR sy nm m0))
     (chk4X (placesR sy nm m0) (envR sy nm m0) [] (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) noQ
 
+/-- round 44 (measured only since `ChainColour`: the walk (viii) of `recCheckB` is `walk8C`): **(viii)** from the patterns of `N6` (a chain's third frame: the
+ends with the control at 6 of the walk (vi)), the control at 6: the second buffer's
+records are known; the search does not keep the first buffer's offset apart. Every read through every pointer and the time are checked, with no clamp; `Off` is
+not checked (the field `roomOff₆`). At the end nothing is asked -/
+def walk8B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (N6 : List (List (Nat × UInt8))) : Bool :=
+  walkChkS sy nm m0 (fixCuts m0 (noRegs (aidsOf sy nm m0))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
+    (starts6S sy nm m0 N6) (finX (placesR sy nm m0) (stR sy nm m0))
+    (chk4X (placesR sy nm m0) (envR sy nm m0) [] (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) noQ
+
+/-- round 44: the checks of a chain's third frame: those of `chk4X` (every read through every pointer, the time) and the offset's check where the state does
+not know the control at 6 (`ChainColour.offOK6`) -/
+def chk8X (c : Nat) (P : Places) (E : Env) (G : Reg) (sp : AS → List AS) (st : UInt16) (v : UInt8) (A : AS) : Bool :=
+  chk4X P E [] G sp st v A && ChainColour.offOK6 c P A
+
+/-- round 44 (`ChainColour`): **(viii)** from the patterns of `N6` (a chain's third frame), the control at 6: the search keeps the offset, the control, the game
+timer's counter, the frame counter and the pause byte apart (`ChainColour.zOTF`); every read through every pointer and the time are checked, with no clamp,
+and `Off` where the state does not know the control at 6 (`chk8X`). At the end nothing is asked -/
+def walk8C (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (N6 : List (List (Nat × UInt8))) : Bool :=
+  walkChkS sy nm m0 (fixCuts m0 (noRegs (ChainColour.zOTF sy nm m0))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
+    (starts6S sy nm m0 N6) (finX (placesR sy nm m0) (stR sy nm m0))
+    (chk8X (ctlI nm) (placesR sy nm m0) (envR sy nm m0) (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) noQ
+
+/-- round 44: the parts of `l`, `k` at a time, `n + 1` of them (the last one holds the rest) -/
+def partsOf {α : Type} (k : Nat) : Nat → List α → List (List α)
+  | 0, l => [l]
+  | n + 1, l => l.take k :: partsOf k n (l.drop k)
+
+/-- a member of a list is in its first `k` or in the rest -/
+theorem mem_take_or_drop {α : Type} {l : List α} {s : α} (k : Nat) (h : s ∈ l) : s ∈ l.take k ∨ s ∈ l.drop k := by
+  rw [← List.take_append_drop k l] at h
+  exact List.mem_append.1 h
+
+/-- a member of a list is in one of its parts -/
+theorem mem_partsOf {α : Type} (k : Nat) : ∀ (n : Nat) {l : List α} {s : α}, s ∈ l → ∃ p ∈ partsOf k n l, s ∈ p
+  | 0, l, _, h => ⟨l, List.mem_singleton_self _, h⟩
+  | n + 1, l, s, h => by
+    rcases mem_take_or_drop k h with e | e
+    · exact ⟨_, List.mem_cons_self .., e⟩
+    · obtain ⟨p, hp, hs⟩ := mem_partsOf k n e
+      exact ⟨p, List.mem_cons_of_mem _ hp, hs⟩
+
+/-- round 44: walk (viii) in parts of `N6` (`partsOf k n`), so that the private proof checks them at the same time -/
+def walk8H (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (k n : Nat) (N6 : List (List (Nat × UInt8))) : Bool :=
+  (partsOf k n N6).all (walk8C sy nm m0 T)
+
+/-- round 44: the size of the parts of `walk8H` in `recCheckB` (`gen-proofs` puts the patterns of `N6` with the same kept bytes into one) -/
+def part8 : Nat := 2
+
+/-- round 44: the number of parts of `walk8H` in `recCheckB`, less one -/
+def parts8 : Nat := 7
+
 /-- round 42: **(vi)** from the patterns of `M6` (a chain's second frame), the first buffer's offset kept apart: every read, the time and `Off` are checked, as
-round 41's walk (iii). Run from the patterns whose offset is below `ChainRecords.offTop` -/
+round 41's walk (iii). Round 42 ran it from the patterns whose offset is below `ChainRecords.offTop`. Round 44: measured only (the search keeps the game timer's
+counter apart too, `ChainTimer.zOT`): the walk (vi) of `recCheckB` is `walk3B` from `M6`, which also asks a class at the frame's end (`walk6H`) -/
 def walk6B (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (M6 : List (List (Nat × UInt8))) : Bool :=
-  walkChkS sy nm m0 (fixCuts m0 (noRegs (zOC sy nm m0))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
+  walkChkS sy nm m0 (fixCuts m0 (noRegs (ChainTimer.zOT sy nm m0))) (RoomMusic.regM sy m0 nm T) (some (fpcOf sy m0)) (ptrBytes sy m0)
     (starts6S sy nm m0 M6) (finX (placesR sy nm m0) (stR sy nm m0))
     (chk2X (placesR sy nm m0) (envR sy nm m0) (RoomMusic.regM sy m0 nm T) (spR sy nm m0) (stR sy nm m0) (rtR sy nm m0)) noQ
 
-/-- round 42: walk (vi) in three parts of the patterns of `M6` below `offTop` (two, two, and the rest), so that the private proof checks them at the same
-time -/
-def walk6H (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (M6 : List (List (Nat × UInt8))) : Bool :=
-  let l := ChainRecords.lowOf (placesR sy nm m0) M6
-  walk6B sy nm m0 T (l.take 2) && walk6B sy nm m0 T ((l.drop 2).take 2) && walk6B sy nm m0 T (l.drop 4)
+/-- round 42: walk (vi) in three parts of the patterns of `M6` (of those below `offTop`, by `walk6B`); round 44: in parts of all of `M6` (`partsOf k n`), each
+part by `walk3B` from its patterns of `M6` (the search keeps the counter and the first free bytes of the patterns of `Lk` apart, `ChainTimer.zOFT`;
+`recCheckB` takes `Lk` = `L6 ++ M6`) with the classes `L` (the control at 0) and `N6` (the control at 6, a chain's third frame) at its end, so that the private
+proof checks them at the same time -/
+def walk6H (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (k n : Nat) (L Lk M6 N6 : List (List (Nat × UInt8))) : Bool :=
+  (partsOf k n M6).all fun S => walk3B sy nm m0 T L Lk S N6
 
-theorem walk6H_of {nm : Names} {M6 : List (List (Nat × UInt8))} (ha : walk6B sy nm m0 T ((ChainRecords.lowOf (placesR sy nm m0) M6).take 2) = true)
-    (hb : walk6B sy nm m0 T (((ChainRecords.lowOf (placesR sy nm m0) M6).drop 2).take 2) = true)
-    (hc : walk6B sy nm m0 T ((ChainRecords.lowOf (placesR sy nm m0) M6).drop 4) = true) : walk6H sy nm m0 T M6 = true := by
-  simp only [walk6H, ha, hb, hc, Bool.and_self]
+/-- round 44: the size of the parts of `walk6H` in `recCheckB` -/
+def part6 : Nat := 2
 
-/-- a pattern of `M6` below `offTop` is a start of one of the three parts -/
-theorem walk6H_mem {nm : Names} {M6 : List (List (Nat × UInt8))} (h : walk6H sy nm m0 T M6 = true) {s : List (Nat × UInt8)}
-    (hs : s ∈ ChainRecords.lowOf (placesR sy nm m0) M6) : ∃ M', walk6B sy nm m0 T M' = true ∧ s ∈ M' := by
-  simp only [walk6H, Bool.and_eq_true] at h
-  generalize ChainRecords.lowOf (placesR sy nm m0) M6 = l at h hs
-  have e1 : l = l.take 2 ++ ((l.drop 2).take 2 ++ (l.drop 2).drop 2) := by
-    rw [List.take_append_drop, List.take_append_drop]
-  have e2 : (l.drop 2).drop 2 = l.drop 4 := by rw [List.drop_drop]
-  rw [e1, e2] at hs
-  rcases List.mem_append.1 hs with e | e
-  · exact ⟨_, h.1.1, e⟩
-  · rcases List.mem_append.1 e with e | e
-    · exact ⟨_, h.1.2, e⟩
-    · exact ⟨_, h.2, e⟩
+/-- round 44: the number of parts of `walk6H` in `recCheckB`, less one -/
+def parts6 : Nat := 5
+
+theorem walk6H_zero {nm : Names} {k : Nat} {L Lk M6 N6 : List (List (Nat × UInt8))} (h : walk3B sy nm m0 T L Lk M6 N6 = true) :
+    walk6H sy nm m0 T k 0 L Lk M6 N6 = true := by
+  simp only [walk6H, partsOf, List.all_cons, List.all_nil, h, Bool.and_self]
+
+theorem walk6H_succ {nm : Names} {k n : Nat} {L Lk M6 N6 : List (List (Nat × UInt8))} (h1 : walk3B sy nm m0 T L Lk (M6.take k) N6 = true)
+    (h2 : walk6H sy nm m0 T k n L Lk (M6.drop k) N6 = true) : walk6H sy nm m0 T k (n + 1) L Lk M6 N6 = true := by
+  simp only [walk6H, partsOf, List.all_cons] at h2 ⊢
+  rw [h1, h2]
+  rfl
+
+/-- a pattern of `M6` is a start of one of the parts -/
+theorem walk6H_mem {nm : Names} {k n : Nat} {L Lk M6 N6 : List (List (Nat × UInt8))} (h : walk6H sy nm m0 T k n L Lk M6 N6 = true) {s : List (Nat × UInt8)}
+    (hs : s ∈ M6) : ∃ M', walk3B sy nm m0 T L Lk M' N6 = true ∧ s ∈ M' := by
+  obtain ⟨p, hp, hsp⟩ := mem_partsOf k n hs
+  exact ⟨p, List.all_eq_true.1 h p hp, hsp⟩
+
+theorem walk8H_zero {nm : Names} {k : Nat} {N6 : List (List (Nat × UInt8))} (h : walk8C sy nm m0 T N6 = true) : walk8H sy nm m0 T k 0 N6 = true := by
+  simp only [walk8H, partsOf, List.all_cons, List.all_nil, h, Bool.and_self]
+
+theorem walk8H_succ {nm : Names} {k n : Nat} {N6 : List (List (Nat × UInt8))} (h1 : walk8C sy nm m0 T (N6.take k) = true)
+    (h2 : walk8H sy nm m0 T k n (N6.drop k) = true) : walk8H sy nm m0 T k (n + 1) N6 = true := by
+  simp only [walk8H, partsOf, List.all_cons] at h2 ⊢
+  rw [h1, h2]
+  rfl
+
+/-- a pattern of `N6` is a start of one of the parts -/
+theorem walk8H_mem {nm : Names} {k n : Nat} {N6 : List (List (Nat × UInt8))} (h : walk8H sy nm m0 T k n N6 = true) {s : List (Nat × UInt8)} (hs : s ∈ N6) :
+    ∃ N', walk8C sy nm m0 T N' = true ∧ s ∈ N' := by
+  obtain ⟨p, hp, hsp⟩ := mem_partsOf k n hs
+  exact ⟨p, List.all_eq_true.1 h p hp, hsp⟩
 
 /-- round 38: walk (iii) in two halves, from the first three patterns of `L6` and from the rest, so that the private proof checks them at the same time;
 round 42: the first two and the rest -/
@@ -684,37 +777,40 @@ theorem walk3H_mem {nm : Names} {L L6 M6 : List (List (Nat × UInt8))} (h : walk
   · exact ⟨_, h.2, e⟩
 
 /-- the parts of `recCheckB` that are not walks; round 42: the bytes of the patterns of `M6` are RAM bytes not otherwise known, and each gives the first
-buffer's offset -/
-def recSmall (sy : Syms) (nm : Names) (m0 : Machine) (L L6 M6 : List (List (Nat × UInt8))) : Bool :=
+buffer's offset; round 44: the bytes of the patterns of `N6` are RAM bytes not otherwise known -/
+def recSmall (sy : Syms) (nm : Names) (m0 : Machine) (L L6 M6 N6 : List (List (Nat × UInt8))) : Bool :=
   (RoomMusic.knownM nm).all (fun p => p.1 != ctlI nm) && decide (ctlI nm < 2048) && L.all (patOK (SiteParts.knownMC nm)) &&
-    L6.all (patOK (SiteParts.knownMC nm)) && M6.all (patOK (knownS sy nm)) && ChainRecords.hasOff (placesR sy nm m0) M6
+    L6.all (patOK (SiteParts.knownMC nm)) && M6.all (patOK (knownS sy nm)) && ChainRecords.hasOff (placesR sy nm m0) M6 && N6.all (patOK (knownS sy nm))
 
 /-- **The check on the ROM**: `BufferRecords.recCheck` with all four walks with the time, clamped only at the loops' back jumps; round 31: each walk with the split
 of `EraseSplit` and the check `eraseOK2` at the erase; round 38: walk (iii) in two halves (`walk3H`); round 42: the patterns are `L` (the control at 0),
 `W.1` (`L6`, the control at 6, a chain's first frame) and `W.2` (`M6`, the control at 6, a chain's second frame), walk (iii) ends in `L` or `M6`, and the walks
-(vi) and (vii) from `M6` -/
+(vi) and (vii) from `M6`; round 44: the patterns are `L`, `W.1` (`L6`), `W.2.1` (`M6`) and `W.2.2` (`N6`, the control at 6, a chain's third frame): the walk (vi)
+from all of `M6` ends in `L` or `N6` (`walk6H`), no walk (vii), and the walk (viii) from `N6` (round 44, `ChainColour`: `walk8H`, with `Off` where the state does not
+know the control at 6) -/
 def recCheckB (sy : Syms) (nm : Names) (m0 : Machine) (T : List StepWrites.SState) (L : List (List (Nat × UInt8)))
-    (W : List (List (Nat × UInt8)) × List (List (Nat × UInt8))) : Bool :=
-  recSmall sy nm m0 L W.1 W.2 && walk1B sy nm m0 T L W.1 && walk2B sy nm m0 T L W.1 && walk3H sy nm m0 T L W.1 W.2 && walk4B sy nm m0 T &&
-    walk7B sy nm m0 T W.2 && walk6H sy nm m0 T W.2
+    (W : List (List (Nat × UInt8)) × List (List (Nat × UInt8)) × List (List (Nat × UInt8))) : Bool :=
+  recSmall sy nm m0 L W.1 W.2.1 W.2.2 && walk1B sy nm m0 T L W.1 && walk2B sy nm m0 T L W.1 && walk3H sy nm m0 T L W.1 W.2.1 && walk4B sy nm m0 T &&
+    walk6H sy nm m0 T part6 parts6 L (W.1 ++ W.2.1) W.2.1 W.2.2 && walk8H sy nm m0 T part8 parts8 W.2.2
 
 /-- `recCheckB` from its parts: the private proof checks the walks apart, so that they are built at the same time -/
-theorem recCheckB_of {nm : Names} {L L6 M6 : List (List (Nat × UInt8))} (h0 : recSmall sy nm m0 L L6 M6 = true) (h1 : walk1B sy nm m0 T L L6 = true)
-    (h2 : walk2B sy nm m0 T L L6 = true) (h3 : walk3H sy nm m0 T L L6 M6 = true) (h4 : walk4B sy nm m0 T = true) (h7 : walk7B sy nm m0 T M6 = true)
-    (h6 : walk6H sy nm m0 T M6 = true) : recCheckB sy nm m0 T L (L6, M6) = true := by
-  show (recSmall sy nm m0 L L6 M6 && walk1B sy nm m0 T L L6 && walk2B sy nm m0 T L L6 && walk3H sy nm m0 T L L6 M6 && walk4B sy nm m0 T &&
-    walk7B sy nm m0 T M6 && walk6H sy nm m0 T M6) = true
-  rw [h0, h1, h2, h3, h4, h7, h6]
+theorem recCheckB_of {nm : Names} {L L6 M6 N6 : List (List (Nat × UInt8))} (h0 : recSmall sy nm m0 L L6 M6 N6 = true) (h1 : walk1B sy nm m0 T L L6 = true)
+    (h2 : walk2B sy nm m0 T L L6 = true) (h3 : walk3H sy nm m0 T L L6 M6 = true) (h4 : walk4B sy nm m0 T = true)
+    (h6 : walk6H sy nm m0 T part6 parts6 L (L6 ++ M6) M6 N6 = true) (h8 : walk8H sy nm m0 T part8 parts8 N6 = true) : recCheckB sy nm m0 T L (L6, M6, N6) = true := by
+  show (recSmall sy nm m0 L L6 M6 N6 && walk1B sy nm m0 T L L6 && walk2B sy nm m0 T L L6 && walk3H sy nm m0 T L L6 M6 && walk4B sy nm m0 T &&
+    walk6H sy nm m0 T part6 parts6 L (L6 ++ M6) M6 N6 && walk8H sy nm m0 T part8 parts8 N6) = true
+  rw [h0, h1, h2, h3, h4, h6, h8]
   rfl
 
-theorem recB_parts {L L6 M6 : List (List (Nat × UInt8))} (h : recCheckB sy nmS m0 T L (L6, M6) = true) :
+theorem recB_parts {L L6 M6 N6 : List (List (Nat × UInt8))} (h : recCheckB sy nmS m0 T L (L6, M6, N6) = true) :
     (RoomMusic.knownM nmS).all (fun p => p.1 != ctlI nmS) = true ∧ ctlI nmS < 2048 ∧ (∀ s ∈ L, patOK (SiteParts.knownMC nmS) s = true) ∧
     (∀ s ∈ L6, patOK (SiteParts.knownMC nmS) s = true) ∧ walk1B sy nmS m0 T L L6 = true ∧ walk2B sy nmS m0 T L L6 = true ∧
-    walk3H sy nmS m0 T L L6 M6 = true ∧ walk4B sy nmS m0 T = true ∧ (∀ s ∈ M6, patOK (knownS sy nmS) s = true) ∧ walk7B sy nmS m0 T M6 = true ∧
-    ChainRecords.hasOff (placesR sy nmS m0) M6 = true ∧ walk6H sy nmS m0 T M6 = true := by
+    walk3H sy nmS m0 T L L6 M6 = true ∧ walk4B sy nmS m0 T = true ∧ (∀ s ∈ M6, patOK (knownS sy nmS) s = true) ∧
+    ChainRecords.hasOff (placesR sy nmS m0) M6 = true ∧ (∀ s ∈ N6, patOK (knownS sy nmS) s = true) ∧ walk6H sy nmS m0 T part6 parts6 L (L6 ++ M6) M6 N6 = true ∧
+    walk8H sy nmS m0 T part8 parts8 N6 = true := by
   simp only [recCheckB, recSmall, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h9⟩, h11⟩, h5⟩, h6⟩, h7⟩, h8⟩, h10⟩, h12⟩ := h
-  exact ⟨List.all_eq_true.2 h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h9⟩, h11⟩, h13⟩, h5⟩, h6⟩, h7⟩, h8⟩, h12⟩, h14⟩ := h
+  exact ⟨List.all_eq_true.2 h1, h2, h3, h4, h5, h6, h7, h8, h9, h11, h13, h12, h14⟩
 
 theorem walk1B_parts {L L6 : List (List (Nat × UInt8))} (h : walk1B sy nmS m0 T L L6 = true) : sizeCheck sy nmS m0 L L6 = true ∧
     SoundTime.walkChkU sy nmS m0 (fixCuts m0 (zO sy nmS m0)) (RoomMusic.regM sy m0 nmS T) none [] [(refR m0, knownS sy nmS)]
@@ -869,7 +965,7 @@ theorem pcOut_of {F : Nat × UInt8} {B : AS} {m : Machine} (hs : Sim (envR sy nm
 
 /-- **(ii) with the time: a frame from the control at 0 in a pattern of `L`**: from `RestB` with `noQ` (round 38; it was `sndQ`), `FrameOut`, and the frame ends in the
 class of `L` or of `L6`; round 34: the block buffers' tiles and `XInvR` -/
-theorem rec_frame2B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6) = true)
+theorem rec_frame2B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 N6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6, N6) = true)
     {m : Machine} {i : UInt8} (hm : RoomCond (envR sy nmS m0) (refR m0) (RoomMusic.knownM nmS) m) (hc : InCls (RoomMusic.regM sy m0 nmS T) m)
     (hp : InPat (ctlI nmS) 0 L m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace m i j))
     (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0) (hV : MapIn sy nmS m0 m) :
@@ -889,7 +985,7 @@ theorem rec_frame2B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : L
   have hm2 := cond_pat s hm1 hsz (hLS s hs1) hs2
   obtain ⟨h1, ⟨B, hf, hs⟩, h3, h4, h5, h6⟩ := ReadTiles.frameVI (R := RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot)
     (I := MapIn sy nmS m0)
-    (J := XInvR sy nmS m0 m i) (SoundLoops.covF_splitR sy nmS m0 _) (SoundLoops.spent_splitR sy nmS m0) w
+    (J := XInvR sy nmS m0 m i) (ChainColour.covF_splitC sy nmS m0 _) (ChainColour.spent_splitC sy nmS m0) w
     (fun hs hf hc2 hr ht => siteX_of_B hI hs hf (by simp only [chk2X, Bool.and_eq_true] at hc2; exact hc2.1) hh hr ht)
     (mapI_of w.places (fun A hA => by simp only [chk2X, chk2T, Bool.and_eq_true] at hA; exact hA.1.2)) (fun hr => hr.lateS)
     (List.mem_map_of_mem (f := fun s => (BufferRecords.refPat (refR m0) s, BufferRecords.knownPat (knownS sy nmS) s)) hs1) hm2 hc hk hV
@@ -904,7 +1000,7 @@ theorem rec_frame2B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : L
 /-- **(iii) with the time: a frame from the control at 6 in a pattern of `L6`** (a chain's first frame): from `RestB` with `noQ` (round 38; it was `sndQ`),
 `FrameOut`; the half of `walk3H` that starts from the frame's pattern. Round 42: the frame ends in the class of `L` (the control at 0) or of `M6` (the
 control at 6) -/
-theorem rec_frame3B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6) = true)
+theorem rec_frame3B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 N6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6, N6) = true)
     {m : Machine} {i : UInt8} (hm : RoomCond (envR sy nmS m0) (refR m0) (RoomMusic.knownM nmS) m) (hc : InCls (RoomMusic.regM sy m0 nmS T) m)
     (hp : InPat (ctlI nmS) 6 L6 m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace m i j))
     (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0) (hV : MapIn sy nmS m0 m) :
@@ -929,7 +1025,7 @@ theorem rec_frame3B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : L
   have hm2 := cond_pat s hm1 hsz (hL6S s hs0) hs2
   obtain ⟨h1, ⟨B, hf, hs⟩, h3, h4, h5, h6⟩ := ReadTiles.frameVI (R := RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot)
     (I := MapIn sy nmS m0)
-    (J := XInvR sy nmS m0 m i) (SoundLoops.covF_splitR sy nmS m0 _) (SoundLoops.spent_splitR sy nmS m0) w
+    (J := XInvR sy nmS m0 m i) (ChainColour.covF_splitC sy nmS m0 _) (ChainColour.spent_splitC sy nmS m0) w
     (fun hs hf hc2 hr ht => siteX_of_B hI hs hf (by simp only [chk2X, Bool.and_eq_true] at hc2; exact hc2.1) hh hr ht)
     (mapI_of w.places (fun A hA => by simp only [chk2X, chk2T, Bool.and_eq_true] at hA; exact hA.1.2)) (fun hr => hr.lateS)
     (List.mem_map_of_mem (f := fun s => (BufferRecords.refPat (ref6 nmS m0) s, BufferRecords.knownPat (knownS sy nmS) s)) hs1) hm2 hc hk hV
@@ -941,19 +1037,23 @@ theorem rec_frame3B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : L
   simp only [finAnd, Bool.and_eq_true] at hf
   exact ⟨⟨h1, h3, h4, h5, pcOut_of hs hf.2, h7⟩, ChainRecords.end0R hc6 (rtI_lt hx) (idx_of_all hL) (idx_of_all hM6) hf.1 hs⟩
 
-/-- **(vi) with the time: a frame from the control at 6 in a pattern of `M6` with the offset below `ChainRecords.offTop`** (round 42: a chain's second frame):
-from `RestB` with `noQ`, `FrameOut`; `Off` is proved (the walk keeps the offset apart); the part of `walk6H` that starts from the frame's pattern -/
-theorem rec_frame6B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6) = true)
+/-- **(vi) with the time: a frame from the control at 6 in a pattern of `M6`** (round 42: a chain's second frame, the offset below `ChainRecords.offTop`;
+round 44: any pattern of `M6`): from `RestB` with `noQ`, `FrameOut`; `Off` is proved (the walk keeps the offset and the game timer's counter apart); the part
+of `walk6H` that starts from the frame's pattern. Round 44: the frame ends in the class of `L` (the control at 0) or of `N6` (the control at 6) -/
+theorem rec_frame6B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 N6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6, N6) = true)
     {m : Machine} {i : UInt8} (hm : RoomCond (envR sy nmS m0) (refR m0) (RoomMusic.knownM nmS) m) (hc : InCls (RoomMusic.regM sy m0 nmS T) m)
-    (hp : InPat (ctlI nmS) 6 (ChainRecords.lowOf (placesR sy nmS m0) M6) m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace m i j))
-    (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0) (hV : MapIn sy nmS m0 m) : FrameOut sy nmS m0 m i := by
+    (hp : InPat (ctlI nmS) 6 M6 m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace m i j))
+    (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0) (hV : MapIn sy nmS m0 m) :
+    FrameOut sy nmS m0 m i ∧ (InPat (ctlI nmS) 0 L (frame m i) ∨ InPat (ctlI nmS) 6 N6 (frame m i) ∨
+      (frame m i).ram.get! (placesR sy nmS m0).rtI ≠ rtR sy nmS m0) := by
   obtain ⟨_, _, h3, _, _⟩ := BufferControl.keep_parts hK
-  obtain ⟨hk1, _, _, _, w1, _, _, _, hM6, _, _, w6h⟩ := recB_parts hO
+  obtain ⟨hk1, hc6, hL, _, w1, _, _, _, hM6, _, hN6, w6h, _⟩ := recB_parts hO
   obtain ⟨hsc, w1'⟩ := walk1B_parts w1
   have hx := walk1B_x w1
   have hh := walk1B_h w1
   obtain ⟨_, hr6, _, _⟩ := size_parts hsc
   obtain ⟨hv, s, hs0, hs2⟩ := hp
+  -- the part of walk (vi) that starts from the frame's pattern
   obtain ⟨M', w6, hs1⟩ := walk6H_mem w6h hs0
   have w := EraseRange.vok_of_check w6
   have hsz0 : (refR m0).ram.size = 2048 := ((EraseRange.vok_of_check w1').starts _ (List.mem_singleton_self _)).1.szR
@@ -962,10 +1062,10 @@ theorem rec_frame6B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : L
   have hsz : (ref6 nmS m0).ram.size = 2048 := by
     show ((refR m0).ram.set! (ctlI nmS) 6).size = 2048
     rw [PipeTransitionAll.ba_size_set, hsz0]
-  have hm2 := cond_pat s hm1 hsz (hM6 s (List.mem_filter.1 hs0).1) hs2
+  have hm2 := cond_pat s hm1 hsz (hM6 s hs0) hs2
   obtain ⟨h1, ⟨B, hf, hs⟩, h3, h4, h5, h6⟩ := ReadTiles.frameVI (R := RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot)
     (I := MapIn sy nmS m0)
-    (J := XInvR sy nmS m0 m i) (SoundLoops.covF_splitR sy nmS m0 _) (SoundLoops.spent_splitR sy nmS m0) w
+    (J := XInvR sy nmS m0 m i) (ChainColour.covF_splitC sy nmS m0 _) (ChainColour.spent_splitC sy nmS m0) w
     (fun hs hf hc2 hr ht => siteX_of_B hI hs hf (by simp only [chk2X, Bool.and_eq_true] at hc2; exact hc2.1) hh hr ht)
     (mapI_of w.places (fun A hA => by simp only [chk2X, chk2T, Bool.and_eq_true] at hA; exact hA.1.2)) (fun hr => hr.lateS)
     (List.mem_map_of_mem (f := fun s => (BufferRecords.refPat (ref6 nmS m0) s, BufferRecords.knownPat (knownS sy nmS) s)) hs1) hm2 hc hk hV
@@ -974,57 +1074,63 @@ theorem rec_frame6B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : L
     obtain ⟨A, a1, a2, a3⟩ := h6 j
     simp only [chk2X, chk2T, Bool.and_eq_true] at a3
     exact readIn_of_chk a1 a2 a3.1.2
-  exact ⟨h1, h3, h4, h5, pcOut_of hs hf, h7⟩
+  simp only [finAnd, Bool.and_eq_true] at hf
+  exact ⟨⟨h1, h3, h4, h5, pcOut_of hs hf.2, h7⟩, ChainRecords.end0R hc6 (rtI_lt hx) (idx_of_all hL) (idx_of_all hN6) hf.1 hs⟩
 
-/-- **(vii) with the time: a frame from the control at 6 in a pattern of `M6` with the offset `ChainRecords.offTop` or more** (round 42: a chain's second
-frame): from `RestB` with `noQ` and `Off` on each instruction, `FrameOut` -/
-theorem rec_frame7B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6) = true)
+/-- **(viii) with the time: a frame from the control at 6 in a pattern of `N6`** (round 44: a chain's third frame): from `RestB` with `noQ`, and `Off` on
+each instruction where the control of the screen's buffers is 6, `FrameOut` (round 44, `ChainColour`: `Off` where the control is not 6 is proved: the walk knows the
+game timer's counter and the frame counter's low bits) -/
+theorem rec_frame8C (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 N6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6, N6) = true)
     {m : Machine} {i : UInt8} (hm : RoomCond (envR sy nmS m0) (refR m0) (RoomMusic.knownM nmS) m) (hc : InCls (RoomMusic.regM sy m0 nmS T) m)
-    (hp : InPat (ctlI nmS) 6 (ChainRecords.highOf (placesR sy nmS m0) M6) m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace m i j))
-    (ho : ∀ j, SiteParts.Off (placesR sy nmS m0) (trace m i j)) (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0) (hV : MapIn sy nmS m0 m) :
-    FrameOut sy nmS m0 m i := by
+    (hp : InPat (ctlI nmS) 6 N6 m) (hk : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace m i j))
+    (ho : ∀ j, (trace m i j).ram.get! (ctlI nmS) = 6 → SiteParts.Off (placesR sy nmS m0) (trace m i j)) (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0)
+    (hV : MapIn sy nmS m0 m) : FrameOut sy nmS m0 m i := by
   obtain ⟨_, _, h3, _, _⟩ := BufferControl.keep_parts hK
-  obtain ⟨hk1, _, _, _, w1, _, _, _, hM6, w7, _⟩ := recB_parts hO
+  obtain ⟨hk1, hc6, _, _, w1, _, _, _, _, _, hN6, _, w8h⟩ := recB_parts hO
   obtain ⟨hsc, w1'⟩ := walk1B_parts w1
   have hx := walk1B_x w1
   have hh := walk1B_h w1
   obtain ⟨_, hr6, _, _⟩ := size_parts hsc
   obtain ⟨hv, s, hs0, hs2⟩ := hp
-  have w := EraseRange.vok_of_check w7
+  obtain ⟨N', w8, hs1⟩ := walk8H_mem w8h hs0
+  have w := EraseRange.vok_of_check w8
   have hsz0 : (refR m0).ram.size = 2048 := ((EraseRange.vok_of_check w1').starts _ (List.mem_singleton_self _)).1.szR
+  have hI : (placesR sy nmS m0).offI < 2048 := w.places.offI
   have hm1 := cond_size (r := ref6 nmS m0) (BufferControl.cond6 hm hk1 (by rw [hsz0]; exact h3) hv) hr6 hz
   have hsz : (ref6 nmS m0).ram.size = 2048 := by
     show ((refR m0).ram.set! (ctlI nmS) 6).size = 2048
     rw [PipeTransitionAll.ba_size_set, hsz0]
-  have hm2 := cond_pat s hm1 hsz (hM6 s (List.mem_filter.1 hs0).1) hs2
+  have hm2 := cond_pat s hm1 hsz (hN6 s hs0) hs2
   have hQ : ∀ {F : Nat × UInt8} {A : AS} {m' : Machine}, Sim (envR sy nmS m0) F A m' → EraseRange.FOK A.log m' →
-      chk4X (placesR sy nmS m0) (envR sy nmS m0) [] (RoomMusic.regM sy m0 nmS T) (spR sy nmS m0) (stR sy nmS m0) (rtR sy nmS m0) A = true →
-      (RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot m' ∧ SiteParts.Off (placesR sy nmS m0) m') →
+      chk8X (ctlI nmS) (placesR sy nmS m0) (envR sy nmS m0) (RoomMusic.regM sy m0 nmS T) (spR sy nmS m0) (stR sy nmS m0) (rtR sy nmS m0) A = true →
+      (RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot m' ∧ (m'.ram.get! (ctlI nmS) = 6 → SiteParts.Off (placesR sy nmS m0) m')) →
       MapIn sy nmS m0 m' → EraseRange.SiteX (placesR sy nmS m0) m' := by
     intro F A m' hs hf hc2 hr ht
-    simp only [chk4X, chk4T, chk4R, Bool.and_eq_true] at hc2
-    exact ⟨late_of_time hs hc2.1.1.1.2, BufferRecords.reads_all hs hc2.1.1.1.1, read_of_chkF hs hf hc2.1.2 hh ht.1 ht.2 hr.1.headFree,
-      erase_of_ok4 hs hc2.1.1.2, hr.2⟩
+    simp only [chk8X, Bool.and_eq_true] at hc2
+    obtain ⟨hc4, h6⟩ := hc2
+    simp only [chk4X, chk4T, chk4R, Bool.and_eq_true] at hc4
+    exact ⟨late_of_time hs hc4.1.1.1.2, BufferRecords.reads_all hs hc4.1.1.1.1, read_of_chkF hs hf hc4.1.2 hh ht.1 ht.2 hr.1.headFree,
+      erase_of_ok4 hs hc4.1.1.2, ChainColour.off_of_ok6 hc6 hI hs h6 hr.2⟩
   obtain ⟨h1, ⟨B, hf, hs⟩, h3, h4, h5, h6⟩ := ReadTiles.frameVI
-    (R := fun m' => RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot m' ∧ SiteParts.Off (placesR sy nmS m0) m')
-    (I := MapIn sy nmS m0) (J := XInvR sy nmS m0 m i) (SoundLoops.covF_splitR sy nmS m0 _) (SoundLoops.spent_splitR sy nmS m0) w hQ
-    (mapI_of (chk := chk4X (placesR sy nmS m0) (envR sy nmS m0) [] (RoomMusic.regM sy m0 nmS T) (spR sy nmS m0) (stR sy nmS m0) (rtR sy nmS m0))
-      (R := fun m' => RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot m' ∧ SiteParts.Off (placesR sy nmS m0) m') w.places
-      (fun A hA => by simp only [chk4X, chk4T, Bool.and_eq_true] at hA; exact hA.1.2)) (fun hr => hr.1.lateS)
-    (List.mem_map_of_mem (f := fun s => (BufferRecords.refPat (ref6 nmS m0) s, BufferRecords.knownPat (knownS sy nmS) s)) hs0) hm2 hc
+    (R := fun m' => RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot m' ∧ (m'.ram.get! (ctlI nmS) = 6 → SiteParts.Off (placesR sy nmS m0) m'))
+    (I := MapIn sy nmS m0) (J := XInvR sy nmS m0 m i) (ChainColour.covF_splitC sy nmS m0 _) (ChainColour.spent_splitC sy nmS m0) w hQ
+    (mapI_of (chk := chk8X (ctlI nmS) (placesR sy nmS m0) (envR sy nmS m0) (RoomMusic.regM sy m0 nmS T) (spR sy nmS m0) (stR sy nmS m0) (rtR sy nmS m0))
+      (R := fun m' => RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot m' ∧ (m'.ram.get! (ctlI nmS) = 6 → SiteParts.Off (placesR sy nmS m0) m'))
+      w.places (fun A hA => by simp only [chk8X, chk4X, chk4T, Bool.and_eq_true] at hA; exact hA.1.1.2)) (fun hr => hr.1.lateS)
+    (List.mem_map_of_mem (f := fun s => (BufferRecords.refPat (ref6 nmS m0) s, BufferRecords.knownPat (knownS sy nmS) s)) hs1) hm2 hc
     (fun j => ⟨hk j, ho j⟩) hV
-    (xJ_of (chk := chk4X (placesR sy nmS m0) (envR sy nmS m0) [] (RoomMusic.regM sy m0 nmS T) (spR sy nmS m0) (stR sy nmS m0) (rtR sy nmS m0))
-      (R := fun m' => RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot m' ∧ SiteParts.Off (placesR sy nmS m0) m')
-      (I := MapIn sy nmS m0) w hx (fun A hA => by simp only [chk4X, Bool.and_eq_true] at hA; exact hA.2)) xJs_of (xJ0_of hx)
+    (xJ_of (chk := chk8X (ctlI nmS) (placesR sy nmS m0) (envR sy nmS m0) (RoomMusic.regM sy m0 nmS T) (spR sy nmS m0) (stR sy nmS m0) (rtR sy nmS m0))
+      (R := fun m' => RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot m' ∧ (m'.ram.get! (ctlI nmS) = 6 → SiteParts.Off (placesR sy nmS m0) m'))
+      (I := MapIn sy nmS m0) w hx (fun A hA => by simp only [chk8X, chk4X, Bool.and_eq_true] at hA; exact hA.1.2)) xJs_of (xJ0_of hx)
   have h7 : ∀ j, ReadTiles.ReadIn (placesR sy nmS m0) (trace m i j) := fun j => by
     obtain ⟨A, a1, a2, a3⟩ := h6 j
-    simp only [chk4X, chk4T, Bool.and_eq_true] at a3
-    exact readIn_of_chk a1 a2 a3.1.2
+    simp only [chk8X, chk4X, chk4T, Bool.and_eq_true] at a3
+    exact readIn_of_chk a1 a2 a3.1.1.2
   exact ⟨h1, h3, h4, h5, pcOut_of hs hf, h7⟩
 
 /-- **(i) with the time at the back jumps: a frame from the control at 0** with nothing known of the buffers: from `RestU` with `scrL` and `SoundTime.scrDot`
 (round 39; it was `scrQ` and `sndDot`), `FrameOut`, and the frame ends in the class of `L` or of `L6` -/
-theorem rec_frame1B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6) = true)
+theorem rec_frame1B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 N6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6, N6) = true)
     {m : Machine} {i : UInt8} (hm : RoomCond (envR sy nmS m0) (refR m0) (RoomMusic.knownM nmS) m) (hc : InCls (RoomMusic.regM sy m0 nmS T) m)
     (hv : m.ram.get! (ctlI nmS) = 0) (hk : ∀ j, RestU (placesR sy nmS m0) (RoomMap.mapRef m0) (SiteParts.ptrS sy m0) (scrL sy m0) SoundTime.scrDot (trace m i j))
     (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0) (hV : MapIn sy nmS m0 m) :
@@ -1060,7 +1166,7 @@ theorem rec_frame1B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : L
 
 /-- **(iv) with the time at the back jumps: a frame from the control at 6** with nothing known of the buffers: from `RestU` with `scrL` and `SoundTime.scrDot`
 (round 39; it was `scrQ` and `sndDot`) and `Off`, `FrameOut` -/
-theorem rec_frame4B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6) = true)
+theorem rec_frame4B (hK : BufferControl.keepCheck sy nmS m0 = true) {L L6 M6 N6 : List (List (Nat × UInt8))} (hO : recCheckB sy nmS m0 T L (L6, M6, N6) = true)
     {m : Machine} {i : UInt8} (hm : RoomCond (envR sy nmS m0) (refR m0) (RoomMusic.knownM nmS) m) (hc : InCls (RoomMusic.regM sy m0 nmS T) m)
     (hv : m.ram.get! (ctlI nmS) = 6) (hk : ∀ j, RestU (placesR sy nmS m0) (RoomMap.mapRef m0) (SiteParts.ptrS sy m0) (scrL sy m0) SoundTime.scrDot (trace m i j))
     (ho : ∀ j, SiteParts.Off (placesR sy nmS m0) (trace m i j)) (hz : m.ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0)
@@ -1106,6 +1212,7 @@ section
 open PipeChangeEnd (Data InRowsT)
 open BufferRecords (U InPat)
 open ChainRecords (U2 u2_next)
+open ChainTimer (U3 u3_next)
 open EntryBuffer (ctlI)
 open ScreenPage (placesR envR refR)
 variable {sy : Syms} {nm nmS : Names} {d : Data} {m0 : Machine}
@@ -1120,25 +1227,30 @@ and the walks carry it through every instruction of every frame. Round 35: in pl
 the walks carry the map's bits too, `ReadTiles.ZeroIn`, `MapIn`), and no `Xbit`: before the entering frame the side pipe's read is not run (`SideRead.no_xAt`),
 and on the entering frame `Xbit` comes from the walk of `HeadSide` (its check is part of walk (i), `walk1B_c`). Round 42: the time and the reads through the
 screen update's pointer are asked only on the frames `U2` (the room's first frame and the frames after two frames that start with the control at 6): a chain's
-first frame ends in the class of `L` or of `M6` (`rec_frame3B`), and a chain's second frame is walked from `M6` (`rec_frame7B`). -/
-theorem loop_sites_of_rows {V : List (Machine × List Nat)} {T : List StepWrites.SState} {L L6 M6 : List (List (Nat × UInt8))}
+first frame ends in the class of `L` or of `M6` (`rec_frame3B`), and a chain's second frame is walked from `M6` (`rec_frame6B`, round 42 also `rec_frame7B`).
+Round 44: `Off` is asked only from a chain's third frame on: the walk (vi) takes every pattern of `M6` (its search keeps the game timer's counter apart), and
+it ends in the class of `L` or of `N6` (`rec_frame6B`); a chain's third frame is walked from `N6` (`rec_frame8C`, `ChainColour`: `Off` from `off6` only where the
+control is 6, that is after a coin in that frame; else proved); so the time and the reads
+through the screen update's pointer are asked only on the frames `U3` (the room's first frame and the frames after three frames that start with the control at
+6). -/
+theorem loop_sites_of_rows {V : List (Machine × List Nat)} {T : List StepWrites.SState} {L L6 M6 N6 : List (List (Nat × UInt8))}
     (hF : RoomMap.MapFacts sy nmS m0) (hc : RoomMap.startCheckT sy nm d (PipeTransition.entry m0) nmS m0 = true) (hK : BufferControl.keepCheck sy nmS m0 = true)
     (hs : BufferControl.startCheckC sy nm d (PipeTransition.entry m0) nmS m0 = true) (hM : RoomMusic.Facts sy m0 nm d V nmS T)
-    (hO : recCheckB sy nmS m0 T L (L6, M6) = true)
+    (hO : recCheckB sy nmS m0 T L (L6, M6, N6) = true)
     {seq : Nat → Machine} {inp : Nat → UInt8} (next : ∀ n, seq (n + 1) = frame (seq n) (inp n)) {b a : Nat}
     (hin : InRowsT sy nm d (PipeTransition.entry m0) (seq b)) (hctl : controllable sy (seq b) = true) (h0 : ScreenPage.Room sy nmS m0 (seq b))
     (rest : ∀ n, b ≤ n → n < a → ∀ j, ReadTiles.HeadFree (placesR sy nmS m0) (RoomMap.mapRef m0) (trace (seq n) (inp n) j))
-    (lateU : ∀ n, b ≤ n → n < a → U2 (ctlI nmS) seq b n → ∀ j, LateS (scrL sy m0) SoundTime.scrDot (trace (seq n) (inp n) j))
-    (reads : ∀ n, b ≤ n → n < a → U2 (ctlI nmS) seq b n → ∀ j, SiteParts.ReadsAt (SiteParts.ptrS sy m0) (trace (seq n) (inp n) j))
+    (lateU : ∀ n, b ≤ n → n < a → U3 (ctlI nmS) seq b n → ∀ j, LateS (scrL sy m0) SoundTime.scrDot (trace (seq n) (inp n) j))
+    (reads : ∀ n, b ≤ n → n < a → U3 (ctlI nmS) seq b n → ∀ j, SiteParts.ReadsAt (SiteParts.ptrS sy m0) (trace (seq n) (inp n) j))
     (off6 : ∀ n, b < n → n < a → (seq n).ram.get! (ctlI nmS) = 6 → (seq (n - 1)).ram.get! (ctlI nmS) = 6 →
-      ((b + 1 < n ∧ (seq (n - 2)).ram.get! (ctlI nmS) = 6) ∨ ChainRecords.offTop ≤ ((seq n).ram.get! (placesR sy nmS m0).offI).toNat) →
-      ∀ j, Off (placesR sy nmS m0) (trace (seq n) (inp n) j))
+      (b + 1 < n ∧ (seq (n - 2)).ram.get! (ctlI nmS) = 6) → ∀ j,
+      ((b + 2 < n ∧ (seq (n - 3)).ram.get! (ctlI nmS) = 6) ∨ (trace (seq n) (inp n) j).ram.get! (ctlI nmS) = 6) →
+      Off (placesR sy nmS m0) (trace (seq n) (inp n) j))
     (stay : ∀ n, b ≤ n → n < a → (seq n).ram.get! (placesR sy nmS m0).rtI = (refR m0).ram.get! (placesR sy nmS m0).rtI)
     (hkR : SizeKeep.KeepOK sy nmS m0 (SizeKeep.sizeI sy) (SizeKeep.refSize sy m0)) (hk0 : SizeKeep.KeepOK sy nmS m0 (SizeKeep.sizeI sy) 0)
     (hsz : (seq b).ram.get! (SizeKeep.sizeI sy) = SizeKeep.refSize sy m0 ∨ (seq b).ram.get! (SizeKeep.sizeI sy) = 0) :
     ∀ n, b ≤ n → n < a → ∀ j, SiteOK (placesR sy nmS m0) (trace (seq n) (inp n) j) := by
   have hr0 : (refR m0).ram.get! (SizeKeep.sizeI sy) &&& 0xFE = 0 := (size_parts (walk1B_parts (recB_parts hO).2.2.2.2.1).1).1
-  have hOff := (recB_parts hO).2.2.2.2.2.2.2.2.2.2.1
   have hq : RoomMusic.emq nmS < 2048 := by
     have : RoomMusic.emq nmS ≤ 0x7FF := Nat.and_le_right
     omega
@@ -1148,11 +1260,13 @@ theorem loop_sites_of_rows {V : List (Machine × List Nat)} {T : List StepWrites
   have key : ∀ k, b + k ≤ a → (∀ n, b ≤ n → n < b + k → ∀ j, SiteOK (placesR sy nmS m0) (trace (seq n) (inp n) j)) ∧
       (b + k < a → RoomCond (envR sy nmS m0) (refR m0) (RoomMusic.knownM nmS) (seq (b + k)) ∧ InCls (RoomMusic.regM sy m0 nmS T) (seq (b + k)) ∧
         (InPat (ctlI nmS) 0 L (seq (b + k)) ∨ InPat (ctlI nmS) 6 L6 (seq (b + k)) ∨
-          (InPat (ctlI nmS) 6 M6 (seq (b + k)) ∧ b < b + k ∧ (seq (b + k - 1)).ram.get! (ctlI nmS) = 6) ∨ U2 (ctlI nmS) seq b (b + k)) ∧
+          (InPat (ctlI nmS) 6 M6 (seq (b + k)) ∧ b < b + k ∧ (seq (b + k - 1)).ram.get! (ctlI nmS) = 6) ∨
+          (InPat (ctlI nmS) 6 N6 (seq (b + k)) ∧ b + 1 < b + k ∧ (seq (b + k - 1)).ram.get! (ctlI nmS) = 6 ∧ (seq (b + k - 2)).ram.get! (ctlI nmS) = 6) ∨
+          U3 (ctlI nmS) seq b (b + k)) ∧
         MapIn sy nmS m0 (seq (b + k))) := by
     intro k
     induction k with
-    | zero => exact fun _ => ⟨fun n h1 h2 => by omega, fun _ => ⟨hm0, ht, Or.inr (Or.inr (Or.inr (Or.inl rfl))), by rw [Nat.add_zero]; exact ⟨RoomMap.tiles_of_rows hc hin hctl, ReadTiles.zero_of_rows hF hc hin hctl⟩⟩⟩
+    | zero => exact fun _ => ⟨fun n h1 h2 => by omega, fun _ => ⟨hm0, ht, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), by rw [Nat.add_zero]; exact ⟨RoomMap.tiles_of_rows hc hin hctl, ReadTiles.zero_of_rows hF hc hin hctl⟩⟩⟩
     | succ k ih =>
       intro hk
       obtain ⟨sites, hmk⟩ := ih (by omega)
@@ -1166,60 +1280,67 @@ theorem loop_sites_of_rows {V : List (Machine × List Nat)} {T : List StepWrites
           exact hr0
         · rw [SizeKeep.byte_all hk0 next h0 e0 sites (fun q a1 a2 => stay q a1 (by omega)) (b + k) (by omega) (Nat.le_refl _)]
           rfl
-      have hRS : U2 (ctlI nmS) seq b (b + k) → ∀ j, RestU (placesR sy nmS m0) (RoomMap.mapRef m0) (SiteParts.ptrS sy m0) (scrL sy m0) SoundTime.scrDot (trace (seq (b + k)) (inp (b + k)) j) :=
+      have hRS : U3 (ctlI nmS) seq b (b + k) → ∀ j, RestU (placesR sy nmS m0) (RoomMap.mapRef m0) (SiteParts.ptrS sy m0) (scrL sy m0) SoundTime.scrDot (trace (seq (b + k)) (inp (b + k)) j) :=
         fun hu j => ⟨reads (b + k) (by omega) (by omega) hu j, hR j, lateU (b + k) (by omega) (by omega) hu j⟩
       have hRT : ∀ j, RestB (placesR sy nmS m0) (RoomMap.mapRef m0) noQ sndDot (trace (seq (b + k)) (inp (b + k)) j) := fun j =>
         ⟨lateS_noQ sndDot _, hR j⟩
-      -- the class of the next frame (round 42: also `M6` after a chain's first frame, and `U2` after a chain's second frame)
-      have hnext6 : (seq (b + k)).ram.get! (ctlI nmS) = 6 → b < b + k → (seq (b + k - 1)).ram.get! (ctlI nmS) = 6 → U2 (ctlI nmS) seq b (b + k + 1) :=
-        fun e1 e2 e3 => u2_next e2 e1 e3
+      -- the class of the next frame (round 42: also `M6` after a chain's first frame; round 44: `N6` after a chain's second frame, and `U3` after a chain's
+      -- third frame)
+      have hnext6 : (seq (b + k)).ram.get! (ctlI nmS) = 6 → b + 1 < b + k → (seq (b + k - 1)).ram.get! (ctlI nmS) = 6 → (seq (b + k - 2)).ram.get! (ctlI nmS) = 6 →
+          U3 (ctlI nmS) seq b (b + k + 1) :=
+        fun e1 e2 e3 e4 => u3_next e2 e1 e3 e4
       -- the frame `b + k`: `FrameOut`, and the class of the next frame; the block buffers' tiles at its end
       have hnow0 : FrameOut sy nmS m0 (seq (b + k)) (inp (b + k)) ∧
           (InPat (ctlI nmS) 0 L (frame (seq (b + k)) (inp (b + k))) ∨ InPat (ctlI nmS) 6 L6 (frame (seq (b + k)) (inp (b + k))) ∨
-            (InPat (ctlI nmS) 6 M6 (frame (seq (b + k)) (inp (b + k))) ∧ (seq (b + k)).ram.get! (ctlI nmS) = 6) ∨ U2 (ctlI nmS) seq b (b + k + 1) ∨
+            (InPat (ctlI nmS) 6 M6 (frame (seq (b + k)) (inp (b + k))) ∧ (seq (b + k)).ram.get! (ctlI nmS) = 6) ∨
+            (InPat (ctlI nmS) 6 N6 (frame (seq (b + k)) (inp (b + k))) ∧ (seq (b + k)).ram.get! (ctlI nmS) = 6 ∧ b < b + k ∧
+              (seq (b + k - 1)).ram.get! (ctlI nmS) = 6) ∨ U3 (ctlI nmS) seq b (b + k + 1) ∨
             (frame (seq (b + k)) (inp (b + k))).ram.get! (placesR sy nmS m0).rtI ≠ rtR sy nmS m0) ∧
           MapIn sy nmS m0 (frame (seq (b + k)) (inp (b + k))) := by
-        by_cases hu : U2 (ctlI nmS) seq b (b + k)
+        by_cases hu : U3 (ctlI nmS) seq b (b + k)
         · rcases hctl06 with h0' | h6
           · obtain ⟨h1, h2⟩ := rec_frame1B hK hO hmc hcls h0' (hRS hu) hz hV
             refine ⟨h1, ?_, ReadTiles.inv_end h1.tiles⟩
             rcases h2 with h2 | h2 | h2
             · exact Or.inl h2
             · exact Or.inr (Or.inl h2)
-            · exact Or.inr (Or.inr (Or.inr (Or.inr h2)))
-          · -- the two frames before started with the control at 6 too
-            have hprev : b < b + k ∧ (seq (b + k - 1)).ram.get! (ctlI nmS) = 6 ∧ (b + 1 < b + k ∧ (seq (b + k - 2)).ram.get! (ctlI nmS) = 6) := by
-              rcases hu with e | ⟨e1, e2, e3⟩
+            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h2))))
+          · -- the three frames before started with the control at 6 too
+            have hprev : b + 2 < b + k ∧ (seq (b + k - 1)).ram.get! (ctlI nmS) = 6 ∧ (seq (b + k - 2)).ram.get! (ctlI nmS) = 6 ∧
+                (seq (b + k - 3)).ram.get! (ctlI nmS) = 6 := by
+              rcases hu with e | ⟨e1, e2, e3, e4⟩
               · exfalso
                 have hk0 : k = 0 := by omega
                 rw [hk0, Nat.add_zero, hb0] at h6
                 exact absurd h6 (by decide)
-              · exact ⟨by omega, e2, e1, e3⟩
-            have h1 := rec_frame4B hK hO hmc hcls h6 (hRS hu) (off6 (b + k) hprev.1 (by omega) h6 hprev.2.1 (Or.inl hprev.2.2)) hz hV
-            exact ⟨h1, Or.inr (Or.inr (Or.inr (Or.inl (hnext6 h6 hprev.1 hprev.2.1)))), ReadTiles.inv_end h1.tiles⟩
-        · rcases hC with hp0 | hp6 | ⟨hp7, hb7, hc7⟩ | hu'
+              · exact ⟨e1, e2, e3, e4⟩
+            -- round 44: a chain's fourth frame or later, `Off` from `off6` on every instruction
+            have h1 := rec_frame4B hK hO hmc hcls h6 (hRS hu)
+              (fun j => off6 (b + k) (by omega) (by omega) h6 hprev.2.1 ⟨by omega, hprev.2.2.1⟩ j (Or.inl ⟨hprev.1, hprev.2.2.2⟩)) hz hV
+            exact ⟨h1, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (hnext6 h6 (by omega) hprev.2.1 hprev.2.2.1))))), ReadTiles.inv_end h1.tiles⟩
+        · rcases hC with hp0 | hp6 | ⟨hp7, hb7, hc7⟩ | ⟨hp8, hb8, hc8, hd8⟩ | hu'
           · obtain ⟨h1, h2⟩ := rec_frame2B hK hO hmc hcls hp0 hRT hz hV
             refine ⟨h1, ?_, ReadTiles.inv_end h1.tiles⟩
             rcases h2 with h2 | h2 | h2
             · exact Or.inl h2
             · exact Or.inr (Or.inl h2)
-            · exact Or.inr (Or.inr (Or.inr (Or.inr h2)))
+            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h2))))
           · obtain ⟨h1, h2⟩ := rec_frame3B hK hO hmc hcls hp6 hRT hz hV
             refine ⟨h1, ?_, ReadTiles.inv_end h1.tiles⟩
             rcases h2 with h2 | h2 | h2
             · exact Or.inl h2
             · exact Or.inr (Or.inr (Or.inl ⟨h2, hp6.1⟩))
-            · exact Or.inr (Or.inr (Or.inr (Or.inr h2)))
-          · -- a chain's second frame: from a pattern with the offset below `offTop` the walk (vi) (`Off` proved), else the walk (vii) with `Off` from `off6`
-            obtain ⟨hv7, s, hs7, hp7s⟩ := hp7
-            have h1 : FrameOut sy nmS m0 (seq (b + k)) (inp (b + k)) := by
-              rcases ChainRecords.low_or_high (P := placesR sy nmS m0) hs7 with hl | ⟨hh7, hge⟩
-              · exact rec_frame6B hK hO hmc hcls ⟨hv7, s, hl, hp7s⟩ hRT hz hV
-              · have hof : ChainRecords.offTop ≤ ((seq (b + k)).ram.get! (placesR sy nmS m0).offI).toNat := by
-                  rw [ChainRecords.off_of_pat (List.all_eq_true.1 hOff s hs7) hp7s]
-                  exact hge
-                exact rec_frame7B hK hO hmc hcls ⟨hv7, s, hh7, hp7s⟩ hRT (off6 (b + k) hb7 (by omega) hv7 hc7 (Or.inr hof)) hz hV
-            exact ⟨h1, Or.inr (Or.inr (Or.inr (Or.inl (hnext6 hv7 hb7 hc7)))), ReadTiles.inv_end h1.tiles⟩
+            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h2))))
+          · -- a chain's second frame: the walk (vi) from its pattern (`Off` proved; round 44: from every pattern of `M6`, and it ends in `L` or `N6`)
+            obtain ⟨h1, h2⟩ := rec_frame6B hK hO hmc hcls hp7 hRT hz hV
+            refine ⟨h1, ?_, ReadTiles.inv_end h1.tiles⟩
+            rcases h2 with h2 | h2 | h2
+            · exact Or.inl h2
+            · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h2, hp7.1, hb7, hc7⟩)))
+            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h2))))
+          · -- round 44: a chain's third frame: the walk (viii) from its pattern; `Off` from `off6` only where the control is 6 (`ChainColour`)
+            have h1 := rec_frame8C hK hO hmc hcls hp8 hRT (fun j h => off6 (b + k) (by omega) (by omega) hp8.1 hc8 ⟨hb8, hd8⟩ j (Or.inr h)) hz hV
+            exact ⟨h1, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (hnext6 hp8.1 hb8 hc8 hd8))))), ReadTiles.inv_end h1.tiles⟩
           · exact absurd hu' hu
       -- round 34: `Xbit` on the frame: before the entering frame the side pipe's read is not run (the frame ends with the reference's routine)
       have hxb : ∀ j, SiteParts.Xbit (placesR sy nmS m0) (trace (seq (b + k)) (inp (b + k)) j) := by
@@ -1253,13 +1374,19 @@ theorem loop_sites_of_rows {V : List (Machine × List Nat)} {T : List StepWrites
         rw [e1]
         refine ⟨hcond, by rw [next]; exact hstep.1, ?_, by rw [next]; exact hnow0.2.2⟩
         have e2 : b + k + 1 - 1 = b + k := by omega
-        rcases hnow0.2.1 with h3 | h3 | ⟨h3, h4⟩ | h3 | h3
+        rcases hnow0.2.1 with h3 | h3 | ⟨h3, h4⟩ | ⟨h3, h4, h5, h6⟩ | h3 | h3
         · left; rw [next]; exact h3
         · right; left; rw [next]; exact h3
         · right; right; left
           refine ⟨by rw [next]; exact h3, by omega, ?_⟩
           rw [e2]; exact h4
-        · right; right; right; exact h3
+        · -- round 44: after a chain's second frame that ends with the control at 6
+          right; right; right; left
+          have e3 : b + k + 1 - 2 = b + k - 1 := by omega
+          refine ⟨by rw [next]; exact h3, by omega, ?_, ?_⟩
+          · rw [e2]; exact h4
+          · rw [e3]; exact h6
+        · right; right; right; right; exact h3
         · -- round 42: a frame that ends with another routine is the room's last frame
           exfalso
           apply h3

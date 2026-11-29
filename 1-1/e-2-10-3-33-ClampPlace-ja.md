@@ -76,4 +76,6 @@ clampR : ∀ j, 1 ≤ j < g → ∀ k n, arr ≤ k ≤ n → pc(Q) = PlayerSubs 
 
 **ここで証明していないこと.** スクロールの処理でマリオを画面の右の 16 px から外に保つ、フレームをまたいだ画面の上の位置の限り。押し戻しは横のタイマーを 16 にし、それが動いている間スクロールは動きません。だから何度も押し戻される走り（階段の段ごとに押し戻される走り）は画面の上の位置を稼げるかもしれません。それを抑える 1 つのフレームの条件は見つけておらず、限りには地図の壁が要ります。`clampR` は、フレームをまたいでスクロールのロックが 0 であることも要ります（第 42 ラウンド）。
 
+**第 45 ラウンド.** `Moves.stop` は `PlatformOff.UndoF` を仮定に取ります。これはこのページの `UndoP` の場合だけです。足場の場合は、新しい 1 命令のフィールド `platNo` でなくなりました（[足場の処理が走らなければ、マリオを動かした押し戻しはそのフレームの最後の押し戻し](e-2-10-3-35-PlatformOff-ja.md)）。またフィールド `moves` は前のフレームがどれも `hstep` に従うときだけ求めるので、この場合をなくす画面の上の位置の限りは押し戻しのないフレームの上でだけ要ります。そのページに、そのためのポテンシャルと、証明に要る部品があります。
+
 **ファイル:** 新しい `Theorems/ClampPlace.lean`。`Theorems/ClampSide.lean`（`AvoidN`、`InFrameA`、`stopA`、補正の入口で止まる `pieceSY` と `pieceYA`。`side_run`、`fin_run`、`loop_run`、`chk_run` は `InFrameA` を与える）。`Theorems/RightEdge.lean`（`Places.cl`、`pieceOKA`、`piece0A`、`scroll_relA`。`scroll_rel` は主張が同じ）。`Theorems/SurfaceFrames.lean`（`Moves.stop`、`clampR`、`OnFrames.clampFarAt`、`keepAt`、`collideAt`、`readE`、`selCheck` と `stackCheck` を入れた `numbersCheck`、`Numbers.selC`、`stkC`、`AreaRun.cp`、`cs`。走査: `clampFarB`、`MovesScan.clampRight`、`clampFar`、`caseAUndoP`）。`Main.lean`: `surface-frames-check` の 3 つの数。

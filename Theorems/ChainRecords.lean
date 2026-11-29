@@ -22,6 +22,9 @@ The search of walk (iii) keeps apart the first buffer's byte after the records o
 same offset but records in another order, and from the joined end the record headers are not known, so the next frame's screen update has no known count.
 `bufOne` and `zOB` (all of the first buffer's bytes apart) are measured only.
 
+Round 44 (`ChainTimer`, page `1-1/d-2-4-2-15-ChainTimer.md`): the patterns also hold the game timer's counter, the walk (vi) takes every pattern of `M6` and
+ends in a class too, and a walk (viii) takes a chain's third frame; `offTop`, `lowOf`, `highOf` and the walk (vii) are measured only since then.
+
 There is no game data in this file. Page: `1-1/d-2-4-2-14-ChainRecords.md`.
 -/
 
@@ -70,10 +73,11 @@ def zOF (sy : Syms) (nm : Names) (m0 : Machine) (L6 : List (List (Nat × UInt8))
 def offOf (P : Places) (s : List (Nat × UInt8)) : Nat := ((s.find? (·.1 == P.offI)).map fun p => p.2.toNat).getD 64
 
 /-- the bound on the first buffer's offset at a chain's second frame's start below which the walk (vi) proves `Off`. From 43 on, the walk's records of one frame
-(a coin's two records, the timer's record and a colour record) may start past the buffer's 64 bytes -/
+(a coin's two records, the timer's record and a colour record) may start past the buffer's 64 bytes (round 44: measured only; with the game timer's counter
+in the patterns the walk (vi) proves `Off` from every pattern, `ChainTimer`) -/
 def offTop : Nat := 43
 
-/-- the patterns of `M6` whose offset is below `offTop` (the walk (vi)), and the others (the walk (vii)) -/
+/-- the patterns of `M6` whose offset is below `offTop` (the walk (vi)), and the others (the walk (vii)); round 44: measured only -/
 def lowOf (P : Places) (M6 : List (List (Nat × UInt8))) : List (List (Nat × UInt8)) := M6.filter fun s => decide (offOf P s < offTop)
 def highOf (P : Places) (M6 : List (List (Nat × UInt8))) : List (List (Nat × UInt8)) := M6.filter fun s => !decide (offOf P s < offTop)
 
@@ -87,7 +91,7 @@ theorem low_or_high {P : Places} {M6 : List (List (Nat × UInt8))} {s : List (Na
   · exact Or.inr ⟨List.mem_filter.2 ⟨hs, by simp [h]⟩, by omega⟩
 
 /-- the offset of a machine in a pattern that gives the offset -/
-theorem off_of_pat {P : Places} {s : List (Nat × UInt8)} {m : Machine} (h : s.any (·.1 == P.offI) = true) (hp : BufferRecords.Pat s m) :
+theorem off_of_pat {P : Places} {s : List (Nat × UInt8)} {m : Machine} (hO : P.offI < 2048) (h : s.any (·.1 == P.offI) = true) (hp : BufferRecords.Pat s m) :
     (m.ram.get! P.offI).toNat = offOf P s := by
   unfold offOf
   obtain ⟨q, hq, hq1⟩ := List.any_eq_true.1 h
@@ -101,7 +105,10 @@ theorem off_of_pat {P : Places} {s : List (Nat × UInt8)} {m : Machine} (h : s.a
     have hpe := List.find?_some (p := fun x : Nat × UInt8 => x.fst == P.offI) hf
     have e : p.1 = P.offI := beq_iff_eq.1 hpe
     simp only [Option.map_some, Option.getD_some]
-    rw [← e, hp p hpm]
+    have h2 := hp p hpm
+    unfold BufferRecords.PV at h2
+    rw [if_pos (by rw [e]; exact hO)] at h2
+    rw [← e, h2]
 
 /-! ## The room's last frame needs no class -/
 
@@ -118,7 +125,7 @@ def fin0R (c : Nat) (L L6 : List (List (Nat × UInt8))) (P : Places) (v : UInt8)
   BufferRecords.fin0 c L L6 B || rtOut P v B
 
 theorem end0R {c : Nat} {L L6 : List (List (Nat × UInt8))} {P : Places} {v : UInt8} (hc : c < 2048) (hr : P.rtI < 2048)
-    (hI : ∀ s ∈ L, ∀ p ∈ s, p.1 < 2048) (hI6 : ∀ s ∈ L6, ∀ p ∈ s, p.1 < 2048) (h : fin0R c L L6 P v B = true) (hs : Sim E F B m) :
+    (hI : ∀ s ∈ L, ∀ p ∈ s, p.1 < 4096) (hI6 : ∀ s ∈ L6, ∀ p ∈ s, p.1 < 4096) (h : fin0R c L L6 P v B = true) (hs : Sim E F B m) :
     BufferRecords.InPat c 0 L m ∨ BufferRecords.InPat c 6 L6 m ∨ m.ram.get! P.rtI ≠ v := by
   simp only [fin0R, Bool.or_eq_true] at h
   rcases h with h | h
