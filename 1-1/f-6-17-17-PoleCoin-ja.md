@@ -108,4 +108,6 @@ ctlKeep :  farStore([ctl]) = false  →  添え字やポインタを通す書き
 * `ctlKeep`: 添え字やポインタを通す書き込みが制御バイトを書かないこと（測って 0）。36 回目: `PoleNear.ResidC` の場所でだけ求め、ほかは `PoleNear` の歩きが証明します（[制御バイトとブロックのバッファの列に届きうる書き込み](f-6-17-19-PoleNear-ja.md)）。37 回目: 頭が当たるときのコードでは、ブロックのオブジェクトのオフセットが 0 か 1 で始まらないフレームでだけ求めます（[ブロックのオブジェクトのオフセットを知って、頭が当たるとき](f-6-17-20-PoleOffset-ja.md)）。
 * `tilesCol`（`TileSlotC`）、`bufAll`、`keepB`: この一歩では変えていません。
 
+45 回目（[保存されたバイトとブロックのバッファの列を、いっしょに追う](f-6-17-29-PoleUpdRun-ja.md)）: `coinBuf` と `readC` は、触るフレームまでのどのフレームでも、フレームのルーチン、モード、タスクをアドレスで書く最初の書き込みまで求めます（`∀ n < ix g, ∀ k, noCtl_n(k) → …`）。触るフレームより前のフレームでは、それは前と同じくどの命令もです（`keep.noStore`）。触るフレームでは新しいことです: 35 回目のフィールドより多く求めます。これで触るフレームは、その書き込みまで `ErACM` の書き込みに来ません（`PoleErase.frames_eraseTo`）。触るフレームのその書き込みまでで測ったところ、`BufV` や `ReadC` が偽になる命令はありません（`pole-keep parser`）。
+
 **ファイル.** `Theorems/PoleCoin.lean`（新しい）。`Theorems/PoleJoin.lean`（フィールド、`Run.ctl6`）。`Theorems/PoleParserRun.lean`（`coinMapK`、`EndRunQ.coinMap`、`coinMap₀`、新しい仮定）。`Smbrta/Syms.lean`、`tools/smb-symbols.txt`（記号 2 つ）。`Main.lean`（`genPoleCoin`、Route のブロック、`pole-keep coin`、`pole-keep parser` の 35 回目の数）。

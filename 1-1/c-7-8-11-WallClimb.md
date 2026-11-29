@@ -107,6 +107,8 @@ The climb is slow. In `room-wall-top` the first frame against (d) or (e) without
 
 The required checks of part c (`room-top-end FM2 300`, `room-top-probe FM2 400`, `room-wall-climb FM2 3000 900`, and the others) count the fields and `farNear` on the frames before `W` of every run since round 43; each of them exits 0.
 
+**Round 44** (item 1-1-c-7-8-12, [Before `t0`: a stand high on the left wall, and the floor's height from the check](c-7-8-12-HighStand.md)): the window is not enough for (e) `standLow`. A run that stands on the block's top at its left end (from `C + 54`) and jumps to the left comes down on the left wall's column above 112 px: the first such stand is at 96 px on frame `C + 98`, before `W`. The commands above did not try this way. Since round 44 (e) is asked only on the frames before `C + 67`, with the new one-state field `highLeft`, and (d) `floorEnd` is a theorem from the new one-frame field `floorLand`. The text below is that of round 43.
+
 ## What remains (not proved)
 
 * Six fields, each asked only on the frames before `W`: `sideStep`, `topStep`, `floorEnd`, `standLow`, `fastTake`, `farNear`.

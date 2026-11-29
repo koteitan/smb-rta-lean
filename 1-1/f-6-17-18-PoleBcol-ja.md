@@ -92,4 +92,6 @@ bKeep :  farStore([B]) = false  →  添え字やポインタを通す書き込�
 
 44 回目（[保存された行と下位バイト](f-6-17-27-PoleSaved-ja.md)）: 解析の書き込みで、テスト `missS` は、知られた書き込み先がブロックのオブジェクトの保存された 4 つのバイト（`Bc.sv`、`svOf`）でないことも求めます。`frames_bcol`（と `store_miss`、`live_stepB`、`frame_of_walkB`、`frame_bcol`）の結論は 1 つ増えます: そこでの書き込みはそのどれも書かない（`∀ s ∈ sv, NoW s`）。
 
+45 回目（[保存されたバイトとブロックのバッファの列を、いっしょに追う](f-6-17-29-PoleUpdRun-ja.md)）: `key_preB`、`store_preB`、`frame_bcol_pre`、`frame_bcolF` は、パーサーの書き込み `d` での書き込みの事実を、仮定 `hnw`（パーサーの書き込みのほかのどの命令も `B` を書かない）を `d` より前でだけ使って与えます。なので `PoleUpdRun.joint_frame` は `hnw` と `PoleUpd.InvU` を、命令ごとにいっしょに証明できます。歩きとそのチェックは同じです。`bcolCheck` はいま `PoleNear.nCheck` の 5 つ目の部分でもあります。
+
 **ファイル.** `Theorems/PoleBcol.lean`（新しい）。`Theorems/PoleRing.lean`（`BufVR`）。`Theorems/PoleJoin.lean`（`bufAll`、`bKeep`、`TileColAll`、`Run.bufC₁`、`Run.slotStart`、`Run.tilesStart`、`Run.bufAt₁`）。`Theorems/PoleParserRun.lean`（行のチェック、`bInv₀`、`tilesCol_run`、`tilesCol_route`）。`Smbrta/Syms.lean`、`tools/smb-symbols.txt`（`ExecGameLoopback`）。`Main.lean`（`genPoleBcol`、Route のブロック、`pole-keep bcol`、`pole-keep parser` の数）。

@@ -90,4 +90,6 @@ ROM で（ネイティブで）:
 * 触るフレームでの `ErACM` の書き込みでの `bKeep`: 歩きが使うフィールド `coinBuf` と `readC` は、それより前のフレームでだけ求められます。
 * `ResidU` のほかの場所での `bKeep`: つるの書き込みと `HandleEToBGCollision` の書き込み。`InvS` で始まらないフレームでの、またはフレームのルーチン、モード、タスクをアドレスで書く最初の書き込みのあとの、頭の 2 つの書き込みと書き込むルーチンの書き込み。機械が `InvU` を持たないところの書き込むルーチンの書き込み（[保存された行と下位バイト](f-6-17-27-PoleSaved-ja.md) は `KeepA` から `InvU` を、`bKeep` を使う `Run.bNoW` を通してだけ得るので、この部分はなくならない）。
 
+45 回目（[保存されたバイトとブロックのバッファの列を、いっしょに追う](f-6-17-29-PoleUpdRun-ja.md)）: `Asked(M,i,k) := noCtl≤(k) → pc(tr k) = eSt → ¬ColMap(M)`（`early` はない。`noCtl≤(k)`: `k` までにルーチン、モード、タスクをアドレスで書く書き込みがない）。前の部分についての補題 `key_pre`、`pc_pre`、`frame_erase_pre`、`frames_erase_pre`、`frames_eraseTo` は、触るフレームまでのどのフレームも、最初のそのような書き込みより前に `ErACM` の書き込みに来ないことを示します。`coinBuf` と `readC` は触るフレームでもその書き込みまで求めます。なので `bKeep` は、触るフレームでもそこまで、その書き込みで求めません。`Run.eraseNo` と `Run.askedAll` は触るフレームまでのどのフレームも覆います。
+
 **ファイル。** `Theorems/PoleErase.lean`（新しい）。`Theorems/PoleUpd.lean`（`PoleNear.nCheck`、`nCheck_e`、`nCheck_of`）。`Theorems/PoleJoin.lean`（`bKeep`、`Run.bNoW`、`Run.eraseNo`、`Run.askedAll`）。`Main.lean`（`genPoleErase`、`genPoleNear`、`pole-keep erase`、解析の 44 回目の数）。

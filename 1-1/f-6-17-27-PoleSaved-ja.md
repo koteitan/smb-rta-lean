@@ -108,4 +108,6 @@ ROM で（ネイティブで、機械にほかの仕事があるとき）:
 * `KeepA`: `farStore` で決まらず、頭の 2 つの保存でもない、絶対アドレスと添字を通す書き込みは、保存されたバイトを書かない。測った走りでは、そのような書き込みが保存されたバイトを書くことはありません（測ったこと）。
 * なので `bKeep` は、機械が `InvU` を持たないところの書き込むルーチンの書き込みで、まだ求められます。
 
+45 回目（[保存されたバイトとブロックのバッファの列を、いっしょに追う](f-6-17-29-PoleUpdRun-ja.md)）: 循環はなくなりました。`PoleUpdRun.joint_frame` は `InvU` と `PoleBcol` の歩きの事実を命令ごとにいっしょに証明するので、`PoleJoin.Run.invUAll` はもう `Run.bNoW` を使いません。`bKeep` は更新ルーチンの書き込みから離れたところでだけ使います（`Run.bKeep3`）。`KeepA` はいまフィールド `keepA` です（各フレームのルーチン、モード、タスクの最初の書き込みより前で求める）。`bKeep` は、更新ルーチンの書き込みでは、`InvU` と `BInv` の両方では始まらないフレームでだけ求めます。`KeepA` そのものはまだ証明していません。
+
 **ファイル。** `Theorems/PoleSaved.lean`（新しい: `KeepA`、`keepA_of_V`、`keepV_of_A`、`invU_allA`）。`Theorems/PoleUpd.lean`（`resV`、`okW`、`KeepV`、`keepV_of_U`、`dCheck`、`dCheck_sv`）。`Theorems/PoleBcol.lean`（`Bc.sv`、`svOf`、`missS`、`frames_bcol`）。`Theorems/PoleJoin.lean`（`Run.invUAll`）。`Main.lean`（`pole-keep saved probe`、解析の 44 回目の数）。

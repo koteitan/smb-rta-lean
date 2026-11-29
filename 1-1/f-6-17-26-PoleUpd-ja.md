@@ -119,4 +119,6 @@ ROM の上で（ネイティブに）:
 
 44 回目: 歩きはポインタを通す書き込みと、ゼロページと添字を通す書き込みを調べます。なので、このページの主張では `KeepU` のかわりに `PoleUpd.KeepV`、`Run.invUAll` では `PoleUpd.KeepA`（絶対アドレスと添字を通す書き込みだけ）です。`KeepA` は証明していません（[保存された行と下位バイト](f-6-17-27-PoleSaved-ja.md)）。`ErACM` の書き込みには、触るフレームより前のフレームでは来ません（[触るフレームより前のフレームはコインを消す書き込みに来ない](f-6-17-28-PoleErase-ja.md)）。
 
+45 回目（[保存されたバイトとブロックのバッファの列を、いっしょに追う](f-6-17-29-PoleUpdRun-ja.md)）: `InvU` と `PoleBcol` の歩きの事実を、フレームの命令についての 1 つの帰納法でいっしょに証明します（`PoleUpdRun.joint_frame`）。`PoleUpd.KeepA` は新しいフィールド `keepA` です。なので `bKeep` は、更新ルーチンの書き込みでは、`InvU` と `BInv` の両方では始まらないフレームでだけ求めます（`PoleUpdRun.AskedU`）。操作の始めで両方があれば、触るフレームまでにそのようなフレームはありません（`Run.askedUNone`）。`PoleUpd.notInv_of_residU` は新しいものです。
+
 **ファイル。** `Theorems/PoleUpd.lean`、`Theorems/PoleUpdCtl.lean`（新しい）、`Theorems/PoleHead.lean`（`PoleNear.nCheck` を外に移した）、`Theorems/PoleJoin.lean`（`bKeep`、`Run.bNoW`、`Run.invUAll`）、`Main.lean`（`genPoleUpd`、`genPoleUpdCtl`、`genPoleNear`、`pole-keep upd`、解析の 43 回目のラウンドの数）。

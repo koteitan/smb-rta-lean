@@ -407,6 +407,18 @@ theorem of_not_residU {m0 M : Machine} {i : UInt8} {k : Nat} (hh : PoleHead.Resi
     | false => rfl
     | true => exact absurd ⟨hh, Or.inr (Or.inr (Or.inr ⟨j, hj, e⟩))⟩ hr
 
+/-- round 45: **at a place of `ResidU` that is the updater's store on a frame that starts with `PoleOffset.InvS`, before the frame's first store of the routine,
+the mode or the task by its address, the machine does not have `InvU`** -/
+theorem notInv_of_residU {m0 M : Machine} {i : UInt8} {k : Nat} (h : ResidU sy m0 M i k) (h1 : (trace M i k).pc = (upOf sy m0).st)
+    (h2 : PoleOffset.InvS sy m0 M) (h3 : ∀ j, j < k → FrameKeep.CtlStore sy (trace M i j) = false) : ¬ InvU sy m0 (trace M i k) := by
+  intro hI
+  rcases h.2 with e | e | e | ⟨j, hj, e⟩
+  · exact e h1
+  · exact e h2
+  · exact e hI
+  · rw [h3 j hj] at e
+    cases e
+
 section Frames
 variable {m0 : Machine} {F : Nat × UInt8}
 
@@ -550,29 +562,36 @@ variable {sy : Syms}
 /-- **The check of `PoleNear` from round 43**: the walk of `PoleStair` (`PoleStair.sCheck`, for the control byte), the walk with no cut
 (`PoleUncut.uCheck`, for `B`) and the walk of `PoleUpd` (`PoleUpd.dCheck`, for `B` at the head's stores and at the updater's store). In round 42 the third
 was `PoleHead.hCheck`; the walk of `PoleUpd` is that walk with more splits and tests. Round 44: also the walk of `PoleErase` (`PoleErase.eCheck`: no frame
-before the touch's frame that starts with the coin's map reaches the store of `ErACM`) -/
-def nCheck (sy : Syms) (m0 : Machine) : Bool := PoleStair.sCheck sy m0 && PoleUncut.uCheck sy m0 && PoleUpd.dCheck sy m0 && PoleErase.eCheck sy m0
+before the touch's frame that starts with the coin's map reaches the store of `ErACM`). Round 45: also the walks of `PoleBcol` (`PoleBcol.bcolCheck`, which
+know `B` and the parser's store's target), so that `PoleJoin.Run.bNoW` can follow `InvU` and `B` together (`PoleUpdRun`) -/
+def nCheck (sy : Syms) (m0 : Machine) : Bool :=
+  PoleStair.sCheck sy m0 && PoleUncut.uCheck sy m0 && PoleUpd.dCheck sy m0 && PoleErase.eCheck sy m0 && PoleBcol.bcolCheck sy m0
 
 theorem nCheck_s {m0 : Machine} (h : nCheck sy m0 = true) : PoleStair.sCheck sy m0 = true := by
   simp only [nCheck, Bool.and_eq_true] at h
-  exact h.1.1.1
+  exact h.1.1.1.1
 
 theorem nCheck_u {m0 : Machine} (h : nCheck sy m0 = true) : PoleUncut.uCheck sy m0 = true := by
   simp only [nCheck, Bool.and_eq_true] at h
-  exact h.1.1.2
+  exact h.1.1.1.2
 
 theorem nCheck_d {m0 : Machine} (h : nCheck sy m0 = true) : PoleUpd.dCheck sy m0 = true := by
   simp only [nCheck, Bool.and_eq_true] at h
-  exact h.1.2
+  exact h.1.1.2
 
 theorem nCheck_e {m0 : Machine} (h : nCheck sy m0 = true) : PoleErase.eCheck sy m0 = true := by
   simp only [nCheck, Bool.and_eq_true] at h
+  exact h.1.2
+
+theorem nCheck_b {m0 : Machine} (h : nCheck sy m0 = true) : PoleBcol.bcolCheck sy m0 = true := by
+  simp only [nCheck, Bool.and_eq_true] at h
   exact h.2
 
-/-- the check from its parts: the first two (one private proof), the walk of `PoleUpd` (another) and from round 44 the walk of `PoleErase` (a third) -/
+/-- the check from its parts: the first two (one private proof), the walk of `PoleUpd` (another), from round 44 the walk of `PoleErase` (a third) and from round
+45 the walks of `PoleBcol` (a fourth, `Proof.PoleBcol`) -/
 theorem nCheck_of {m0 : Machine} (h1 : (PoleStair.sCheck sy m0 && PoleUncut.uCheck sy m0) = true) (h2 : PoleUpd.dCheck sy m0 = true)
-    (h3 : PoleErase.eCheck sy m0 = true) : nCheck sy m0 = true := by
+    (h3 : PoleErase.eCheck sy m0 = true) (h4 : PoleBcol.bcolCheck sy m0 = true) : nCheck sy m0 = true := by
   simp only [nCheck, Bool.and_eq_true] at h1 ⊢
-  exact ⟨⟨h1, h2⟩, h3⟩
+  exact ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩
 
 end Smbrta.PoleNear

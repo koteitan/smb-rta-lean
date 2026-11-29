@@ -18,6 +18,7 @@ import Theorems.PoleFloor
 import Theorems.StopRead
 import Theorems.PoleCastle
 import Theorems.PoleSaved
+import Theorems.PoleUpdRun
 
 /-!
 # Above ground: the castle entry from control
@@ -1423,22 +1424,44 @@ structure Run (sy : Syms) (m0 b : Machine) (vs : List Jump.VS) (B : Box) (T J Nc
   saves writes a saved byte (`PoleUpd.invU_all`, with `PoleUpd.KeepU`).
   Round 44 (`1-1/f-6-17-28-PoleErase.md`): not asked at the store of `ErACM` (the coin's erase) on a frame before the touch's frame that starts with the coin's
   map (no coin's tile in the block buffers): no instruction of such a frame is at that store (`PoleErase.frames_erase`, `hcN`, the fields `coinBuf` and
-  `readC`). It asks less than the round 43 field -/
+  `readC`). It asks less than the round 43 field.
+  Round 45 (`1-1/f-6-17-29-PoleUpdRun.md`): (1) not asked at the store of `ErACM` on the touch's frame either, up to its first store of the routine, the mode
+  or the task by its address, when the frame starts with the coin's map (`PoleErase.Asked` without its premise on the frame; `PoleErase.frames_erase_pre`, with
+  `coinBuf` and `readC`, which are now asked on the touch's frame up to that store); (2) at the updater's store on a frame that starts with `PoleOffset.InvS`,
+  before the frame's first such store, asked only on a frame that does not start with both `PoleUpd.InvU` and `PoleBcol.BInv` (`PoleUpdRun.AskedU`): on the
+  others the walks of `PoleUpd` and `PoleBcol`, followed together with `keepA`, prove it (`PoleUpdRun.bNoW_of`), and with `InvU` and `BInv` at control no
+  frame up to the touch's frame is such a frame (`Run.askedUNone`). It asks less than the round 44 field -/
   bKeep : ∀ n, n < FrameKeep.ixOf sy m0 S a keep.top g → ∀ k,
     PoleUpd.ResidU sy m0 (S.seq (a + n)) (S.inp (a + n)) k →
-    PoleErase.Asked sy m0 (n + 1 < FrameKeep.ixOf sy m0 S a keep.top g) (S.seq (a + n)) (S.inp (a + n)) k →
+    PoleUpdRun.AskedU sy m0 (S.seq (a + n)) (S.inp (a + n)) k →
+    PoleErase.Asked sy m0 (S.seq (a + n)) (S.inp (a + n)) k →
     PoleBcol.BcR (PoleBcol.bcOf sy m0) (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) k)
+  /-- round 45 (`1-1/f-6-17-29-PoleUpdRun.md`; round 44's hypothesis `PoleUpd.KeepA`, not proved): each instruction of each frame up to the touch's frame, up to
+  the frame's first store of the routine, the mode or the task by its address: a store through an absolute address and an index (`PushTimer.absWOps`) that
+  `PoleKeepFar.farStore` does not settle and that is not one of the head's two saves writes no saved row or low byte of the block objects. With it the walks of
+  `PoleUpd` and `PoleBcol` follow `InvU` and `B` together (`PoleUpdRun.joint_frame`), so `bKeep` is not asked at the updater's store on the frames that start
+  with `InvU` and `BInv` -/
+  keepA : ∀ n, n < FrameKeep.ixOf sy m0 S a keep.top g → ∀ k,
+    (∀ j, j < k → FrameKeep.CtlStore sy (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) j) = false) →
+    PoleUpd.KeepA sy m0 (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) k)
   /-- round 35 (`1-1/f-6-17-17-PoleCoin.md`; with `readC` and `ctlKeep` in place of the old field `ctlU`, which asked at each `UpdScrollVar` of these frames the
   screen buffers' control byte not 6 or the parser's lag `S + 3·N` below 157 there): each instruction of each frame before the touch's frame, counted or not: a
   store through an index or a pointer leaves no coin's tile in the block buffers, asked as `bufAll` asks it of the pole's tiles (`PoleKeepFar.BufV` of the coin's
   places `PoleCoin.Coin.Q`: only of a store that `PoleKeepFar.farBuf` does not settle, and of an `STA` through an absolute address and an index or through a
   pointer only when A holds a coin's tile). With no coin's tile in the block buffers at control (`PoleParserRun.coinMap₀`, from the rows of the change) every
-  frame keeps the coin's map, and the walk of `PoleCoin` proves the control byte not 6 at each `UpdScrollVar` (`Run.ctl6`) -/
-  coinBuf : ∀ n, n + 1 < FrameKeep.ixOf sy m0 S a keep.top g → ∀ k,
+  frame keeps the coin's map, and the walk of `PoleCoin` proves the control byte not 6 at each `UpdScrollVar` (`Run.ctl6`).
+  Round 45 (`1-1/f-6-17-29-PoleUpdRun.md`): asked on the touch's frame too, up to its first store of the routine, the mode or the task by its address (that
+  store included; no frame before the touch's frame has such a store, `keep.noStore`), so that the touch's frame keeps the coin's map up to there and does not
+  reach the store of `ErACM` (`PoleErase.frames_erase_pre`). It asks more than the round 35 field: on the touch's frame up to that store -/
+  coinBuf : ∀ n, n < FrameKeep.ixOf sy m0 S a keep.top g → ∀ k,
+    (∀ j, j < k → FrameKeep.CtlStore sy (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) j) = false) →
     PoleKeepFar.BufV (PoleCoin.coinOf sy m0).Q (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) k)
   /-- round 35: on each frame before the touch's frame, at the player's read of the collision routine (`X` = 0) and at the read above a bumped block, if the
-  byte read is a coin's tile, the read is in the RAM, in the block buffers (`PoleCoin.ReadC`) -/
-  readC : ∀ n, n + 1 < FrameKeep.ixOf sy m0 S a keep.top g → ∀ k, PoleCoin.ReadC (PoleCoin.coinOf sy m0) (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) k)
+  byte read is a coin's tile, the read is in the RAM, in the block buffers (`PoleCoin.ReadC`). Round 45: asked on the touch's frame too, up to its first store
+  of the routine, the mode or the task by its address, as `coinBuf`. It asks more than the round 35 field: on the touch's frame up to that store -/
+  readC : ∀ n, n < FrameKeep.ixOf sy m0 S a keep.top g → ∀ k,
+    (∀ j, j < k → FrameKeep.CtlStore sy (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) j) = false) →
+    PoleCoin.ReadC (PoleCoin.coinOf sy m0) (PipeEntryRule.trace (S.seq (a + n)) (S.inp (a + n)) k)
   /-- round 38 (`1-1/f-6-17-21-PoleStair.md`): each instruction of each frame before the touch's frame: at the staircase's read of its row table the index is
   below the counter's start value (`PoleStair.StairRow`: the staircase reads inside its table). With it the walk of `PoleStair` proves `ctlKeep`'s condition at
   the store of `RenderUnderPart` (`Run.ctlR`). It is not weaker than that part of the round 37 `ctlKeep`: on a run whose staircase reads out of its table at an
@@ -1663,90 +1686,99 @@ frame's first store of the routine, the mode or the task by its address, and at 
 (`PoleHead.head_frames`, `hcN`, the field `keepB`); at the other places of `ResidB` (`PoleHead.ResidH`) by `bKeep`. Round 43: the head's two stores and the
 store of `BlockObjMT_Updater` where the machine has `PoleUpd.InvU`, on such frames, by the walk of `PoleUpd` (`PoleUpd.upd_frames`, `hcN`); at the other places
 (`PoleUpd.ResidU`) by `bKeep`. Round 44: at the store of `ErACM` on a frame before the touch's frame that starts with the coin's map, by the walk of
-`PoleErase` (`PoleErase.frames_erase`, `hcN`, the fields `coinBuf` and `readC`: no instruction is there); at the other places by `bKeep` -/
+`PoleErase` (`PoleErase.frames_erase`, `hcN`, the fields `coinBuf` and `readC`: no instruction is there); at the other places by `bKeep`. Round 45
+(`1-1/f-6-17-29-PoleUpdRun.md`): the same on the touch's frame up to its first store of the routine, the mode or the task by its address
+(`PoleErase.frames_erase_pre`); and at the updater's store on a frame that starts with `PoleOffset.InvS`, `PoleUpd.InvU` and `PoleBcol.BInv`, before that
+store, by the walks of `PoleUpd` and `PoleBcol` followed together (`PoleUpdRun.joint_frame`, `hcN` holds both checks, the field `keepA`); the field `bKeep`
+only where `PoleUpdRun.AskedU` holds (`PoleUpdRun.bNoW_of`). Same signature as before -/
 theorem Run.bNoW {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : Int} {Sr : FrameKeep.RealRun} {ar : Nat} (R : Run sy m0 b vs B T J Nc F Sr ar)
     (hk : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (hs0 : FrameKeep.StartK sy m0 (R.seq 0))
     (hw0 : FrameKeep.Watched (FrameKeep.watchOf sy) (R.seq 0)) :
     ∀ n, n < R.keep.toFrames.ix R.g → ∀ k, (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).frame = (R.keep.toFrames.all n).frame →
       (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).pc ≠ (PoleBcol.bcOf sy m0).store →
-      PoleBcol.NoW (PoleBcol.bcOf sy m0).bI (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k) := by
-  intro n hn k hf hpc
-  have hU := PoleUpd.upd_frames hk (PoleNear.nCheck_d hcN) R.keep.toFrames hs0 hw0 (fun n' hn' k' => PoleKeepFar.keepB_of_R (R.keepB n' hn' k'))
-  by_cases hr : PoleNear.ResidB sy m0 (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k)
-  · by_cases hu : PoleUpd.ResidU sy m0 (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k
-    · by_cases ha : PoleErase.Asked sy m0 (n + 1 < R.keep.toFrames.ix R.g) (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k
-      · exact PoleBcol.b_of_R (R.bKeep n hn k hu ha)
-      · obtain ⟨h1, h2, h3⟩ := PoleErase.of_not_asked ha
-        exact absurd h2 ((PoleErase.frames_erase hk (PoleNear.nCheck_e hcN) R.keep.toFrames hs0 hw0 h1
-          (fun k' => PoleKeepFar.bufAt_of_V (R.coinBuf n h1 k')) (fun k' => R.readC n h1 k') h3).2 k hf)
-    · by_cases hh : PoleHead.ResidH sy m0 (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k
-      · obtain ⟨h1, h2, h3, h4⟩ := PoleUpd.of_not_residU hh hu
-        exact (hU n hn h2).2 k h4 hf hpc (by rw [h1]; simp [PoleUpd.residU]) (Or.inr h3)
-      · obtain ⟨h1, h2, h3⟩ := PoleHead.of_not_residH hr hh
-        obtain ⟨_, hne1, hne2, _⟩ := PoleUpd.dCheck_parts (PoleNear.nCheck_d hcN)
-        have hp : (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).pc ≠ (PoleUpd.upOf sy m0).st := by
-          intro e
-          have hb : PoleNear.residB (PoleNear.nearOf sy m0) (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).pc
-              (PipeWrites.opAt (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k)) = true := hr
-          have h1' : PoleHead.residH (PoleHead.hpOf sy m0) [] (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).pc
-              (PipeWrites.opAt (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k)) = false := h1
-          have hb' : PoleNear.residB (PoleHead.hpOf sy m0).near (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).pc
-              (PipeWrites.opAt (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k)) = true := hb
-          rw [e] at h1' hb'
-          simp only [PoleHead.residH, hb', Bool.true_and, Bool.and_eq_false_iff, bne_eq_false_iff_eq, List.contains_nil, Bool.not_false,
-            Bool.and_true] at h1'
-          rcases h1' with h1' | h1'
-          · exact hne1 h1'
-          · exact hne2 h1'
-        exact (hU n hn h2).2 k h3 hf hpc (by show (PoleHead.residH (PoleHead.hpOf sy m0) [] _ _ && _) = false; rw [h1]; rfl) (Or.inl hp)
-  · exact PoleUncut.uncut_frames hk (PoleNear.nCheck_u hcN) R.keep.toFrames hs0 hw0 n hn k hf hpc hr
+      PoleBcol.NoW (PoleBcol.bcOf sy m0).bI (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k) :=
+  PoleUpdRun.bNoW_of hk hcN R.keep.toFrames hs0 hw0 (fun n hn k => PoleKeepFar.keepB_of_R (R.keepB n hn k))
+    (fun n hn k hx => PoleKeepFar.bufAt_of_V (R.coinBuf n hn k hx)) (fun n hn k hx => R.readC n hn k hx) (fun n hn k hx => R.keepA n hn k hx)
+    (fun n hn k hu hq ha => R.bKeep n hn k hu hq ha)
 
 /-- round 44 (`1-1/f-6-17-28-PoleErase.md`): **every frame before the touch's frame starts with the coin's map, and none of its instructions is the store of
 `ErACM`**, from the map at control (`hm0`; on the route `PoleParserRun.coinMap₀`, from the rows of the change), the walk of `PoleErase` (`hcN`) and the fields
-`coinBuf` and `readC` (`PoleErase.frames_eraseAll`). So on such frames `PoleErase.Asked` holds at every instruction, and the field `bKeep` asks nothing at the
-store of `ErACM` there -/
+`coinBuf` and `readC` (`PoleErase.frames_eraseAll`). Round 45: on the touch's frame too, up to its first store of the routine, the mode or the task by its
+address (`PoleErase.frames_eraseTo`). So `PoleErase.Asked` holds at every instruction (`Run.askedAll`), and the field `bKeep` asks nothing at the store of
+`ErACM` up to the touch's first such store -/
 theorem Run.eraseNo {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : Int} {Sr : FrameKeep.RealRun} {ar : Nat} (R : Run sy m0 b vs B T J Nc F Sr ar)
     (hk : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (hs0 : FrameKeep.StartK sy m0 (R.seq 0))
     (hw0 : FrameKeep.Watched (FrameKeep.watchOf sy) (R.seq 0)) (hm0 : PoleTileWalk.ColMap (PoleCoin.coinOf sy m0).Q (R.seq 0)) :
-    ∀ n, n + 1 < R.keep.toFrames.ix R.g → PoleTileWalk.ColMap (PoleCoin.coinOf sy m0).Q (R.keep.toFrames.all n) ∧
-      ∀ k, (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).frame = (R.keep.toFrames.all n).frame →
+    ∀ n, n < R.keep.toFrames.ix R.g → PoleTileWalk.ColMap (PoleCoin.coinOf sy m0).Q (R.keep.toFrames.all n) ∧
+      ∀ k, (∀ j, j ≤ k → FrameKeep.CtlStore sy (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) j) = false) →
+        (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).frame = (R.keep.toFrames.all n).frame →
         (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).pc ≠ PoleErase.eStOf sy m0 :=
-  PoleErase.frames_eraseAll hk (PoleNear.nCheck_e hcN) R.keep.toFrames hs0 hw0 hm0 (fun n hn k => PoleKeepFar.bufAt_of_V (R.coinBuf n hn k))
-    (fun n hn k => R.readC n hn k)
+  PoleErase.frames_eraseTo hk (PoleNear.nCheck_e hcN) R.keep.toFrames hs0 hw0 hm0 (fun n hn k hx => PoleKeepFar.bufAt_of_V (R.coinBuf n hn k hx))
+    (fun n hn k hx => R.readC n hn k hx)
 
-/-- round 44: **on each frame `PoleErase.Asked` holds at every instruction of the frame**, from the map at control (`hm0`) by `Run.eraseNo`: on the frames
-before the touch's frame the store of `ErACM` is not reached, so there the narrowed field `bKeep` asks what the round 43 field asked -/
+/-- round 44: **on each frame up to the touch's frame `PoleErase.Asked` holds at every instruction of the frame**, from the map at control (`hm0`) by
+`Run.eraseNo` (round 45: on the touch's frame too, with the new `Asked`): so the narrowed field `bKeep` is not asked at the store of `ErACM` up to the touch's
+first store of the routine, the mode or the task by its address -/
 theorem Run.askedAll {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : Int} {Sr : FrameKeep.RealRun} {ar : Nat} (R : Run sy m0 b vs B T J Nc F Sr ar)
     (hk : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (hs0 : FrameKeep.StartK sy m0 (R.seq 0))
-    (hw0 : FrameKeep.Watched (FrameKeep.watchOf sy) (R.seq 0)) (hm0 : PoleTileWalk.ColMap (PoleCoin.coinOf sy m0).Q (R.seq 0)) (n k : Nat)
+    (hw0 : FrameKeep.Watched (FrameKeep.watchOf sy) (R.seq 0)) (hm0 : PoleTileWalk.ColMap (PoleCoin.coinOf sy m0).Q (R.seq 0)) {n : Nat}
+    (hn : n < R.keep.toFrames.ix R.g) (k : Nat)
     (hf : (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).frame = (R.keep.toFrames.all n).frame) :
-    PoleErase.Asked sy m0 (n + 1 < R.keep.toFrames.ix R.g) (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k :=
-  fun hn hpc => absurd hpc ((R.eraseNo hk hcN hs0 hw0 hm0 n hn).2 k hf)
+    PoleErase.Asked sy m0 (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k :=
+  fun hx hpc => absurd hpc ((R.eraseNo hk hcN hs0 hw0 hm0 n hn).2 k hx hf)
 
-/-- round 43 (`1-1/f-6-17-26-PoleUpd.md`): **`PoleUpd.InvU` at each instruction up to the touch's frame**, up to the frame's first store of the routine, the
-mode or the task by its address: from `InvU` at control (`hU0`: `PoleUpdCtl.invU₀`, from the rows of the change), `PoleOffset.InvS` on every frame
-(`PoleOffset.invS_frames`: `hcY`, `hwb`, `hmap` and the fields `keepB` and `bufAll`), the walk of `PoleUpd` (`hcN`) and `PoleUpd.KeepU` on each instruction
-(`hK`: a store through an index or a pointer but the head's two saves writes no saved byte; not proved). With it the narrowed field `bKeep` asks nothing at
-the updater's store before the touch's first such store: there `PoleUpd.ResidU` asks the machine not to have `InvU`.
-Round 44 (`1-1/f-6-17-27-PoleSaved.md`): `hK` asks only `PoleUpd.KeepA`, at the stores through an absolute address and an index: the walk of `PoleUpd` tests
-the stores through a pointer (`PoleNear.missT` of each saved byte), and at the parser's store of a column the walk of `PoleBcol` knows the target
-(`PoleBcol.frames_bcol`, with `hcB`, `hIB` and `Run.bNoW`; `PoleUpd.invU_allA`). Since `Run.bNoW` uses the field `bKeep` at the updater's store where the
-machine has no `InvU`, this form does not show that that part of `bKeep` is empty (a cycle); the form without `bKeep` is `PoleUpd.invU_all` with `KeepV` -/
+/-- the field `bKeep` away from the updater's store on frames that start with `PoleOffset.InvS`, before the frame's first store of the routine, the mode or the
+task by its address: there `PoleUpdRun.AskedU` holds by its definition -/
+theorem Run.bKeep3 {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : Int} {Sr : FrameKeep.RealRun} {ar : Nat} (R : Run sy m0 b vs B T J Nc F Sr ar) :
+    ∀ n, n < R.keep.toFrames.ix R.g → ∀ k, PoleUpd.ResidU sy m0 (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k →
+      ¬ ((PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).pc = (PoleUpd.upOf sy m0).st ∧ PoleOffset.InvS sy m0 (R.keep.toFrames.all n) ∧
+        ∀ j, j < k → FrameKeep.CtlStore sy (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) j) = false) →
+      PoleErase.Asked sy m0 (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k →
+      PoleBcol.BcR (PoleBcol.bcOf sy m0) (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k) :=
+  fun n hn k hu hq ha => R.bKeep n hn k hu (fun h1 h2 h3 => absurd ⟨h1, h2, h3⟩ hq) ha
+
+/-- round 45 (`1-1/f-6-17-29-PoleUpdRun.md`): **every frame up to the touch's frame starts with `PoleUpd.InvU` and `PoleBcol.BInv`, and `InvU` holds at each
+instruction up to the frame's first store of the routine, the mode or the task by its address**, from both at control (`hU0`: `PoleUpdCtl.invU₀`; `hIB`:
+`PoleParserRun.bInv₀`), `PoleOffset.InvS` on every frame (`PoleOffset.invS_frames`: `hcY`, `hwb`, `hmap` and the fields `keepB` and `bufAll`), the walks of
+`PoleUpd` and `PoleBcol` (`hcN`), and the fields `keepA`, `keepB`, `coinBuf`, `readC`, `keep` and `bKeep` only away from the updater's store on frames that start
+with `InvS`, before that store (`Run.bKeep3`; `PoleUpdRun.joint_frames`, `PoleUpdRun.invU_run`). Round 44's form used `Run.bNoW`, which uses `bKeep` at the
+updater's store where the machine has no `InvU` (a cycle); this one does not -/
 theorem Run.invUAll {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : Int} {Sr : FrameKeep.RealRun} {ar : Nat} (R : Run sy m0 b vs B T J Nc F Sr ar)
     (hk : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (hs0 : FrameKeep.StartK sy m0 (R.seq 0))
     (hw0 : FrameKeep.Watched (FrameKeep.watchOf sy) (R.seq 0)) (hcY : PoleTileKeep.keepCheckOfY sy m0 = true)
     (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.seq 0)) (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0))
-    (hcB : PoleBcol.bcolCheck sy m0 = true) (hIB : PoleBcol.BInv (PoleBcol.bcOf sy m0) (R.seq 0))
-    (hK : ∀ n, n < R.keep.toFrames.ix R.g → ∀ k, PoleUpd.KeepA sy m0 (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k))
-    (hU0 : PoleUpd.InvU sy m0 (R.seq 0)) :
+    (hIB : PoleBcol.BInv (PoleBcol.bcOf sy m0) (R.seq 0)) (hU0 : PoleUpd.InvU sy m0 (R.seq 0)) :
+    (∀ n, n < R.keep.toFrames.ix R.g → PoleUpd.InvU sy m0 (R.keep.toFrames.all n) ∧ PoleBcol.BInv (PoleBcol.bcOf sy m0) (R.keep.toFrames.all n)) ∧
     ∀ n, n < R.keep.toFrames.ix R.g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) j) = false) →
       PoleUpd.InvU sy m0 (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k) := by
   have e : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
   have hS : ∀ n, n < R.keep.toFrames.ix R.g → PoleOffset.InvS sy m0 (R.keep.toFrames.all n) := fun n hn =>
     PoleOffset.invS_frames hk hcY R.keep.toFrames hs0 hw0 hwb hmap (fun n' hn' k' => PoleKeepFar.keepB_of_R (R.keepB n' (by omega) k'))
       (fun n' hn' k' => PoleRing.bufAt_of_VR (R.bufAll n' (by omega) k')) n hn
-  exact PoleUpd.invU_allA hk (PoleNear.nCheck_d hcN) hcB R.keep.toFrames hs0 hw0 hIB (R.bNoW hk hcN hs0 hw0)
-    (fun n' hn' k' => PoleKeepFar.keepB_of_R (R.keepB n' hn' k')) hS hK hU0
+  have hkb : ∀ n, n < R.keep.toFrames.ix R.g → ∀ k, PoleTileKeep.KeepB sy m0 (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k) :=
+    fun n hn k => PoleKeepFar.keepB_of_R (R.keepB n hn k)
+  exact ⟨PoleUpdRun.joint_frames hk hcN R.keep.toFrames hs0 hw0 hkb (fun n hn k hx => PoleKeepFar.bufAt_of_V (R.coinBuf n hn k hx))
+      (fun n hn k hx => R.readC n hn k hx) R.bKeep3 hS (fun n hn k hx => R.keepA n hn k hx) hU0 hIB,
+    PoleUpdRun.invU_run hk hcN R.keep.toFrames hs0 hw0 hkb (fun n hn k hx => PoleKeepFar.bufAt_of_V (R.coinBuf n hn k hx))
+      (fun n hn k hx => R.readC n hn k hx) R.bKeep3 hS (fun n hn k hx => R.keepA n hn k hx) hU0 hIB⟩
+
+/-- round 45: **the field `bKeep` asks nothing at the updater's store on the frames up to the touch's frame that start with `PoleOffset.InvS`, before the
+frame's first store of the routine, the mode or the task by its address**: `PoleUpdRun.AskedU` does not hold there (`PoleUpdRun.askedU_none`, with the same
+as `Run.invUAll`, which uses `bKeep` only away from those places, `Run.bKeep3`) -/
+theorem Run.askedUNone {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F : Int} {Sr : FrameKeep.RealRun} {ar : Nat} (R : Run sy m0 b vs B T J Nc F Sr ar)
+    (hk : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (hs0 : FrameKeep.StartK sy m0 (R.seq 0))
+    (hw0 : FrameKeep.Watched (FrameKeep.watchOf sy) (R.seq 0)) (hcY : PoleTileKeep.keepCheckOfY sy m0 = true)
+    (hwb : FrameKeep.Watched (PoleTileKeep.watchB sy m0) (R.seq 0)) (hmap : PoleTileWalk.ColMap (PoleFrame.spotsF sy m0) (R.seq 0))
+    (hIB : PoleBcol.BInv (PoleBcol.bcOf sy m0) (R.seq 0)) (hU0 : PoleUpd.InvU sy m0 (R.seq 0)) :
+    ∀ n, n < R.keep.toFrames.ix R.g → ∀ k, (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k).pc = (PoleUpd.upOf sy m0).st →
+      (∀ j, j < k → FrameKeep.CtlStore sy (PipeEntryRule.trace (R.keep.toFrames.all n) (R.keep.toFrames.inp n) j) = false) →
+      ¬ PoleUpdRun.AskedU sy m0 (R.keep.toFrames.all n) (R.keep.toFrames.inp n) k := by
+  intro n hn _ h1 h3 hA
+  have e : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
+  have hS : PoleOffset.InvS sy m0 (R.keep.toFrames.all n) :=
+    PoleOffset.invS_frames hk hcY R.keep.toFrames hs0 hw0 hwb hmap (fun n' hn' k' => PoleKeepFar.keepB_of_R (R.keepB n' (by omega) k'))
+      (fun n' hn' k' => PoleRing.bufAt_of_VR (R.bufAll n' (by omega) k')) n hn
+  exact hA h1 hS h3 ((R.invUAll hk hcN hs0 hw0 hcY hwb hmap hIB hU0).1 n hn)
 
 /-- round 36: **on each frame before the touch's frame no store through an index or a pointer writes the control byte** (`PoleCoin.CtlR` on each instruction of
 the frame): at the parser's store of a column by the walk of `PoleBcol` (`PoleBcol.frames_bcol`, which knows `B` there, with `Run.bNoW`), at the places of
@@ -1799,7 +1831,9 @@ theorem Run.ctl6 {b : Machine} {vs : List Jump.VS} {B : Box} {T J Nc : Nat} {F :
       (PipeEntryRule.trace (Sr.seq (ar + n)) (Sr.inp (ar + n)) k).frame = (Sr.seq (ar + n)).frame →
       parCtlOf sy m0 (PipeEntryRule.trace (Sr.seq (ar + n)) (Sr.inp (ar + n)) k) ≠ 6 := by
   intro n hn k hpc hf
-  exact (PoleCoin.frames_coin hk hcC R.keep.toFrames hs0 hw0 hm0 (fun n hn k => PoleKeepFar.bufAt_of_V (R.coinBuf n hn k)) (fun n hn k => R.readC n hn k)
+  have e : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
+  exact (PoleCoin.frames_coin hk hcC R.keep.toFrames hs0 hw0 hm0 (fun n hn k => PoleKeepFar.bufAt_of_V (R.coinBuf n (by omega) k (fun j _ => R.keep.toFrames.noStore n hn j)))
+    (fun n hn k => R.readC n (by omega) k (fun j _ => R.keep.toFrames.noStore n hn j))
     (fun n hn k hf => R.ctlR hk hcN hcB hs0 hw0 hIB hcY hwb hmap hck Ar hcX n hn k hf) n hn).2 k hpc hf
 
 /-- round 33: the touch's frame meets `PoleSlot.BufC` on each instruction, for the parser's column at its start: `bufAll` on its frame, with

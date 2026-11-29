@@ -281,8 +281,8 @@ How the tree is written:
 
       </details>
     - 🚨 1-1-c-7-7 In a run with no wall hit and no stop, the last takeoff before `t₀` is from the floor and reads the stored speed, and its jump follows `vstep` in the air to a landing on the block with `LowAt` on its low frames (assumed: `Approach`)
-    - 🚨 1-1-c-7-8 If `t₀ < C + 111`, Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `sideStep`, `topStep`, `floorEnd`, `standLow`, `fastTake`, each on the frames before `C + 111`)
-      <details><summary>11 lines of proved parts (the parent's own assumptions remain)</summary>
+    - 🚨 1-1-c-7-8 If `t₀ < C + 111`, Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `sideStep`, `topStep`, `floorLand`, `highLeft`, `fastTake`, each on the frames before `C + 111`, and `standLow` on the frames before `C + 67`)
+      <details><summary>12 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-c-7-8-1 Every measured run that gets past the block's right end before the entry steps off the block's top or jumps from it, and is on the floor by the entering frame
       - ✅ 1-1-c-7-8-2 If `t₀ < C + 111`, the entry comes at least 12 frames after `t₀`, the first frame past the block's right end
@@ -295,6 +295,7 @@ How the tree is written:
       - ✅ 1-1-c-7-8-9 If `t₀ < C + 111`, from a stand on the block's top, or a state of a jump from it above the top, at the end of frame `t₀ − 1`, the entry comes at least 12 frames after `t₀`
       - ✅ 1-1-c-7-8-10 If `t₀ < C + 111` and every frame before `t₀` that is neither in the air above the block's top nor standing at its height ends left of the block's left column, no frame ends below the floor's height, no stand is more than one row above the top, and a jump from a stand away from the floor and the top moves at most 1.5 px a frame, then at the end of frame `t₀ − 1` he stands on the block's top or is in a jump from it above the top
       - ✅ 1-1-c-7-8-11 If `t₀ < C + 111` and every takeoff from a stand away from the floor and the top that reads a stored speed at or above `A` ends with the speed and the stored speed below `A`, every jump from such a stand moves at most 1.5 px a frame to the right before `t₀`
+      - ✅ 1-1-c-7-8-12 If `t₀ < C + 111`, no stand before `C + 67` is more than one row above the block's top, every such stand before `C + 111` is left of the block's left column, and no frame before `C + 111` from the air at most at the floor's height that ends in the air falling ends below it, then no stand before `t₀` is more than one row above the top and no frame before `t₀` ends below the floor's height
 
       </details>
     - 🚨 1-1-c-7-9 A jump over the whole block takes off not far past the corner and follows `vstep` in the air; a slow one reads a stored speed below the threshold, and a fast one takes off from the floor and stays near the corner while his feet are low (assumed: `Over`)
@@ -531,8 +532,8 @@ How the tree is written:
     - 🚨 1-1-f-6-14 No enemy is near the flagpole on the frames before the touch: none touches Mario and none is there for him to bounce off
     - 🚨 1-1-f-6-15 Mario comes to the flagpole from the left without going over it and coming back
     - ✅ 1-1-f-6-16 On a real frame that touches the pole, the position at the end of the move before the write is at or right of the left end of the pole's range
-    - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `coinBuf`, `readC`, `stairRow`)
-      <details><summary>27 lines of proved parts (the parent's own assumptions remain)</summary>
+    - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `coinBuf`, `readC`, `stairRow`, `keepA`)
+      <details><summary>26 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-f-6-17-1 A frame-start condition that puts the pole's tiles of a RAM range in the pole's column survives every instruction whose writes pass a value-aware check, and an actual load in that range then meets `TileRead`
       - ✅ 1-1-f-6-17-2 `TileRead` on each instruction of the touch's frame up to the write follows from the map of pole tiles at control and from conditions on single stores and reads
@@ -560,10 +561,11 @@ How the tree is written:
       - ✅ 1-1-f-6-17-24 On the frames before the touch, if the staircase reads its row table inside the table and the stores after the scroll handler's call miss the area data's pointer, no store of the castle's loop of rows writes the screen buffers' control byte through an index or a pointer
       - ✅ 1-1-f-6-17-25 On the frames up to the touch that start with the block objects' offset 0 or 1, before the first store of the routine, the mode or the task, the head's two stores into the block buffers do not write the block buffer's column
       - ✅ 1-1-f-6-17-26 On the frames up to the touch that start with the block objects' offset 0 or 1, before the first store of the routine, the mode or the task, the store of BlockObjMT_Updater where the saved rows and low bytes have allowed values does not write the block buffer's column
-      - ✅ 1-1-f-6-17-28 If the block buffers hold no coin's tile at control, every frame before the touch's frame starts so and no instruction of it is the store of ErACM
 
       </details>
-      - 🚨 1-1-f-6-17-27 Up to the touch, before each frame's first store of the routine, the mode or the task, every instruction has the block objects' saved rows and low bytes at allowed values (assumed: `KeepA` and the fields of `Run`, `bKeep` among them)
+      - 🚨 1-1-f-6-17-27 If at control the block objects' saved rows and low bytes have allowed values and B is the parser's column, then up to the touch, before each frame's first store of the routine, the mode or the task, every instruction has those bytes at allowed values (assumed: `keepA`, `keepB`, `bufAll`, `coinBuf`, `readC`, `bKeep` away from the updater's store)
+      - 🚨 1-1-f-6-17-28 If the block buffers hold no coin's tile at control, every frame up to the touch's frame starts so, and no instruction before the touch's first store of the routine, the mode or the task is the store of ErACM (assumed: `coinBuf`, `readC`)
+      - 🚨 1-1-f-6-17-29 If at control the block objects' saved rows and low bytes have allowed values and B is the parser's column, every frame up to the touch's frame starts so (assumed: `keepA`, `keepB`, `bufAll`, `coinBuf`, `readC`, `bKeep` away from the updater's store)
     - 🚨 1-1-f-6-18 On the touch's frame, neither the edge store nor the head's collision brings Mario into the pole's range after the move, and `P₂(g)` is the position at the end of the move (assumed: `edge`)
       <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 

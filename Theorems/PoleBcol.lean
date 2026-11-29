@@ -587,6 +587,56 @@ theorem frame_of_walkB (hP : PlacesB K C.E) (ht : C.t.all (walkB C K b Fu) = tru
       omega
     · exact ⟨B, h2, h4⟩
 
+/-- round 45: **the walk up to an instruction**, from the stores before it only: if no instruction before `d` but the parser's store writes `B` through an
+index or a pointer, `d` is covered by a live state in the frame, or the frame has ended with `endB` (the induction of `frame_of_walkB`, with `hnw` asked only
+before `d`) -/
+theorem key_preB (hP : PlacesB K C.E) (ht : C.t.all (walkB C K b Fu) = true) (hkl : C.kl = C.t.map knownOf) (hops : C.ops = (aRows C.E).toArray)
+    (hT : 2 ≤ F.2.toNat) (hp : C.E.pad = AB.top) {S : AS} {m : Machine} {i : UInt8} (hw : walkB C K b Fu S = true) (hs : Sim C.E F S m)
+    (hk0 : ∀ j, (trace m i j).frame = m.frame → CleanK { C.G with prot := [] } C.S.store (trace m i j))
+    (hk : ∀ j, (trace m i j).frame = m.frame → NoW K.bI (trace m i j) → CleanK C.G C.S.store (trace m i j)) :
+    ∀ d, (∀ j, j < d → (trace m i j).frame = m.frame → (trace m i j).pc ≠ K.store → NoW K.bI (trace m i j)) →
+      (∃ A, LiveB C K b F A (trace m i d) ∧ (trace m i d).frame = m.frame) ∨
+        ((trace m i d).frame = m.frame + 1 ∧ ∃ B, endB K B = true ∧ Sim C.E F B (trace m i d)) := by
+  have hs0 : Sim C.E F S { m with pad := smbToPad i } := { hs with pad := by rw [hp]; exact TaintRun.mem_top _ }
+  intro d
+  induction d with
+  | zero => exact fun _ => Or.inl ⟨S, ⟨hs0, Fu, hw⟩, rfl⟩
+  | succ j ih =>
+    intro hnw
+    have e : trace m i (j + 1) = nxt (m.frame + 1) (trace m i j) := rfl
+    rcases ih (fun j' hj' => hnw j' (by omega)) with ⟨A, h1, h3⟩ | ⟨h1, B, h2, h4⟩
+    · have hh := h1.1.halted
+      have hc : ¬ (((trace m i j).frame ≥ m.frame + 1 || (trace m i j).halted) = true) := by
+        simp [h3, hh]
+      have e2 : trace m i (j + 1) = (go step (trace m i j)).2 := by
+        rw [e]
+        simp only [nxt, if_neg hc]
+      rw [e2]
+      rcases (live_stepB hP ht hkl hops hT h1 (hk0 j h3) (hk j h3) (hnw j (by omega) h3)).2 with ⟨A', a1, _, a3, _⟩ | ⟨a1, B, a2, a4⟩
+      · exact Or.inl ⟨A', a1, by rw [a3, h3]⟩
+      · exact Or.inr ⟨by rw [a1, h3], B, a2, a4⟩
+    · have hc : ((trace m i j).frame ≥ m.frame + 1 || (trace m i j).halted) = true := by
+        simp [h1]
+      have e2 : trace m i (j + 1) = trace m i j := by
+        rw [e]
+        simp only [nxt, if_pos hc]
+      rw [e2]
+      exact Or.inr ⟨h1, B, h2, h4⟩
+
+/-- round 45: **the store's facts at a parser's store `d`**, from the stores before it only (`key_preB`) -/
+theorem store_preB (hP : PlacesB K C.E) (ht : C.t.all (walkB C K b Fu) = true) (hkl : C.kl = C.t.map knownOf) (hops : C.ops = (aRows C.E).toArray)
+    (hT : 2 ≤ F.2.toNat) (hp : C.E.pad = AB.top) {S : AS} {m : Machine} {i : UInt8} (hw : walkB C K b Fu S = true) (hs : Sim C.E F S m)
+    (hk0 : ∀ j, (trace m i j).frame = m.frame → CleanK { C.G with prot := [] } C.S.store (trace m i j))
+    (hk : ∀ j, (trace m i j).frame = m.frame → NoW K.bI (trace m i j) → CleanK C.G C.S.store (trace m i j)) :
+    ∀ d, (∀ j, j < d → (trace m i j).frame = m.frame → (trace m i j).pc ≠ K.store → NoW K.bI (trace m i j)) → (trace m i d).pc = K.store →
+      StoreRing K b (trace m i d) ∧ NoW K.bI (trace m i d) ∧ NoW K.ctlI (trace m i d) ∧ ∀ s ∈ K.sv, NoW s (trace m i d) := by
+  intro d hnw hpc
+  rcases key_preB hP ht hkl hops hT hp hw hs hk0 hk d hnw with ⟨A, h1, h3⟩ | ⟨_, B, h2, h4⟩
+  · exact (live_stepB hP ht hkl hops hT h1 (hk0 d h3) (hk d h3) (fun h => absurd hpc h)).1 hpc
+  · exfalso
+    simp only [endB, Bool.and_eq_true, bne_iff_ne, ne_eq] at h2
+    exact h2.1.1.1.1.1 (h4.pc.symm.trans hpc)
+
 end
 
 /-! ## One frame in control -/
@@ -689,6 +739,27 @@ theorem frame_bcol (hc : bcolCheckW S G E K = true) (hE : E.pad = AB.top) {m : M
     (show 2 ≤ (2 : UInt8).toNat by decide) hE hw0 hs1 hk0 hk hnw
   exact ⟨inv_of_end hC.places h3 h2, h1⟩
 
+/-- round 45: **one frame in control, up to a parser's store**: the store's facts at a parser's store `d` of a frame from `FrameStart` with `BInv`, from the
+stores before `d` only (`store_preB`) -/
+theorem frame_bcol_pre (hc : bcolCheckW S G E K = true) (hE : E.pad = AB.top) {m : Machine} {i : UInt8} (h0 : FrameStart G E m) (hI : BInv K m)
+    (hk0 : ∀ j, (trace m i j).frame = m.frame → CleanK { G with prot := [] } S.store (trace m i j))
+    (hk : ∀ j, (trace m i j).frame = m.frame → NoW K.bI (trace m i j) → CleanK G S.store (trace m i j)) :
+    ∀ d, (∀ j, j < d → (trace m i j).frame = m.frame → (trace m i j).pc ≠ K.store → NoW K.bI (trace m i j)) → (trace m i d).pc = K.store →
+      StoreRing K (m.ram.get! K.bI).toNat (trace m i d) ∧ NoW K.bI (trace m i d) ∧ NoW K.ctlI (trace m i d) ∧ ∀ s ∈ K.sv, NoW s (trace m i d) := by
+  have hC := bcolOK_of_check hc
+  have hb : (m.ram.get! K.bI).toNat < 32 := by
+    rw [hI.1]
+    exact Nat.mod_lt _ (by decide)
+  obtain ⟨late, hs⟩ := FrameKeep.sim_startK (W := []) hE h0 (fun _ h => by cases h)
+  have hs1 := sim_startB hs hI
+  obtain ⟨w1, w2, w3⟩ := hC.walks _ hb
+  have hw0 : walkB (cfgB S G E K (m.ram.get! K.bI).toNat) K (m.ram.get! K.bI).toNat fuelK (startB G K (m.ram.get! K.bI).toNat late) = true := by
+    cases late with
+    | false => exact w2
+    | true => exact w3
+  exact store_preB (C := cfgB S G E K (m.ram.get! K.bI).toNat) (F := (m.frame, 2)) hC.places w1 rfl rfl
+    (show 2 ≤ (2 : UInt8).toNat by decide) hE hw0 hs1 hk0 hk
+
 /-- **No store through an index or a pointer writes `B`**, from `BcR` -/
 theorem b_of_R {m : Machine} (h : BcR K m) : ∀ t, wTarget (opAt m) m = some t → t < 0x2000 → (t &&& 0x7FF).toNat ≠ K.bI := by
   cases hf : PoleKeepFar.farStore [K.bI] m with
@@ -755,5 +826,25 @@ theorem frames_bcol {sy : Syms} {m0 : Machine} {Sr : FrameKeep.RealRun} {a g : N
       exact (one i (by omega) (ih (by omega))).1
   intro n hn
   exact ⟨invs n hn, (one n hn (invs n hn)).2⟩
+
+/-- round 45: **one frame up to the touch's frame that starts with `BInv`**: the store's facts at each parser's store `d` from the stores before `d` only, and
+`BInv` at the frame's end when no instruction of the frame but the parser's store writes `B` through an index or a pointer (`frame_bcol_pre`, `frame_bcol`) -/
+theorem frame_bcolF {sy : Syms} {m0 : Machine} {Sr : FrameKeep.RealRun} {a g : Nat} {seq : Nat → Machine} (hcK : FrameKeep.keepCheckOf sy m0 = true)
+    (hcB : bcolCheck sy m0 = true) (Fr : FrameKeep.Frames sy m0 Sr a g seq) (hs0 : FrameKeep.StartK sy m0 (seq 0))
+    (h0 : FrameKeep.Watched (FrameKeep.watchOf sy) (seq 0)) {n : Nat} (hn : n < Fr.ix g) (hI : BInv (bcOf sy m0) (Fr.all n)) :
+    (∀ d, (∀ j, j < d → (trace (Fr.all n) (Fr.inp n) j).frame = (Fr.all n).frame → (trace (Fr.all n) (Fr.inp n) j).pc ≠ (bcOf sy m0).store →
+        NoW (bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) j)) → (trace (Fr.all n) (Fr.inp n) d).pc = (bcOf sy m0).store →
+      StoreRing (bcOf sy m0) ((Fr.all n).ram.get! (bcOf sy m0).bI).toNat (trace (Fr.all n) (Fr.inp n) d) ∧ NoW (bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) d) ∧
+        NoW (bcOf sy m0).ctlI (trace (Fr.all n) (Fr.inp n) d) ∧ ∀ s ∈ (bcOf sy m0).sv, NoW s (trace (Fr.all n) (Fr.inp n) d)) ∧
+    ((∀ j, (trace (Fr.all n) (Fr.inp n) j).frame = (Fr.all n).frame → (trace (Fr.all n) (Fr.inp n) j).pc ≠ (bcOf sy m0).store →
+        NoW (bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) j)) → BInv (bcOf sy m0) (PipeTransition.frame (Fr.all n) (Fr.inp n))) := by
+  obtain ⟨a1, _⟩ := Fr.all_start hcK hs0 h0 n hn
+  have hk0 : ∀ j, (trace (Fr.all n) (Fr.inp n) j).frame = (Fr.all n).frame →
+      CleanK { guardB sy m0 with prot := [] } (FrameKeep.spotOf sy m0).store (trace (Fr.all n) (Fr.inp n) j) :=
+    fun j _ => FrameKeep.cleanK_sub (Fr.cleanE n hn j) (fun x hx => by cases hx) rfl rfl rfl rfl
+  have hk : ∀ j, (trace (Fr.all n) (Fr.inp n) j).frame = (Fr.all n).frame → NoW (bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) j) →
+      CleanK (guardB sy m0) (FrameKeep.spotOf sy m0).store (trace (Fr.all n) (Fr.inp n) j) :=
+    fun j _ hnb => cleanK_B (Fr.cleanE n hn j) hnb
+  exact ⟨frame_bcol_pre hcB rfl (start_B a1) hI hk0 hk, fun hnw => (frame_bcol hcB rfl (start_B a1) hI hk0 hk hnw).1⟩
 
 end Smbrta.PoleBcol

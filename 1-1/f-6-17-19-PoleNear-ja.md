@@ -120,4 +120,6 @@ bKeep   :  ∀ n, n < ix g → ∀ k,  (ResidB(trace(all n, k)) ∨ ∃ j < k, C
 * 44 回目（[触るフレームより前のフレームはコインを消す書き込みに来ない](f-6-17-28-PoleErase-ja.md)）: `PoleNear.nCheck` は `PoleErase` の検査も持ち（`PoleErase.eCheck`、`nCheck_e`。`nCheck_of` はそれを 3 つ目の引数に取る）、`bKeep` は、触るフレームより前の、コインの地図で始まるフレームでの `ErACM` の書き込みでは求めません。
 * `coinBuf`、`readC`、`bufAll`、`keepB`、`tilesCol`: 変わらない。
 
+* 45 回目（[保存されたバイトとブロックのバッファの列を、いっしょに追う](f-6-17-29-PoleUpdRun-ja.md)）: `PoleNear.nCheck` は `PoleBcol` のチェックももちます（`PoleBcol.bcolCheck`、`nCheck_b`。`nCheck_of` はそれを 4 つ目の引数にとり、`Proof.PoleNear` はそれを `Proof.PoleBcol` から得る）。こうして `Run.bNoW`（シグネチャは同じ）は `InvU` と `B` をいっしょに追えます。`bKeep` は、触るフレームのルーチン、モード、タスクの最初の書き込みまでの `ErACM` の書き込みでも、`InvU` と `BInv` で始まるフレームの更新ルーチンの書き込みでも求めません。
+
 **ファイル。** `Theorems/PoleNear.lean`（新しい）。`Theorems/PoleBcol.lean`（`NoW`、`Bc.ctlI`、`missS`、`store_target`、`store_miss`、`cov_preB0`、歩きとその定理）。`Theorems/PoleCoin.lean`（フレームの命令での `CleanK` と `CtlR`）。`Theorems/PoleJoin.lean`（`ctlKeep`、`bKeep`、`Run.bNoW`、`Run.ctlR`、`Run.ctl6`）。`Theorems/PoleParserRun.lean`（シグネチャ）。`Smbrta/Syms.lean`、`tools/smb-symbols.txt`（`SpriteShuffler`、`RenderUnderPart`）。`Main.lean`（`genPoleNear`、Route のブロック、`pole-keep near-check`、`near-search`、`near`、`pole-keep parser` の数）。
