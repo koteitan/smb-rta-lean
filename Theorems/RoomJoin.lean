@@ -812,6 +812,13 @@ abbrev vstepR (sy : Syms) (m : Machine) (s : VS) (a : Bool) : VS := VertModel.vs
 /-- the machine of `vstepR` after the movement routine (`VertModel.vRun`): a frame in the air ends its move with its vertical page (`InRoom.high`) -/
 abbrev vRunR (sy : Syms) (m : Machine) (s : VS) (a : Bool) : Machine := VertModel.vRun sy m (FrameModel.ctrlStack sy m) s a 0
 
+/-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) the vertical page 1 on the machine of `vstepR` after the movement routine (`TopBand.floorOKP`) -/
+def pgR (sy : Syms) (m : Machine) (s : VS) (a : Bool) : Bool := peek (vRunR sy m s a) sy.Player_Y_HighPos == 1
+
+/-- (round 46) the vertical page 1 on the takeoff's machine after the movement routine, from a stand at the height `y` with the stored speed `w` (`TopBand.jumpPageOK`) -/
+def pjR (sy : Syms) (m : Machine) (y w : UInt8) : Bool :=
+  peek (VertModel.vRun sy m (FrameModel.ctrlStack sy m) (VertJump.flat y) true w) sy.Player_Y_HighPos == 1
+
 /-- the height at the end of the move of the landing frame: the ground with one frame of the largest fall speed -/
 def landY (sy : Syms) : UInt8 := (groundY sy + sy.MaxFallSpeed.toNat).toUInt8
 
@@ -1185,7 +1192,8 @@ structure RoomRun (sy : Syms) (m : Machine) (N : Nums) (S : FrameKeep.RealRun) (
       (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)) →
     fr.inp (n + 1) = FrameModel.readIn sy (PipeEntryRule.trace (startAt sy m S b lim C n) (inpAt sy m S b lim C n) (CtrlKeep.arrAt sy (startAt sy m S b lim C n) (inpAt sy m S b lim C n)))
   /-- (round 42, page `1-1/c-7-8-10-TopBand.md`) (b) a frame before `t0` from a low state (`TopBand.Low`: neither in the air above the block's top nor standing at
-  its height) left of the block's left column (`blockP`) to a low state ends left of it: the block's left side stops him below its top. With `topStep`, `floorEnd` (since round 44 `floorLand`),
+  its height) left of the block's left column (`blockP`) to a low state ends left of it: the block's left side stops him below its top. With `topStep`, `floorEnd` (from round 44
+  to round 45 `floorLand`, since round 46 no field: `RoomRun.floorHigh_of`),
   `standLow` and `fastTake` in place of the field `topEnd` (rounds 40 and 41, page `1-1/c-7-8-9-TopEnd.md`: at the end of frame `t0 − 1` he stands on the block's top or is in a jump
   from it above the top), which `RoomRun.topEnd_of_steps` proves from the five; from round 34 to round 39 the field `offTop` (page `1-1/c-7-8-2-OffDrop.md`). Since round 43
   (page `1-1/c-7-8-11-WallClimb.md`) the five are asked only on the frames before `C + goalF + aboveF`: the theorems that use them take `t0 < C + goalF + aboveF`,
@@ -1196,25 +1204,21 @@ structure RoomRun (sy : Syms) (m : Machine) (N : Nums) (S : FrameKeep.RealRun) (
   column: a frame that comes down to the top's height over the block lands on it. Since round 43 asked only on the frames before `C + goalF + aboveF` -/
   topStep : ∀ n, C ≤ n → n + 1 < t0 → n < C + N.goalF + N.aboveF → ¬TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C n)) →
     TopBand.Low (standY sy N.h) (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))) → fr.P (n + 1) < blockP sy
-  /-- (round 44, page `1-1/c-7-8-12-HighStand.md`) (d') a frame before `t0` that starts in the air at most at the floor's height and ends in the air falling ends at
-  most at the floor's height: the floor stops a fall. Asked only when frame `n + 1` is before `C + goalF + aboveF`. In place of the field (d) `floorEnd` (round 42: every frame
-  before `t0` ends with the height's byte at most the floor's height; since round 43 asked only on the frames before `C + goalF + aboveF`, as on later frames it is FALSE
-  on real runs, `room-wall-top`: above the screen's top the byte is above the floor's height), which `RoomRun.floorEnd_of` proves from it with `standLow`, `highLeft` and
-  the check `topRun` (`TopBand.floorOK`: from the stands at most one row above the block's top no jump rises past the screen's top). `floorEnd` gives it -/
-  floorLand : ∀ n, C ≤ n → n + 1 < t0 → n + 1 < C + N.goalF + N.aboveF → (VertModel.vsOf sy (endAt sy m S b lim C n)).st ≠ 0 →
-    (VertModel.vsOf sy (endAt sy m S b lim C n)).y.toNat ≤ groundY sy → (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))).st ≠ 0 →
-    falling (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))) = true → (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))).y.toNat ≤ groundY sy
   /-- (round 42) (e) every stand before `t0` is at most one row above the block's top's height. Since round 43 asked only on the frames before `C + goalF + aboveF`:
   on later frames it is FALSE on real runs (`room-wall-top`: stands on the left wall at 0, 64, 80 and 96 px, by jumps from earlier stands on the wall, in runs that enter).
   Since round 44 (page `1-1/c-7-8-12-HighStand.md`) asked only on the frames before `C + wallW`: on the frames before `C + goalF + aboveF` it is FALSE on real runs too
   (`room-high-search`: a jump from the block's top at its left end, with Left, comes down on the left wall's column and stands there at 96 px on frame `C + 98`).
-  With `highLeft`, `RoomRun.standLow_of` gives the old form on every frame before `t0` when `t0 < C + goalF + aboveF` -/
+  `RoomRun.standLow_of` gives the old form on every frame before `t0` when `t0 < C + goalF + aboveF`: with the one-state field `highLeft` in rounds 44 and 45; since
+  round 46 (page `1-1/c-7-8-13-FloorLand.md`) with the narrower one-frame field `highLand`, at the first higher stand -/
   standLow : ∀ n, C ≤ n → n < t0 → n < C + N.wallW → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 0 →
     standY sy N.h ≤ (VertModel.vsOf sy (endAt sy m S b lim C n)).y.toNat + 16
-  /-- (round 44, page `1-1/c-7-8-12-HighStand.md`) (e') a stand before `t0` more than one row above the block's top's height ends left of the block's left column
-  (`blockP`): on the frames before `C + goalF + aboveF` such stands are on the left wall's column. With `standLow` in place of the old (e) -/
-  highLeft : ∀ n, C ≤ n → n < t0 → n < C + N.goalF + N.aboveF → (VertModel.vsOf sy (endAt sy m S b lim C n)).st = 0 →
-    (VertModel.vsOf sy (endAt sy m S b lim C n)).y.toNat + 16 < standY sy N.h → fr.P n < blockP sy
+  /-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) (e'') a frame before `C + goalF + aboveF` from the air that lands at a height from 16 px to more than one row
+  above the block's top's height ends left of the block's left column (`blockP`). In place of the one-state field `highLeft` (rounds 44 and 45: every such stand
+  before `C + goalF + aboveF`, also one that a stand keeps and one at 0 px), which `highLeft` gives: `RoomRun.standLow_of` needs only the first higher stand, and up
+  to it the runs follow the check `topRun`, so it is a landing from the air at 16 px or lower -/
+  highLand : ∀ n, C ≤ n → n + 1 < t0 → n + 1 < C + N.goalF + N.aboveF → (VertModel.vsOf sy (endAt sy m S b lim C n)).st ≠ 0 →
+    (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))).st = 0 → 16 ≤ (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))).y.toNat →
+    (VertModel.vsOf sy (endAt sy m S b lim C (n + 1))).y.toNat + 16 < standY sy N.h → fr.P (n + 1) < blockP sy
   /-- (round 43, page `1-1/c-7-8-11-WallClimb.md`) (f) a takeoff frame before `t0` that reads a stored speed at or above the air threshold `A`, from a stand whose takeoff
   has an origin other than the floor's and the block's top's height, ends below the threshold (`SlowAt`): such a stand is on the left wall or at the block's left side,
   where a side has stopped him. Asked only on the frames before `C + goalF + aboveF`. In place of the field `slowJump` (round 42: every later frame of such a jump moves at most
@@ -1818,15 +1822,17 @@ from the takeoffs of every whole row, the falls off a stand on every whole row a
 control) that moves `16·(A − 1)` a frame in a jump from a height other than the floor's and the top's and `16·top` else, with one frame more, is short of `goalP` -/
 def topRunB (sy : Syms) (m : Machine) (N : Nums) : Bool :=
   decide ((room sy N).P1 < blockP sy) && decide (blockP sy + 16 * (top sy : Int) ≤ goalP sy) &&
-    TopBand.airRunB (vstepR sy m) (jumpOffR sy m) (forcesR sy m N) N.vStart (standY sy N.h) (groundY sy) (topRow sy N) (blockP sy) (goalP sy)
-      (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (top sy : Int)) 400
+    TopBand.airRunB (vstepR sy m) (pgR sy m) (jumpOffR sy m) (forcesR sy m N) N.vStart (standY sy N.h) (groundY sy) (landY sy).toNat 16 (topRow sy N) (blockP sy)
+      (goalP sy) (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (top sy : Int)) 400 &&
+    TopBand.jumpPageOK (pjR sy m) (groundY sy) (topRow sy N)
 
 /-- `topRunB` from the rows of the block `h` and the states at first control alone (for a private file of its own: about 160 s natively) -/
 def topRunV (sy : Syms) (m : Machine) (h : Nat) (vStart : List VS) : Bool :=
   decide (256 * (sy.RoomStartX.toNat : Int) + 255 < blockP sy) && decide (blockP sy + 16 * (top sy : Int) ≤ goalP sy) &&
-    TopBand.airRunB (vstepR sy m) (jumpOffR sy m) ((forces sy m ++ vStart.map (·.vfd)).eraseDups) vStart (standY sy h) (groundY sy) ((standY sy h - 16) / 16)
-      (blockP sy) (goalP sy)
-      (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (top sy : Int)) 400
+    TopBand.airRunB (vstepR sy m) (pgR sy m) (jumpOffR sy m) ((forces sy m ++ vStart.map (·.vfd)).eraseDups) vStart (standY sy h) (groundY sy) (landY sy).toNat 16
+      ((standY sy h - 16) / 16) (blockP sy) (goalP sy)
+      (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (top sy : Int)) 400 &&
+    TopBand.jumpPageOK (pjR sy m) (groundY sy) ((standY sy h - 16) / 16)
 
 theorem topRunB_eq (sy : Syms) (m : Machine) (N : Nums) : topRunB sy m N = topRunV sy m N.h N.vStart := rfl
 
@@ -2125,6 +2131,9 @@ structure Checks (sy : Syms) (m : Machine) (N : Nums) : Prop where
   /-- (round 42, page `1-1/c-7-8-10-TopBand.md`) the runs in the air above the block's top before `t0` are too short to reach the block's right end
   (`RoomRun.offTop_of_steps`) -/
   topRun : topRunB sy m N = true
+  /-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) one pixel right of the block's right end is left of `landX`: the end of the move of every frame before `t0` is
+  covered by the landing's checks of `RoomLand` (`RoomRun.q_posG`) -/
+  landG : goalP sy + 256 ≤ 256 * (N.landX : Int)
 
 /-! ## Lists of frames -/
 
@@ -5759,6 +5768,48 @@ structure InRoom (r : RoomRun sy m N S b lim) : Prop where
       (ClampSide.selM (FrameModel.Rom.of m) (ClampSide.places sy m) (PipeEntryRule.trace (r.fm n) (r.inAt n) k) = none ∨
         selR sy m (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.Player_PageLoc) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.Player_X_Position) = none) →
       CollideM sy (PipeEntryRule.trace (r.fm n) (r.inAt n) k) (PipeTransition.frame (r.fm n) (r.inAt n))
+  /-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) a frame of the room before the entering frame that starts standing and comes to the player's routine at `k` with no
+  jump in the input that the model reads there ends with the vertical page of its start (`Route.Run.roomStandH`: `FloorLand.stand_roomH`, the walk of `RoomStand` from
+  the player's routine standing, which keeps the bytes of `RoomStand.vRestS`) -/
+  standH : ∀ n, r.C ≤ n → n + 1 < r.E → peek (r.fm n) sy.Player_State = 0 → ∀ k, (PipeEntryRule.trace (r.fm n) (r.inAt n) k).pc = sy.PlayerCtrlRoutine →
+    (FrameModel.readIn sy (PipeEntryRule.trace (r.fm n) (r.inAt n) k)).jump = false →
+    peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.Player_Y_HighPos = peek (r.fm n) sy.Player_Y_HighPos
+  /-- (round 46) a frame of the room before the entering frame in the air, as `air`, that starts with the vertical page 1 and that `vstepR` leaves rising, ends with the
+  vertical page of the machine of `vstepR` after the movement routine (`vRunR`; `Route.Run.roomHighR`: `RoomHigh.air_roomH`, the end of the move and `RoomVert.after_QP`
+  from there). With `high` (not rising) every such frame does -/
+  highR : ∀ n, r.C ≤ n → n + 1 < r.E → peek (r.fm n) sy.Player_State ≠ 0 → ∀ k,
+    VertAir.AtV sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (PipeEntryRule.trace (r.fm n) (r.inAt n) k) →
+    (peek (r.fm n) sy.Player_State = 1 → peek (r.fm n) sy.DiffToHaltJump = 1) →
+    peek (r.fm n) sy.PreviousA_B_Buttons &&& 0x80 = peek (r.fm n) sy.A_B_Buttons &&& 0x80 →
+    peek (r.fm n) sy.Player_Y_HighPos = 1 →
+    (vstepR sy m (VertModel.vsOf sy (r.fm n)) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)).vy &&& 0x80 = 0x80 →
+    peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.Player_Y_HighPos =
+      peek (vRunR sy m (VertModel.vsOf sy (r.fm n)) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)) sy.Player_Y_HighPos
+  /-- (round 46) a frame of the room before the entering frame that starts with the vertical page 1 and comes to the player's routine at `k` in the state `AtV` with a
+  jump in the input that the model reads there ends with the vertical page of the takeoff's machine after the movement routine, from any height (`Route.Run.roomJumpH`:
+  `RoomHigh.jump_roomH`). `highJ` has it on the floor's height -/
+  jumpH : ∀ n, r.C ≤ n → n + 1 < r.E → ∀ k, VertAir.AtV sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (PipeEntryRule.trace (r.fm n) (r.inAt n) k) →
+    (FrameModel.readIn sy (PipeEntryRule.trace (r.fm n) (r.inAt n) k)).jump = true → peek (r.fm n) sy.Player_Y_HighPos = 1 →
+    peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.Player_Y_HighPos =
+      peek (VertModel.vRun sy m (FrameModel.ctrlStack sy m) (VertJump.flat (peek (r.fm n) sy.Player_Y_Position)) true
+        (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.Player_XSpeedAbsolute)) sy.Player_Y_HighPos
+  /-- (round 46) `land` on every height of the floor's row from the floor's height on to `landY`: a frame of the room before the entering frame in the air, as `air`,
+  comes to the end of its move `j` with the vertical bytes of `vstepR`; if `vstepR` is at the floor's height or deeper and at most at `landY`, and does not rise, and the
+  end of the move meets `LandQ`, the vertical bytes at the frame's end are its landing (`Route.Run.roomLandW`: `RoomLand.stand_at` on each such height, checked by
+  `FloorLand.winB`) -/
+  landW : ∀ n, r.C ≤ n → n + 1 < r.E → peek (r.fm n) sy.Player_State ≠ 0 → ∀ k,
+    VertAir.AtV sy (FrameModel.Rom.of m) (FrameModel.ctrlStack sy m) (PipeEntryRule.trace (r.fm n) (r.inAt n) k) →
+    (peek (r.fm n) sy.Player_State = 1 → peek (r.fm n) sy.DiffToHaltJump = 1) →
+    peek (r.fm n) sy.PreviousA_B_Buttons &&& 0x80 = peek (r.fm n) sy.A_B_Buttons &&& 0x80 →
+    ∃ j, k ≤ j ∧ (PipeEntryRule.trace (r.fm n) (r.inAt n) j).pc = sy.PlayerSubs ∧ (PipeEntryRule.trace (r.fm n) (r.inAt n) j).frame = (r.fm n).frame ∧
+      VertModel.vsOf sy (PipeEntryRule.trace (r.fm n) (r.inAt n) j) =
+        vstepR sy m (VertModel.vsOf sy (r.fm n)) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0) ∧
+      (groundY sy ≤ (vstepR sy m (VertModel.vsOf sy (r.fm n)) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)).y.toNat →
+       (vstepR sy m (VertModel.vsOf sy (r.fm n)) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)).y.toNat ≤ (landY sy).toNat →
+       (vstepR sy m (VertModel.vsOf sy (r.fm n)) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)).vy &&& 0x80 = 0 →
+       LandQ sy N (PipeEntryRule.trace (r.fm n) (r.inAt n) j) →
+       VertModel.vsOf sy (PipeTransition.frame (r.fm n) (r.inAt n)) =
+         VertAir.land (vstepR sy m (VertModel.vsOf sy (r.fm n)) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)))
 
 /-- **`mouth`**: on the entry frame he is at the mouth, or past its left end. `P(E)` is read at the frame's end (`read_PE`), and the walks of the room's frames put the position
 there (`InRoom.mouthE`) -/
@@ -6817,6 +6868,40 @@ theorem landQ_pos (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r
   obtain ⟨hf0, hfs, _, _⟩ := fall_ok H.first
   have hfar := r.t0_far H hr st he
   exact r.q_pos H hr st he (d := N.fall) (by omega) (by omega) (by omega) (by omega) H.landP.1 H.landP.2 hj hq
+
+/-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) **The page and the horizontal coordinate at the end of the move of a frame before `t0`**: the frame ends short of the
+block's right end (`first`), and its end of the move is at most one pixel right of its end (as in `q_pos`); one pixel right of the block's right end is left of `landX`
+(`Checks.landG`), which is on the first page (`landP`) -/
+theorem q_posG (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n)
+    (ht : n + 1 < r.t0) {j : Nat} (hj : r.arr n ≤ j) (hq : (PipeEntryRule.trace (r.fm n) (r.inAt n) j).pc = sy.PlayerSubs) :
+    (PipeEntryRule.trace (r.fm n) (r.inAt n) j).ram.get! (FrameModel.I sy.Player_PageLoc) = 0 ∧
+      ((PipeEntryRule.trace (r.fm n) (r.inAt n) j).ram.get! (FrameModel.I sy.Player_X_Position)).toNat < N.landX := by
+  have hE := r.t0_le_E H hr
+  have hfst := r.first (n + 1) (by omega) ht
+  have hend : r.fr.P (n + 1) = posP sy (PipeTransition.frame (r.fm n) (r.inAt n)) := by
+    rw [r.P_fe (n := n + 1) (by omega) (by omega), r.next hC (r.ups_lt hr hC (by omega))]
+  rw [hend] at hfst
+  have ht' : n < r.t0 := by omega
+  have hQ : posP sy (PipeEntryRule.trace (r.fm n) (r.inAt n) j) ≤ posP sy (PipeTransition.frame (r.fm n) (r.inAt n)) + 256 := by
+    rcases r.clean n hC ht' with hc | ⟨_, hc⟩
+    · have e := FrameModel.posP_congr (sy := sy) ((r.cleanR_of H hr hC ht' hc).after j hj hq)
+      omega
+    · have hd' := (r.far_inD H hr st he (n - r.C) (by omega)).2
+      rw [show r.C + (n - r.C) = n by omega] at hd'
+      have hc' := (r.readR_of H hr hC ht' hd' hc).collide j hj hq
+      rcases hc'.P with e | e | ⟨e, _⟩ <;> omega
+  have hp := FrameModel.posP_eq sy (PipeEntryRule.trace (r.fm n) (r.inAt n) j)
+  unfold FrameModel.posOf at hp
+  have p1 := (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) j) sy.Player_PageLoc).toNat_lt
+  have p2 := (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) j) sy.Player_X_Position).toNat_lt
+  have p3 := (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) j) sy.SprObject_X_MoveForce).toNat_lt
+  have hG := H.landG
+  have hX2 := H.landP.2
+  refine ⟨?_, ?_⟩
+  · have : (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) j) sy.Player_PageLoc).toNat = 0 := by omega
+    exact UInt8.toNat_inj.mp (by simpa [peek] using this)
+  · show (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) j) sy.Player_X_Position).toNat < N.landX
+    omega
 
 /-- **The vertical page is 1 through the first fall**, at the start of each of its frames: it is 1 at first control (`StartAt.high`); the frames between keep it
 (`InRoom.keepH`); a frame of the first fall does not rise and ends with the vertical page of the machine of `vstepR` after the movement routine (`InRoom.high`), which is
@@ -9502,12 +9587,13 @@ theorem off_stand (H : Checks sy m N) (hr : r.InRoom) (hC : r.C ≤ r.t0 - 1) (h
 
 /-- (round 42) what `topRunB` gives -/
 theorem topRun_spec (h : topRunB sy m N = true) : (room sy N).P1 < blockP sy ∧ blockP sy + 16 * (top sy : Int) ≤ goalP sy ∧
-    TopBand.airRunB (vstepR sy m) (jumpOffR sy m) (forcesR sy m N) N.vStart (standY sy N.h) (groundY sy) (topRow sy N) (blockP sy) (goalP sy)
-      (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (top sy : Int)) 400 = true := by
+    TopBand.airRunB (vstepR sy m) (pgR sy m) (jumpOffR sy m) (forcesR sy m N) N.vStart (standY sy N.h) (groundY sy) (landY sy).toNat 16 (topRow sy N) (blockP sy)
+      (goalP sy) (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (top sy : Int)) 400 = true ∧
+    TopBand.jumpPageOK (pjR sy m) (groundY sy) (topRow sy N) = true := by
   unfold topRunB at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  exact ⟨h1, h2, h3⟩
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+  exact ⟨h1, h2, h3, h4⟩
 
 /-- a fall off a stand with the height, the speeds, the forces, the fraction and the origin kept is the stand with the state 2 -/
 theorem walk_eq {s t : VS} (h1 : t.dummy = s.dummy) (h2 : t.vf = s.vf) (h3 : t.vfd = s.vfd) (h4 : t.origin = s.origin) (h5 : t.y = s.y) (h6 : t.vy = s.vy)
@@ -9535,38 +9621,77 @@ theorem move_top_sum (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.f
     rw [e]
     omega
 
-/-- (round 44, page `1-1/c-7-8-12-HighStand.md`) **Every stand before `t0` is at most one row above the block's top's height, when `t0 < C + goalF + aboveF`**: the
-old form of the field (e) `standLow`, from the fields `standLow` (on the frames before `C + wallW`) and `highLeft`. A higher stand on frame `n` from `C + wallW` on
-is left of the block's left column (`highLeft`); from there the frames up to `t0 ≤ C + goalF + aboveF − 1` at the top speed (`move_top_sum`) end short of the
-block's right end (`NumFacts.high_back`), against `past` -/
-theorem standLow_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
-    ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).st = 0 → standY sy N.h ≤ (r.vE n).y.toNat + 16 := by
-  intro n hC hn hs
-  by_cases hw : n < r.C + N.wallW
-  · exact r.standLow n hC hn hw hs
-  · by_cases hy : standY sy N.h ≤ (r.vE n).y.toNat + 16
-    · exact hy
-    · exfalso
-      have hP : r.fr.P n < blockP sy := r.highLeft n hC hn (by omega) hs (by show (r.vE n).y.toNat + 16 < standY sy N.h; omega)
-      obtain ⟨hb1, hb2⟩ := H.nums.high_back
-      have h1 := r.move_top_sum H hr st he hC (r.t0 - n) (by omega)
-      rw [show n + (r.t0 - n) = r.t0 by omega] at h1
-      have hpast := r.past
-      have htop : (0 : Int) ≤ 16 * (top sy : Int) := by omega
-      have hle : 16 * (top sy : Int) * ((r.t0 - n : Nat) : Int) ≤ 16 * (top sy : Int) * ((N.goalF + N.aboveF - 1 - N.wallW : Nat) : Int) :=
-        Int.mul_le_mul_of_nonneg_left (by omega) htop
-      omega
+/-- (round 46) a falling state has the vertical speed's bit 7 clear -/
+theorem vy_of_fallingT {s : VS} (h : falling s = true) : s.vy &&& 0x80 = 0 := by
+  have a : ∀ n : Fin 256, (decide (UInt8.ofNat n.val < 0x80)) = true → UInt8.ofNat n.val &&& 0x80 = 0 := by decide +kernel
+  have := a ⟨s.vy.toNat, s.vy.toNat_lt⟩
+  simp only [UInt8.ofNat_toNat] at this
+  exact this (by simpa [falling] using h)
 
-/-- (round 44, page `1-1/c-7-8-12-HighStand.md`) **Every frame before `t0` ends at most at the floor's height, when `t0 < C + goalF + aboveF`**: the old field (d)
-`floorEnd`, from the field `floorLand` (a fall at most at the floor's height that stays in the air stays at most there), the stands at most one row above the block's
-top (`standLow_of`) and the check `topRun` (`TopBand.floor_of_runs` with `TopBand.floorOK`: the runs in the air from those stands, from the falls off them and from
-first control do not rise past the screen's top, and their landings are at most at the floor's height). The real frames follow the check's runs as in
-`offTop_of_steps`: a frame in the air is `vstepR` or its landing (`InRoom.air`), a frame from a stand jumps (`InRoom.jump`) or stays or falls off or lands lower
-(`InRoom.stand`), a stand is on a whole row with no vertical speed and a fall force of the room (`stand_ok`, `vfd_ok`) -/
-theorem floorEnd_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
-    ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).y.toNat ≤ groundY sy := by
-  obtain ⟨_, _, hck⟩ := topRun_spec H.topRun
+/-- (round 46) bit 7 of a byte is 0 or `0x80` -/
+theorem and80_cases (x : UInt8) : x &&& 0x80 = 0 ∨ x &&& 0x80 = 0x80 := by
+  have a : ∀ n : Fin 256, UInt8.ofNat n.val &&& 0x80 = 0 ∨ UInt8.ofNat n.val &&& 0x80 = 0x80 := by decide +kernel
+  have := a ⟨x.toNat, x.toNat_lt⟩
+  simpa using this
+
+/-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) **A fall into the floor's row lands**: a frame before `t0` from the air with the vertical page 1 at its start, whose
+`vstepR` (with the A of the frame) falls into the floor's row, from the floor's height to `landY` (`TopBand.inWin`), with the page 1 after the routine, ends standing
+(`InRoom.landW`, with `LandQ` at the end of its move: the page 1 by `InRoom.high`, the page 0 and x below `landX` by `q_posG`) -/
+theorem land_win (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {n : Nat} (hC : r.C ≤ n)
+    (hn : n + 1 < r.t0) (hs : (r.vE n).st ≠ 0) (hhi : peek (r.fm n) sy.Player_Y_HighPos = 1)
+    (hpg : peek (vRunR sy m (r.vE n) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.SavedJoypadBits &&& 0x80 != 0)) sy.Player_Y_HighPos = 1)
+    (hw : TopBand.inWin (groundY sy) (landY sy).toNat
+      (vstepR sy m (r.vE n) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.SavedJoypadBits &&& 0x80 != 0)) = true) :
+    (r.vE (n + 1)).st = 0 := by
   have hE0 := r.t0_le_E H hr
+  have hv0 := r.vE_fm hr hC (show n < r.E by omega)
+  have hpc := r.arr_pc hr hC (show n < r.E by omega)
+  have hcl := hr.cut n hC (by omega) _ hpc
+  have hst' : peek (r.fm n) sy.Player_State ≠ 0 := by
+    have e : (VertModel.vsOf sy (r.fm n)).st = peek (r.fm n) sy.Player_State := rfl
+    rw [← e, hv0]
+    exact hs
+  have hE' : n + 1 < r.E := by omega
+  have hd := (hr.pair n hC (by omega)).1
+  have hp := (hr.pair n hC (by omega)).2
+  have hvn := r.vE_next hr hC (show n < r.E by omega)
+  unfold TopBand.inWin at hw
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hw
+  obtain ⟨⟨hf, hgt⟩, hle⟩ := hw
+  obtain ⟨j, hkj, hq, hfr, _, himp⟩ := hr.landW n hC hE' hst' (r.arr n) hcl hd hp
+  rw [hv0] at himp
+  have hhQ : (PipeEntryRule.trace (r.fm n) (r.inAt n) j).ram.get! (FrameModel.I sy.Player_Y_HighPos) = 1 := by
+    have h1 := (hr.high n hC hE' hst' (r.arr n) hcl hd hp hhi).1 j hkj hq hfr
+    rw [hv0] at h1
+    exact h1.trans hpg
+  obtain ⟨hpg0, hx⟩ := r.q_posG H hr st he hC hn hkj hq
+  have e2 := himp hgt hle (vy_of_fallingT hf) ⟨hhQ, hpg0, hx⟩
+  rw [hvn, e2]
+  rfl
+
+/-- (round 46) a whole row: the low four bits 0, so clearing them keeps the byte -/
+theorem rowF0 {y : UInt8} (h : y &&& 0x0F = 0) : y &&& 0xF0 = y := by
+  have a : ∀ n : Fin 256, UInt8.ofNat n.val &&& 0x0F = 0 → UInt8.ofNat n.val &&& 0xF0 = UInt8.ofNat n.val := by decide +kernel
+  have := a ⟨y.toNat, y.toNat_lt⟩
+  simp only [UInt8.ofNat_toNat] at this
+  exact this h
+
+/-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) **Up to a frame `t ≤ t0`, every frame ends at most at the floor's height and starts with the vertical page 1, and
+every stand is at 16 px or lower, when `t0 < C + goalF + aboveF` and every stand before `t` that has a next frame before `t` is on a row of the check**, with no field
+of the frames: the check `topRun` (`TopBand.floor_of_runs` with `TopBand.floorOKP` and `TopBand.jumpPageOK`: from the pairs of the runs in the air no frame rises
+past the screen's top, the movement routine keeps the vertical page 1, a fall ends at most at the floor's height or falls into the floor's row, its landing is at 16 px
+or lower, and the takeoffs from the rows keep the page 1) and the walks of the room's frames. The real frames follow the check's runs as in `offTop_of_steps`: a frame
+in the air is `vstepR` or its landing (`InRoom.air`), a frame from a stand jumps (`InRoom.jump`) or stays or falls off (`InRoom.stand`), a stand is on a whole row
+with no vertical speed and a fall force of the room (`stand_ok`, `vfd_ok`), and at first control he is in the air (`startAir`). The vertical page: at first control it
+is 1 (`StartAt.high`); a frame in the air with the page 1 at its start ends with the page of `vRunR` (`InRoom.high` falling, `InRoom.highR` rising), the same on
+states that differ only in the jump force and the origin (`OffStand.fall_page`); a stand keeps it (`InRoom.standH`); a takeoff ends with the page of its machine
+(`InRoom.jumpH`). A fall from the page 1 into the floor's row lands (`land_win`). `floorHigh_of` takes `t = t0`, `standLow_of` the first higher stand -/
+theorem floorRuns (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) {t : Nat} (ht : t ≤ r.t0)
+    (hrow : ∀ n, r.C ≤ n → n + 1 < t → (r.vE n).st = 0 → 16 * topRow sy N ≤ (r.vE n).y.toNat) :
+    ∀ n, r.C ≤ n → n < t → (r.vE n).y.toNat ≤ groundY sy ∧ peek (r.fm n) sy.Player_Y_HighPos = 1 ∧ ((r.vE n).st = 0 → 16 ≤ (r.vE n).y.toNat) := by
+  obtain ⟨_, _, hck, hpj⟩ := topRun_spec H.topRun
+  have hE0 := r.t0_le_E H hr
+  have hCt := r.C_lt_t0 H st
   have hsim : ∀ a b p, TopBand.SimF a b → a.st ≠ 0 → TopBand.SimF (vstepR sy m a p) (vstepR sy m b p) := by
     intro a b p h ha
     by_cases h2 : a.st = 2
@@ -9574,34 +9699,78 @@ theorem floorEnd_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
     · have e : a = b := SimV.eq_of h ha h2
       subst e
       exact TopBand.SimF.refl _
-  have hair : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st ≠ 0 → (r.vE (n + 1)).st ≠ 0 → ∃ a, r.vE (n + 1) = vstepR sy m (r.vE n) a := by
-    intro n hC hn hs hs'
-    obtain ⟨a, _, e⟩ := r.air_E hr hC (by omega) hs
-    rcases e with e | ⟨_, e⟩
-    · exact ⟨a, e⟩
-    · exfalso
-      apply hs'
+  have hpsim : ∀ a b p, TopBand.SimF a b → a.st ≠ 0 → pgR sy m a p = pgR sy m b p := by
+    intro a b p h ha
+    by_cases h2 : a.st = 2
+    · have e : b = { a with vf := b.vf, origin := b.origin } := SimV.upd h
+      have hp := OffStand.fall_page H.keepA (S := FrameModel.ctrlStack sy m) h2 p b.vf b.origin
+      unfold pgR
       rw [e]
+      exact congrArg (· == (1 : UInt8)) hp
+    · have e : a = b := SimV.eq_of h ha h2
+      subst e
       rfl
-  have hland : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st ≠ 0 → (r.vE (n + 1)).st = 0 → ∃ a, (r.vE (n + 1)).y = (vstepR sy m (r.vE n) a).y &&& 0xF0 := by
-    intro n hC hn hs hs'
-    obtain ⟨a, hs12, e⟩ := r.air_E hr hC (by omega) hs
-    rcases e with e | ⟨_, e⟩
-    · exfalso
-      rw [e] at hs'
-      rcases hs12 with e1 | e1 <;> rw [e1] at hs' <;> exact absurd hs' (by decide)
-    · exact ⟨a, by rw [e]; rfl⟩
-  have hstand : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st = 0 → (r.vE (n + 1)).st = 0 → (r.vE (n + 1)).y.toNat ≤ (r.vE n).y.toNat := by
+  have hiC : peek (r.fm r.C) sy.Player_Y_HighPos = 1 := by
+    rw [hr.keepH r.C (Nat.le_refl _) (by omega)]
+    exact st.high
+  -- the vertical page at the start of frame `n + 2` is that at the end of frame `n + 1`
+  have hnext : ∀ n, r.C ≤ n → n + 1 < r.t0 → peek (r.fm (n + 1)) sy.Player_Y_HighPos = peek (PipeTransition.frame (r.fm n) (r.inAt n)) sy.Player_Y_HighPos := by
+    intro n hC hn
+    rw [hr.keepH (n + 1) (by omega) (by omega), r.next hC (r.ups_lt hr hC (by omega))]
+  have hair : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st ≠ 0 → peek (r.fm n) sy.Player_Y_HighPos = 1 → ∃ a,
+      (((vstepR sy m (r.vE n) a).st ≠ 0 ∧ r.vE (n + 1) = vstepR sy m (r.vE n) a) ∨
+        ((r.vE (n + 1)).st = 0 ∧ (r.vE (n + 1)).y = (vstepR sy m (r.vE n) a).y &&& 0xF0)) ∧
+      (pgR sy m (r.vE n) a = true → peek (r.fm (n + 1)) sy.Player_Y_HighPos = 1) ∧
+      (pgR sy m (r.vE n) a = true → TopBand.inWin (groundY sy) (landY sy).toNat (vstepR sy m (r.vE n) a) = true → (r.vE (n + 1)).st = 0) := by
+    intro n hC hn hs hhi
+    have hv0 := r.vE_fm hr hC (show n < r.E by omega)
+    have hpc := r.arr_pc hr hC (show n < r.E by omega)
+    have hcl := hr.cut n hC (by omega) _ hpc
+    have hst' : peek (r.fm n) sy.Player_State ≠ 0 := by
+      have e : (VertModel.vsOf sy (r.fm n)).st = peek (r.fm n) sy.Player_State := rfl
+      rw [← e, hv0]
+      exact hs
+    have hE' : n + 1 < r.E := by omega
+    have hd := (hr.pair n hC (by omega)).1
+    have hp := (hr.pair n hC (by omega)).2
+    have hvn := r.vE_next hr hC (show n < r.E by omega)
+    have e := hr.air n hC hE' hst' (r.arr n) hcl hd hp
+    rw [hv0] at e
+    refine ⟨(peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.SavedJoypadBits &&& 0x80 != 0), ?_, fun hpg => ?_, fun hpg hw =>
+      r.land_win H hr st he hC hn hs hhi (by unfold pgR at hpg; exact eq_of_beq hpg) hw⟩
+    · rcases e with ⟨hs12, e1 | ⟨_, e2⟩⟩
+      · refine Or.inl ⟨?_, by rw [hvn, e1]⟩
+        rcases hs12 with h | h <;> rw [h] <;> decide
+      · refine Or.inr ⟨by rw [hvn, e2]; rfl, by rw [hvn, e2]; rfl⟩
+    · rw [hnext n hC hn]
+      have hpg' : peek (vRunR sy m (VertModel.vsOf sy (r.fm n)) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.SavedJoypadBits &&& 0x80 != 0))
+          sy.Player_Y_HighPos = 1 := by
+        rw [hv0]
+        unfold pgR at hpg
+        exact eq_of_beq hpg
+      rcases and80_cases (vstepR sy m (VertModel.vsOf sy (r.fm n)) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.SavedJoypadBits &&& 0x80 != 0)).vy with
+        h0 | h1
+      · exact ((hr.high n hC hE' hst' (r.arr n) hcl hd hp hhi).2 h0).trans hpg'
+      · exact (hr.highR n hC hE' hst' (r.arr n) hcl hd hp hhi h1).trans hpg'
+  have hstand : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st = 0 → (r.vE (n + 1)).st = 0 →
+      (r.vE (n + 1)).y = (r.vE n).y ∧ (peek (r.fm n) sy.Player_Y_HighPos = 1 → peek (r.fm (n + 1)) sy.Player_Y_HighPos = 1) := by
     intro n hC hn hs hs'
     cases hj : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n))).jump with
     | false =>
       obtain ⟨_, _, _, _, h5⟩ := r.stand_E hr hC (by omega) hs hj
+      have hv0 := r.vE_fm hr hC (show n < r.E by omega)
+      have hst' : peek (r.fm n) sy.Player_State = 0 := by
+        have e : (VertModel.vsOf sy (r.fm n)).st = peek (r.fm n) sy.Player_State := rfl
+        rw [← e, hv0]
+        exact hs
+      have hH := hr.standH n hC (by omega) hst' (r.arr n) (r.arr_pc hr hC (show n < r.E by omega)) hj
+      refine ⟨?_, fun hhi => by rw [hnext n hC hn, hH]; exact hhi⟩
       rcases h5 with ⟨e1, _, _, _⟩ | ⟨_, _, _, e4⟩
-      · rw [e1]
-        exact Nat.le_refl _
-      · rw [e4]
-        have := hiF0_le ⟨(r.vE n).y.toNat, (r.vE n).y.toNat_lt⟩
-        simpa using this
+      · exact e1
+      · have hk := r.stand_ok H hr (n - r.C) (by omega)
+        rw [show r.C + (n - r.C) = n by omega] at hk
+        rw [e4]
+        exact rowF0 (hk hs).2.2
     | true =>
       exfalso
       have e := r.jump_E hr hC (by omega) hj
@@ -9610,19 +9779,39 @@ theorem floorEnd_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
       rw [e] at hs'
       exact jump_air H.jumpAir (hk hs).2.2 _ hs'
   have hjump : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st = 0 → (r.vE (n + 1)).st ≠ 0 →
-      (∃ w, r.vE (n + 1) = jumpOffR sy m (r.vE n).y w) ∨ (∃ p, r.vE (n + 1) = { r.vE n with st := 2, prevA := p }) := by
+      (∃ w, r.vE (n + 1) = jumpOffR sy m (r.vE n).y w ∧
+        (peek (r.fm n) sy.Player_Y_HighPos = 1 → pjR sy m (r.vE n).y w = true → peek (r.fm (n + 1)) sy.Player_Y_HighPos = 1)) ∨
+      (∃ p, r.vE (n + 1) = { r.vE n with st := 2, prevA := p } ∧
+        (peek (r.fm n) sy.Player_Y_HighPos = 1 → peek (r.fm (n + 1)) sy.Player_Y_HighPos = 1)) := by
     intro n hC hn hs hs'
+    have hv0 := r.vE_fm hr hC (show n < r.E by omega)
     cases hj : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n))).jump with
-    | true => exact Or.inl ⟨_, r.jump_E hr hC (by omega) hj⟩
+    | true =>
+      refine Or.inl ⟨_, r.jump_E hr hC (by omega) hj, fun hhi hpw => ?_⟩
+      have hpc := r.arr_pc hr hC (show n < r.E by omega)
+      have hcl := hr.cut n hC (by omega) _ hpc
+      have hJ := hr.jumpH n hC (by omega) (r.arr n) hcl hj hhi
+      rw [hnext n hC hn, hJ]
+      have ey : peek (r.fm n) sy.Player_Y_Position = (r.vE n).y := by
+        rw [← hv0]
+        rfl
+      rw [ey]
+      unfold pjR at hpw
+      exact eq_of_beq hpw
     | false =>
       right
       obtain ⟨e1, e2, e3, e4, e5⟩ := r.stand_E hr hC (by omega) hs hj
+      have hst' : peek (r.fm n) sy.Player_State = 0 := by
+        have e : (VertModel.vsOf sy (r.fm n)).st = peek (r.fm n) sy.Player_State := rfl
+        rw [← e, hv0]
+        exact hs
+      have hH := hr.standH n hC (by omega) hst' (r.arr n) (r.arr_pc hr hC (show n < r.E by omega)) hj
       rcases e5 with ⟨f1, f2, f3, f4⟩ | ⟨f1, _, _, _⟩
       · have f5 : (r.vE (n + 1)).st = 2 := by
           rcases f4 with f | f
           · exact absurd f hs'
           · exact f
-        exact ⟨_, walk_eq e1 e2 e3 e4 f1 f2 f3 f5⟩
+        exact ⟨_, walk_eq e1 e2 e3 e4 f1 f2 f3 f5, fun hhi => by rw [hnext n hC hn, hH]; exact hhi⟩
       · exact absurd f1 hs'
   have hok : ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).st = 0 →
       (r.vE n).vy = 0 ∧ (r.vE n).mf = 0 ∧ (r.vE n).y &&& 0x0F = 0 ∧ (r.vE n).vfd ∈ forcesR sy m N := by
@@ -9632,13 +9821,112 @@ theorem floorEnd_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe
     rw [show r.C + (n - r.C) = n by omega] at k1 k2
     obtain ⟨a1, a2, a3⟩ := k1 hs
     exact ⟨a1, a2, a3, k2⟩
-  have hrow : ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).st = 0 → 16 * topRow sy N ≤ (r.vE n).y.toNat := by
-    intro n hC hn hs
-    have h := r.standLow_of H hr st he n hC hn hs
+  have hCs : (r.vE r.C).st ≠ 0 := by
+    have h1 := List.all_eq_true.mp H.startAir _ hr.vstart
+    simpa using h1
+  exact TopBand.floor_of_runs (vs := r.vE) (hi := fun n => peek (r.fm n) sy.Player_Y_HighPos = 1) (t0 := t) hck hsim hpsim hpj hr.vstart hiC hCs
+    (fun n h1 h2 => hair n h1 (by omega)) (fun n h1 h2 => hstand n h1 (by omega)) (fun n h1 h2 => hjump n h1 (by omega)) (fun n h1 h2 => hok n h1 (by omega)) hrow
+
+/-- (round 44, page `1-1/c-7-8-12-HighStand.md`; since round 46 page `1-1/c-7-8-13-FloorLand.md`) **Every stand before `t0` is at most one row above the block's
+top's height, when `t0 < C + goalF + aboveF`**: the old form of the field (e) `standLow`, from the fields `standLow` on the frames before `C + wallW` and `highLand`
+(rounds 44 and 45: `highLeft` in place of `highLand`). Take the first higher stand, on frame `n₀`. Before `C + wallW` the field `standLow` excludes it. Otherwise every
+stand before it is on a row of the check, so up to it the runs follow the check's (`floorRuns` with `t = n₀ + 1`): it is at 16 px or lower, and frame `n₀` is a landing
+from the air (a stand keeps its height, and a takeoff does not stand). So `highLand` puts it left of the block's left column, and from there the frames up to
+`t0 ≤ C + goalF + aboveF − 1` at the top speed (`move_top_sum`) end short of the block's right end (`NumFacts.high_back`), against `past` -/
+theorem standLow_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
+    ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).st = 0 → standY sy N.h ≤ (r.vE n).y.toNat + 16 := by
+  intro n hC hn hs
+  by_cases hy : standY sy N.h ≤ (r.vE n).y.toNat + 16
+  · exact hy
+  exfalso
+  have hE0 := r.t0_le_E H hr
+  have hCs : (r.vE r.C).st ≠ 0 := by
+    have h1 := List.all_eq_true.mp H.startAir _ hr.vstart
+    simpa using h1
+  have hCn : r.C < n := by
+    rcases Nat.eq_or_lt_of_le hC with e | e
+    · subst e
+      exact absurd hs hCs
+    · exact e
+  -- the first higher stand
+  obtain ⟨n₀, h01, h02, hP, hmin⟩ := first_of (P := fun j => (r.vE j).st = 0 ∧ (r.vE j).y.toNat + 16 < standY sy N.h) (a := r.C) r.t0
+    ⟨n, hCn, hn, hs, by omega⟩
+  by_cases hw : n₀ < r.C + N.wallW
+  · have h5 : standY sy N.h ≤ (r.vE n₀).y.toNat + 16 := r.standLow n₀ (by omega) h02 hw hP.1
+    have h6 := hP.2
+    omega
+  -- every stand before it is on a row of the check
+  have hrow : ∀ i, r.C ≤ i → i + 1 < n₀ + 1 → (r.vE i).st = 0 → 16 * topRow sy N ≤ (r.vE i).y.toNat := by
+    intro i h1 h2 h3
+    have hnot : ¬((r.vE i).st = 0 ∧ (r.vE i).y.toNat + 16 < standY sy N.h) := by
+      rcases Nat.eq_or_lt_of_le h1 with e | e
+      · subst e
+        exact fun h => hCs h.1
+      · exact hmin i e (by omega)
+    have h4 : standY sy N.h ≤ (r.vE i).y.toNat + 16 := by
+      by_cases h5 : standY sy N.h ≤ (r.vE i).y.toNat + 16
+      · exact h5
+      · exact absurd ⟨h3, by omega⟩ hnot
     unfold topRow
     omega
-  exact TopBand.floor_of_runs (vs := r.vE) hck hsim hr.vstart hair hland hstand hjump hok hrow
-    (fun n a b c d e f => r.floorLand n a b (by omega) c d e f)
+  have hfr := r.floorRuns H hr st he (t := n₀ + 1) (by omega) hrow
+  obtain ⟨_, _, hlow₀⟩ := hfr n₀ (by omega) (by omega)
+  have hy16 := hlow₀ hP.1
+  -- frame `n₀` is a landing from the air
+  obtain ⟨p, rfl⟩ : ∃ p, n₀ = p + 1 := ⟨n₀ - 1, by omega⟩
+  have hCp : r.C ≤ p := by omega
+  have hE' : p + 1 < r.E := by omega
+  have hokP := r.stand_ok H hr (p - r.C) (by omega)
+  rw [show r.C + (p - r.C) = p by omega] at hokP
+  have hsP : (r.vE p).st ≠ 0 := by
+    intro h0
+    cases hj : (FrameModel.readIn sy (PipeEntryRule.trace (r.fm p) (r.inAt p) (r.arr p))).jump with
+    | false =>
+      obtain ⟨_, _, _, _, h5⟩ := r.stand_E hr hCp hE' h0 hj
+      have hyp : (r.vE (p + 1)).y = (r.vE p).y := by
+        rcases h5 with ⟨e1, _, _, _⟩ | ⟨_, _, _, e4⟩
+        · exact e1
+        · rw [e4]
+          exact rowF0 (hokP h0).2.2
+      rcases Nat.eq_or_lt_of_le hCp with e | e
+      · subst e
+        exact hCs h0
+      · exact hmin p e (by omega) ⟨h0, by rw [← hyp]; exact hP.2⟩
+    | true =>
+      have e := r.jump_E hr hCp hE' hj
+      have h1 := hP.1
+      rw [e] at h1
+      exact jump_air H.jumpAir (hokP h0).2.2 _ h1
+  -- `highLand` puts it left of the block's left column
+  have hPn : r.fr.P (p + 1) < blockP sy := r.highLand p hCp (by omega) (by omega) hsP hP.1 hy16 hP.2
+  -- from there the top speed does not reach the block's right end by `t0`
+  obtain ⟨hb1, hb2⟩ := H.nums.high_back
+  have h1 := r.move_top_sum H hr st he (n := p + 1) (by omega) (r.t0 - (p + 1)) (by omega)
+  rw [show p + 1 + (r.t0 - (p + 1)) = r.t0 by omega] at h1
+  have hpast := r.past
+  have htop : (0 : Int) ≤ 16 * (top sy : Int) := by omega
+  have hle : 16 * (top sy : Int) * ((r.t0 - (p + 1) : Nat) : Int) ≤ 16 * (top sy : Int) * ((N.goalF + N.aboveF - 1 - N.wallW : Nat) : Int) :=
+    Int.mul_le_mul_of_nonneg_left (by omega) htop
+  omega
+
+/-- (round 46) **Every frame before `t0` ends at most at the floor's height and starts with the vertical page 1, when `t0 < C + goalF + aboveF`**: `floorRuns`
+with `t = t0`, the stands before `t0` on the rows of the check by `standLow_of`. Until round 45 that a fall that stays in the air stays at most at the floor's height
+was the field `floorLand` -/
+theorem floorHigh_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
+    ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).y.toNat ≤ groundY sy ∧ peek (r.fm n) sy.Player_Y_HighPos = 1 := by
+  intro n h1 h2
+  have h := r.floorRuns H hr st he (t := r.t0) (Nat.le_refl _) (fun i hC hi hs => by
+    have := r.standLow_of H hr st he i hC (by omega) hs
+    unfold topRow
+    omega) n h1 h2
+  exact ⟨h.1, h.2.1⟩
+
+/-- (round 44, page `1-1/c-7-8-12-HighStand.md`) **Every frame before `t0` ends at most at the floor's height, when `t0 < C + goalF + aboveF`**: the old field (d)
+`floorEnd`. Since round 46 (page `1-1/c-7-8-13-FloorLand.md`) from `floorHigh_of`, with no field; from round 44 to round 45 from the field `floorLand` (a fall at most
+at the floor's height that stays in the air stays at most there), `standLow_of` and the check `topRun` -/
+theorem floorEnd_of (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
+    ∀ n, r.C ≤ n → n < r.t0 → (r.vE n).y.toNat ≤ groundY sy :=
+  fun n h1 h2 => (r.floorHigh_of H hr st he n h1 h2).1
 
 /-- (round 42, page `1-1/c-7-8-10-TopBand.md`) **The stand on the block's top before `t0` and the frames after it above the top** (the condition of the old field
 `offTop`), from the fields (b) `sideStep`, (c) `topStep`, (d) `floorEnd` (since round 44 the theorem `floorEnd_of`) and the check `topRun`: by (b) and (c) every low frame before `t0` is left of its bound
@@ -9649,7 +9937,7 @@ the top speed (`move_top_of`) such a run ends short of the block's right end (`T
 theorem offTop_of_steps (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (r.fe r.C)) (he : r.t0 < r.C + N.goalF + N.aboveF) :
     ∃ T, r.C ≤ T ∧ T < r.t0 ∧ (r.vE T).st = 0 ∧ (r.vE T).y.toNat = standY sy N.h ∧
       ∀ j, T < j → j < r.t0 → (r.vE j).st ≠ 0 ∧ (r.vE j).y.toNat < standY sy N.h := by
-  obtain ⟨h1, hPB, hck⟩ := topRun_spec H.topRun
+  obtain ⟨h1, hPB, hck, _⟩ := topRun_spec H.topRun
   have hE0 := r.t0_le_E H hr
   have hCt := r.C_lt_t0 H st
   have hsim : ∀ a b p, TopBand.SimF a b → a.st ≠ 0 → TopBand.SimF (vstepR sy m a p) (vstepR sy m b p) := by
@@ -9659,15 +9947,50 @@ theorem offTop_of_steps (H : Checks sy m N) (hr : r.InRoom) (st : StartAt sy N (
     · have e : a = b := SimV.eq_of h ha h2
       subst e
       exact TopBand.SimF.refl _
-  have hair : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st ≠ 0 → (r.vE (n + 1)).st ≠ 0 → ∃ a, r.vE (n + 1) = vstepR sy m (r.vE n) a := by
+  -- (round 46) every frame before `t0` starts with the vertical page 1 (`floorHigh_of`), so a frame in the air that stays in the air does not fall into the floor's row
+  -- (`land_win`): its step is a next pair of the check
+  have hhiA := r.floorHigh_of H hr st he
+  have hair : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st ≠ 0 → (r.vE (n + 1)).st ≠ 0 →
+      ∃ a, r.vE (n + 1) = vstepR sy m (r.vE n) a ∧ TopBand.inWin (groundY sy) (landY sy).toNat (vstepR sy m (r.vE n) a) = false := by
     intro n hC hn hs hs'
-    obtain ⟨a, _, e⟩ := r.air_E hr hC (by omega) hs
-    rcases e with e | ⟨_, e⟩
-    · exact ⟨a, e⟩
-    · exfalso
-      apply hs'
-      rw [e]
-      rfl
+    have hv0 := r.vE_fm hr hC (show n < r.E by omega)
+    have hpc := r.arr_pc hr hC (show n < r.E by omega)
+    have hcl := hr.cut n hC (by omega) _ hpc
+    have hst' : peek (r.fm n) sy.Player_State ≠ 0 := by
+      have e : (VertModel.vsOf sy (r.fm n)).st = peek (r.fm n) sy.Player_State := rfl
+      rw [← e, hv0]
+      exact hs
+    have hE' : n + 1 < r.E := by omega
+    have hd := (hr.pair n hC (by omega)).1
+    have hp := (hr.pair n hC (by omega)).2
+    have hvn := r.vE_next hr hC (show n < r.E by omega)
+    have e := hr.air n hC hE' hst' (r.arr n) hcl hd hp
+    rw [hv0] at e
+    refine ⟨(peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.SavedJoypadBits &&& 0x80 != 0), ?_, ?_⟩
+    · rcases e with ⟨_, e1 | ⟨_, e2⟩⟩
+      · rw [hvn, e1]
+      · exfalso
+        apply hs'
+        rw [hvn, e2]
+        rfl
+    · cases hw : TopBand.inWin (groundY sy) (landY sy).toNat
+          (vstepR sy m (r.vE n) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.SavedJoypadBits &&& 0x80 != 0)) with
+      | false => rfl
+      | true =>
+        exfalso
+        have hf : falling (vstepR sy m (r.vE n) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.SavedJoypadBits &&& 0x80 != 0)) = true := by
+          unfold TopBand.inWin at hw
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hw
+          exact hw.1.1
+        have hhi := (hhiA n hC (by omega)).2
+        have hend := (hr.high n hC hE' hst' (r.arr n) hcl hd hp hhi).2 (by rw [hv0]; exact vy_of_fallingT hf)
+        have h1 := (hhiA (n + 1) (by omega) hn).2
+        rw [hr.keepH (n + 1) (by omega) (by omega), r.next hC (r.ups_lt hr hC (by omega))] at h1
+        have hpg : peek (vRunR sy m (r.vE n) (peek (PipeEntryRule.trace (r.fm n) (r.inAt n) (r.arr n)) sy.SavedJoypadBits &&& 0x80 != 0))
+            sy.Player_Y_HighPos = 1 := by
+          rw [← hv0]
+          exact hend.symm.trans h1
+        exact hs' (r.land_win H hr st he hC hn hs hhi hpg hw)
   have hjump : ∀ n, r.C ≤ n → n + 1 < r.t0 → (r.vE n).st = 0 → (r.vE (n + 1)).st ≠ 0 →
       (∃ w, r.vE (n + 1) = jumpOffR sy m (r.vE n).y w) ∨ (∃ p, r.vE (n + 1) = { r.vE n with st := 2, prevA := p }) := by
     intro n hC hn hs hs'

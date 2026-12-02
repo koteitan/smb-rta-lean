@@ -2,6 +2,8 @@
 
 # Before `t0`: a stand high on the left wall, and the floor's height from the check
 
+**Round 46** (item 1-1-c-7-8-13, [Before `t0`: the floor stops every fall, and the vertical page stays 1](c-7-8-13-FloorLand.md)): the field `floorLand` of this page is gone, with no new field; `floorEnd_of` is proved from `floorHigh_of`. The field `highLeft` is replaced by the narrower one-frame field `highLand` (only a landing from the air at 16 px or lower). The text below is that of round 44.
+
 Since round 43 ([Before `t0`: the climb of the left wall, and six fields only on the room's first `goalF + aboveF` frames](c-7-8-11-WallClimb.md)) the fields (d) `floorEnd` and (e) `standLow` of [Joining the bonus room](c-5-RoomJoin.md) were asked only on the frames before `W = C + goalF + aboveF = C + 111`. `t0` is the first frame past the block's right end, `C` the first control in the room.
 
 **(e) `standLow` is FALSE on the frames before `W` of real runs.** A run can stand on the left wall's column higher than one row above the block's top before `C + 111`. The first one found stands at 96 px on frame `C + 98`. The way: stand on the block's top at its left end, jump to the left, and come down on the left wall's column while still above 112 px. No earlier measured command found it: `room-top-probe` never pressed Left after a stand on the block, and the first stand below 112 px of `room-wall-top` (round 43) is on frame `C + 120`.

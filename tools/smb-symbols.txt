@@ -250,3 +250,9 @@ SideC
 # the platforms' routines, run from the enemies' dispatch (round 45, part e)
 RunLargePlatform
 RunSmallPlatform
+# the enemies' slots kept in RAM, the screen buffers and the vine's table (round 46, part f)
+CheckBalPlatform
+CopyFToR
+KillVine
+VRAM_Buffer1_Offset
+VineObjOffset

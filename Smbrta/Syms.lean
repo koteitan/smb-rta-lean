@@ -226,6 +226,11 @@ structure Syms where
   SideC : UInt16
   RunLargePlatform : UInt16
   RunSmallPlatform : UInt16
+  CheckBalPlatform : UInt16
+  CopyFToR : UInt16
+  KillVine : UInt16
+  VRAM_Buffer1_Offset : UInt16
+  VineObjOffset : UInt16
   deriving Repr, Inhabited
 
 /-- every field with its name, in the order of `tools/smb-symbols.txt` -/
@@ -444,7 +449,12 @@ def Syms.fields : List (String × (Syms → UInt16)) := [
   ("GetAreaObjXPosition", fun s => s.GetAreaObjXPosition),
   ("SideC", fun s => s.SideC),
   ("RunLargePlatform", fun s => s.RunLargePlatform),
-  ("RunSmallPlatform", fun s => s.RunSmallPlatform)]
+  ("RunSmallPlatform", fun s => s.RunSmallPlatform),
+  ("CheckBalPlatform", fun s => s.CheckBalPlatform),
+  ("CopyFToR", fun s => s.CopyFToR),
+  ("KillVine", fun s => s.KillVine),
+  ("VRAM_Buffer1_Offset", fun s => s.VRAM_Buffer1_Offset),
+  ("VineObjOffset", fun s => s.VineObjOffset)]
 
 set_option maxRecDepth 100000 in
 /-- Parse a symbol file (`key value` per line, decimal). -/
@@ -673,6 +683,11 @@ def Syms.parse (text : String) : Except String Syms := do
     SideC := ← get "SideC"
     RunLargePlatform := ← get "RunLargePlatform"
     RunSmallPlatform := ← get "RunSmallPlatform"
+    CheckBalPlatform := ← get "CheckBalPlatform"
+    CopyFToR := ← get "CopyFToR"
+    KillVine := ← get "KillVine"
+    VRAM_Buffer1_Offset := ← get "VRAM_Buffer1_Offset"
+    VineObjOffset := ← get "VineObjOffset"
   }
 
 def Syms.load (path : String) : IO Syms := do

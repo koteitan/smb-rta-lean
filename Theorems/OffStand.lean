@@ -8,7 +8,8 @@ or 2) the routine does not write the fall force, the jump's origin or the state:
 (`air_keep`). In a fall (the state 2) it first copies the fall force into the jump force, and it does not read the jump's origin: two states that differ only in the jump
 force and the jump's origin give the same next state, but the origin (`fall_same`).
 
-The proof is the walk of two machines of `runSub` (`FrameModel.runSub2`), with the detours of `VertModel` for the horizontal parts (`VertModel.detours`). The walk knows
+The proof is the walk of two machines of `runSub` (`FrameModel.runSub2`), with the detours of `VertModel` for the horizontal parts (`VertModel.detours`; since round 46
+`detoursP`, which keep the vertical page too). The walk knows
 the state, A, A on the frame before, the routine and the bytes of `vmach` that the walk reads; in a fall the jump force and the jump's origin are free on the two machines.
 At the routine's return it asks that the fall force, the jump's origin and the state were not written, and in a fall that the other vertical bytes are the same on both.
 The check is `keepOK`, eight walks (the state 1 or 2, A or not, A on the frame before or not).
@@ -50,9 +51,14 @@ def tagsK (sy : Syms) (m0 : Machine) (S : UInt8) (c : KCase) : List (Nat × Tag)
 def startK (sy : Syms) (m0 : Machine) (S : UInt8) (c : KCase) : TS :=
   FrameModel.leafQD sy.PlayerMovementSubs (S - 2) (Tag.kn 0 0) Tag.eq (tagsK sy m0 S c)
 
-/-- the vertical bytes that a fall gives the same on the two machines -/
+/-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) the detours of `VertModel` that also keep the vertical page (the same as `OpenVert.detoursH`): with them the walk
+knows the page through the horizontal parts -/
+def detoursP (sy : Syms) (E : Rom) (S : UInt8) : List FrameModel.Detour := (detours sy E S).map fun d => { d with keep := d.keep ++ [I sy.Player_Y_HighPos] }
+
+/-- the vertical bytes that a fall gives the same on the two machines. Since round 46 (page `1-1/c-7-8-13-FloorLand.md`) also the vertical page (`fall_page`) -/
 def sameK (sy : Syms) : List Nat :=
-  [I sy.Player_Y_Position, I sy.Player_Y_MoveForce, I sy.Player_Y_Speed, I sy.Player_YMF_Dummy, I sy.VerticalForce, I sy.VerticalForceDown, I sy.Player_State]
+  [I sy.Player_Y_Position, I sy.Player_Y_MoveForce, I sy.Player_Y_Speed, I sy.Player_YMF_Dummy, I sy.VerticalForce, I sy.VerticalForceDown, I sy.Player_State,
+   I sy.Player_Y_HighPos]
 
 /-- the bytes that the routine does not write: the fall force, the jump's origin, the state, and the return address of `runSub` -/
 def keptK (sy : Syms) (S : UInt8) : List Nat :=
@@ -65,11 +71,11 @@ def goalK (sy : Syms) (S : UInt8) (c : KCase) (Q : TS) : Bool :=
 /-- one case of the walk -/
 def caseK (sy : Syms) (m0 : Machine) (S : UInt8) (c : KCase) : Bool :=
   FrameModel.tagsOK S (tagsK sy m0 S c) &&
-    walkD (Rom.of m0) (detours sy (Rom.of m0) S) (stopV (Rom.of m0) S) (goalK sy S c) fuelV (startK sy m0 S c)
+    walkD (Rom.of m0) (detoursP sy (Rom.of m0) S) (stopV (Rom.of m0) S) (goalK sy S c) fuelV (startK sy m0 S c)
 
 /-- **The check on the ROM**: the machine, the detours, the bytes of `vstep`, and the eight walks -/
 def keepOK (sy : Syms) (m0 : Machine) (S : UInt8) : Bool :=
-  FrameModel.baseOK m0 && (detours sy (Rom.of m0) S).all (·.ok (Rom.of m0)) && nodupB (vIdx sy) && (outV sy).all (fun i => !(vIdx sy).contains i) &&
+  FrameModel.baseOK m0 && (detoursP sy (Rom.of m0) S).all (·.ok (Rom.of m0)) && nodupB (vIdx sy) && (outV sy).all (fun i => !(vIdx sy).contains i) &&
     [I sy.VerticalForceDown, I sy.JumpOrigin_Y_Position, I sy.Player_State].all (fun i => decide (i < 2048) && i != stkI S && i != stkI (S - 1)) &&
     kCases.all (caseK sy m0 S)
 
@@ -213,7 +219,7 @@ theorem run_K (hk : keepOK sy m0 S = true) {s : Jump.VS} (hst : s.st = 1 ∨ s.s
     rw [s1]
     simp only [goalK, keptK, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true'] at hQ
     exact ⟨hQ.1 (stkI S) (by simp), hQ.1 (stkI (S - 1)) (by simp)⟩
-  obtain ⟨Q, _, hg, hR, hW⟩ := FrameModel.runSub2 (ds := detours sy (Rom.of m0) S) hds hwalk (by decide) hstop hgoal g1 g2 (by rw [s1])
+  obtain ⟨Q, _, hg, hR, hW⟩ := FrameModel.runSub2 (ds := detoursP sy (Rom.of m0) S) hds hwalk (by decide) hstop hgoal g1 g2 (by rw [s1])
     (by rw [s1, s2]) (FrameModel.Tag.R_kn 0 0) rfl hL hd
   simp only [goalK, keptK, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true', Bool.or_eq_true, bne_iff_ne, ne_eq] at hg
   obtain ⟨hw, hsame⟩ := hg
@@ -235,7 +241,7 @@ theorem run_K (hk : keepOK sy m0 S = true) {s : Jump.VS} (hst : s.st = 1 ∨ s.s
     have hs := (hsame.resolve_left hc2) i hi
     have hi2 : i < 2048 := by
       simp only [sameK, List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact FrameModel.I_lt _
+      rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact FrameModel.I_lt _
     exact FrameModel.tagImp_R hs (hR i hi2)
 
 /-- **In the air the vertical step keeps the fall force, the jump's origin and the state** -/
@@ -253,10 +259,19 @@ theorem fall_same (hk : keepOK sy m0 S = true) {s : Jump.VS} (hst : s.st = 2) (a
   have h4' := h4 hst
   rw [VertModel.vstepV_eq, VertModel.vstepV_eq]
   simp only [sameK, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at h4'
-  obtain ⟨e1, e2, e3, e4, e5, e6, e7⟩ := h4'
+  obtain ⟨e1, e2, e3, e4, e5, e6, e7, _⟩ := h4'
   show Jump.VS.mk _ _ _ _ _ _ _ _ _ = Jump.VS.mk _ _ _ _ _ _ _ _ _
   simp only [VertModel.peek_I]
   rw [e1, e2, e3, e4, e5, e6, e7, h2]
+
+/-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) **In a fall the vertical page after the routine reads neither the jump force nor the jump's origin**: from the same state
+with another jump force and origin the machine of `vstep` after the routine has the same vertical page -/
+theorem fall_page (hk : keepOK sy m0 S = true) {s : Jump.VS} (hst : s.st = 2) (a : Bool) (v o : UInt8) :
+    peek (vRun sy m0 S s a 0) sy.Player_Y_HighPos = peek (vRun sy m0 S { s with vf := v, origin := o } a 0) sy.Player_Y_HighPos := by
+  obtain ⟨_, _, _, h4⟩ := run_K hk (Or.inr hst) a v o (fun h => absurd (h.symm.trans hst) (by decide))
+  exact h4 hst _ (by
+    simp only [sameK, List.mem_cons, List.not_mem_nil, or_false]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))))
 
 end proof
 

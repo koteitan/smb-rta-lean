@@ -50,6 +50,7 @@ import Theorems.BufferEnd
 import Theorems.SiteParts
 import Theorems.RoomHigh
 import Theorems.EntryVert
+import Theorems.FloorLand
 
 /-!
 # The whole route: 1-2 does not start before frame 1748
@@ -355,17 +356,21 @@ structure ChangesBase (sy : Syms) (m0 : Machine) (nm₁ : Names) (d₁ : PipeCha
   on every frame after a frame that starts with the control at 6; round 42: only after two such frames (`ChainRecords.U2`): a chain's first frame ends in a
   class of the records (`LoopTime.rec_frame3B`), and the walks (vi) and (vii) take a chain's second frame from there (`LoopTime.rec_frame6B`, `rec_frame7B`).
   Round 44: only after three such frames (`ChainTimer.U3`): the walk (vi) alone takes a chain's second frame, it ends in a class of the records too, and the
-  walk (viii) takes a chain's third frame from there (`LoopTime.rec_frame8C`) -/
+  walk (viii) takes a chain's third frame from there (`LoopTime.rec_frame8C`). Round 46 (`ChainEnd.U4`): after three such frames only if the frame starts with
+  the control at 6 too (a chain's fourth frame or later) or the frame four before it did (the frame after a chain of four or more): the walk (viii) ends in a
+  class too (`LoopTime.rec_frame8E`) -/
   roomLateU : ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → (n = B.b₁ sy ∨ (B.b₁ sy + 2 < n ∧ (B.seq (n - 1)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
-      (B.seq (n - 2)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧ (B.seq (n - 3)).ram.get! (EntryBuffer.ctlI nmS) = 6)) →
+      (B.seq (n - 2)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧ (B.seq (n - 3)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
+      ((B.seq n).ram.get! (EntryBuffer.ctlI nmS) = 6 ∨ (B.b₁ sy + 3 < n ∧ (B.seq (n - 4)).ram.get! (EntryBuffer.ctlI nmS) = 6)))) →
     ∀ j, RoomLate.LateS (LoopTime.scrL sy m0) SoundTime.scrDot (PipeEntryRule.trace (B.seq n) (B.inp n) j)
   /-- an `LDA (zp),Y` through the screen update's pointer into the screen's buffer (`SiteParts.ptrS`) reads RAM or ROM, only on the room's first frame and on
   the frames after a frame that starts with the control of the screen's buffers at 6 (`BufferRecords.U`); through any other pointer, and through this one on
   the other frames, it is proved (`SiteParts.musicCheck`, round 27; `BufferRecords.recCheck`, round 28: the frame before wrote records that the walk knows).
   Round 42: only on the room's first frame and on the frames after two frames that start with the control at 6 (`ChainRecords.U2`). Round 44: after three
-  such frames (`ChainTimer.U3`) -/
+  such frames (`ChainTimer.U3`). Round 46: as `roomLateU` (`ChainEnd.U4`) -/
   roomReads : ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → (n = B.b₁ sy ∨ (B.b₁ sy + 2 < n ∧ (B.seq (n - 1)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
-      (B.seq (n - 2)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧ (B.seq (n - 3)).ram.get! (EntryBuffer.ctlI nmS) = 6)) →
+      (B.seq (n - 2)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧ (B.seq (n - 3)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
+      ((B.seq n).ram.get! (EntryBuffer.ctlI nmS) = 6 ∨ (B.b₁ sy + 3 < n ∧ (B.seq (n - 4)).ram.get! (EntryBuffer.ctlI nmS) = 6)))) →
     ∀ j, SiteParts.ReadsAt (SiteParts.ptrS sy m0) (PipeEntryRule.trace (B.seq n) (B.inp n) j)
   /-- the cell of the block buffer routine's read for the head is free in the map: the map's byte at the read's address is the empty tile or a coin (round 35,
   `ReadTiles.HeadFree`). That the byte read is then the empty tile or a coin (`ReadTiles.ReadH`, this field in round 34) is proved: the walks keep the map's bits
@@ -604,7 +609,8 @@ frame at 0, from the same walks, on one that starts with it at 6 after a frame a
 Round 42 (`LoopTime.loop_sites_of_rows`): `Reads` through the screen update's pointer and the time only on the room's first frame and after two frames at 6,
 and `Off` only from a chain's third frame on and on a chain's second frame whose first buffer's offset is `ChainRecords.offTop` or more (`ChainRecords`).
 Round 44: `Off` only from a chain's third frame on, and `Reads` through the screen update's pointer and the time only on the room's first frame and after three
-frames at 6 (`ChainTimer.U3`); `ChainColour`: on a chain's third frame `Off` only where the control is 6. -/
+frames at 6 (`ChainTimer.U3`); `ChainColour`: on a chain's third frame `Off` only where the control is 6. Round 46 (`ChainEnd.U4`): `Reads` and the time after
+three frames at 6 only on a chain's fourth frame or a later one and on the frame after a chain of four or more. -/
 theorem ChangesK.roomSites (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (C : ChangesK sy m0 nm₁ d₁ nm₂ nx₂ nmS B kind e₁ c₂ e₂ c₃ L)
     (he : PipeChangeEnd.EntryV sy d₁ (PipeTransition.entry m0) (B.seq (B.a₁ sy))) :
     ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → ∀ j, ScreenPage.SiteOK (ScreenPage.placesR sy nmS m0) (PipeEntryRule.trace (B.seq n) (B.inp n) j) := by
@@ -2520,6 +2526,163 @@ theorem Run.roomJumpL {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement
   have hsites := (R.roomSites hR hB hK) _ hk0 hk1
   exact EntryVert.jump_room hV hJ hI hcond hsites hAt (fun j hj => late_of (hsites j) hj) hj (R.roomLast hR hB hK).1
 
+/-- (round 46, page `1-1/c-7-8-13-FloorLand.md`) **A frame of `room` before the entering frame that starts standing with no jump in its input at the player's routine
+keeps the vertical page**, on the real machines: `FloorLand.stand_roomH` on the frames of `base` in the room, as `Run.roomStand` -/
+theorem Run.roomStandH {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy nm₁ d₁ (PipeTransition.entry m0) es₁)
+    (hM : RoomMap.MapFacts sy nmS m0) (hS : RoomMap.startCheckT sy nm₁ d₁ (PipeTransition.entry m0) nmS m0 = true) (hV : RoomVert.VChecks sy nmS m0 rN.h rN.rise)
+    (hSt : RoomStand.SChecks sy nmS m0) (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (hB : TitleStart.check sy tc t0 = true) (hK : EntryKeep.Checks sy m0 d₁ tc)
+    (R : Run sy m0 N D rN b vs PA Ts J Nc F q t0 nm₁ d₁ nm₂ nx₂ nmS fc tc)
+    {n : Nat} (hC : R.room.C ≤ n) (hE : n + 1 < R.room.E) (hst0 : peek (R.room.fm n) sy.Player_State = 0) {k : Nat}
+    (hRk : (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k).pc = sy.PlayerCtrlRoutine)
+    (hn : (FrameModel.readIn sy (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k)).jump = false) :
+    peek (PipeTransition.frame (R.room.fm n) (R.room.inAt n)) sy.Player_Y_HighPos = peek (R.room.fm n) sy.Player_Y_HighPos := by
+  obtain ⟨hk0, hk1⟩ := R.roomIdx hC (show n < R.room.E by omega)
+  obtain ⟨_, hk2⟩ := R.roomIdx (n := n + 1) (by omega) hE
+  have hm := R.roomMany
+  have hlt := R.room.ix_lt (k := n + 1 - R.room.C) (by omega)
+  have h1 := (R.room.ix_at (k := n + 1 - R.room.C) (by omega) (by omega)).1
+  rw [show n + 1 + 1 - R.room.C = n + 1 - R.room.C + 1 by omega] at hk2
+  have hk : R.base.b₁ sy + (R.room.ix (n + 1 - R.room.C) - 1) + 1 < R.base.a₂ sy nmS m0 := by omega
+  have hin := (R.chg.run₁ (R.entry₁ hB hK)).inRowsT hT₁ R.chg.ctlFirst₁
+  have hcond := RoomMap.cond_of_rows hM hS R.base.next hin R.chg.ctl₁ (R.roomSites hR hB hK) R.chg.roomStay _ hk0 hk1
+  have hsites := (R.roomSites hR hB hK) _ hk0 hk1
+  have hstay := R.chg.roomStay (R.base.b₁ sy + (R.room.ix (n + 1 - R.room.C) - 1) + 1) (by omega) hk
+  rw [R.base.next] at hstay
+  exact FloorLand.stand_roomH hV hSt hcond hsites hRk hst0 hn hstay
+
+/-- (round 46) **A frame of `room` in the air before the entering frame with the vertical page 1 that `vstepR` leaves rising ends with the vertical page of `vRunR`**, on
+the real machines: `RoomHigh.air_roomH` (the page at the end of the move, and `RoomVert.after_QP` from there, rising), as `Run.roomHighA`, with the state of `vstepR`
+from `RoomFall.jump_room` -/
+theorem Run.roomHighR {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy nm₁ d₁ (PipeTransition.entry m0) es₁)
+    (hM : RoomMap.MapFacts sy nmS m0) (hS : RoomMap.startCheckT sy nm₁ d₁ (PipeTransition.entry m0) nmS m0 = true) (hV : RoomVert.VChecks sy nmS m0 rN.h rN.rise)
+    (hF : RoomFall.FChecks sy nmS m0 rN.h) (hI : FrameModel.idleAt (FrameModel.Rom.of m0) (ScreenPage.placesR sy nmS m0).idle = true)
+    (hQ : RoomPair.QuadWalks sy nmS m0) (hP : RoomPair.Checks sy nmS m0 nm₁ d₁ rN.vStart)
+    (hH : OpenVert.vertAirHOK sy m0 (FrameModel.ctrlStack sy m0) = true)
+    {ylo : Nat} (hHi : RoomHigh.Checks sy nmS m0 rN.h rN.rise ylo)
+    (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (hB : TitleStart.check sy tc t0 = true) (hK : EntryKeep.Checks sy m0 d₁ tc) (R : Run sy m0 N D rN b vs PA Ts J Nc F q t0 nm₁ d₁ nm₂ nx₂ nmS fc tc)
+    {n : Nat} (hC : R.room.C ≤ n) (hE : n + 1 < R.room.E) (hst0 : peek (R.room.fm n) sy.Player_State ≠ 0) {k : Nat}
+    (hAt : VertAir.AtV sy (FrameModel.Rom.of m0) (FrameModel.ctrlStack sy m0) (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k))
+    (hd : peek (R.room.fm n) sy.Player_State = 1 → peek (R.room.fm n) sy.DiffToHaltJump = 1)
+    (hp : peek (R.room.fm n) sy.PreviousA_B_Buttons &&& 0x80 = peek (R.room.fm n) sy.A_B_Buttons &&& 0x80)
+    (hhi : peek (R.room.fm n) sy.Player_Y_HighPos = 1)
+    (hvy : (RoomJoin.vstepR sy m0 (VertModel.vsOf sy (R.room.fm n)) (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)).vy
+      &&& 0x80 = 0x80) :
+    peek (PipeTransition.frame (R.room.fm n) (R.room.inAt n)) sy.Player_Y_HighPos =
+      peek (RoomJoin.vRunR sy m0 (VertModel.vsOf sy (R.room.fm n)) (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0))
+        sy.Player_Y_HighPos := by
+  obtain ⟨hk0, hk1⟩ := R.roomIdx hC (show n < R.room.E by omega)
+  obtain ⟨_, hk2⟩ := R.roomIdx (n := n + 1) (by omega) hE
+  have hm := R.roomMany
+  have hlt := R.room.ix_lt (k := n + 1 - R.room.C) (by omega)
+  have h1 := (R.room.ix_at (k := n + 1 - R.room.C) (by omega) (by omega)).1
+  rw [show n + 1 + 1 - R.room.C = n + 1 - R.room.C + 1 by omega] at hk2
+  have hk : R.base.b₁ sy + (R.room.ix (n + 1 - R.room.C) - 1) + 1 < R.base.a₂ sy nmS m0 := by omega
+  have hin := (R.chg.run₁ (R.entry₁ hB hK)).inRowsT hT₁ R.chg.ctlFirst₁
+  have hcond := RoomMap.cond_of_rows hM hS R.base.next hin R.chg.ctl₁ (R.roomSites hR hB hK) R.chg.roomStay _ hk0 hk1
+  have hsites := (R.roomSites hR hB hK) _ hk0 hk1
+  have hstay := R.chg.roomStay (R.base.b₁ sy + (R.room.ix (n + 1 - R.room.C) - 1) + 1) (by omega) hk
+  rw [R.base.next] at hstay
+  have hq := RoomPair.quad_run hQ hP hM hS R.base.next hin R.chg.ctl₁ (R.roomSites hR hB hK) R.chg.roomStay _ hk0 hk1
+  have hst : peek (R.room.fm n) sy.Player_State = 1 ∨ peek (R.room.fm n) sy.Player_State = 2 := by
+    rcases hq.st with e | e | e
+    · exact absurd e hst0
+    · exact Or.inl e
+    · exact Or.inr e
+  have htime := fun j hj => late_of (hsites j) hj
+  obtain ⟨j, _, _, _, _, _, _, hhq, hkeep, _⟩ := RoomHigh.air_roomH hV hF hH hHi.apart hI hcond hsites hAt htime hst hd hp hhi hstay
+  have hs12 := (RoomFall.jump_room hV hF hI hcond hsites hAt htime hst hd hp hstay).1
+  show (PipeTransition.frame (R.room.fm n) (R.room.inAt n)).ram.get! (RoomVert.I sy.Player_Y_HighPos) = _
+  rw [hkeep hs12 hvy (RoomVert.I sy.Player_Y_HighPos) (by simp [RoomVert.vKeepH])]
+  exact hhq
+
+/-- (round 46) **A frame of `room` before the entering frame with the vertical page 1 that starts a jump ends with the vertical page of the takeoff's machine after the
+movement routine**, from any height, on the real machines: `RoomHigh.jump_roomH` (the page at the end of the move, and the bytes of `vKeepH` kept from there), as
+`Run.roomHighJ` -/
+theorem Run.roomJumpH {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy nm₁ d₁ (PipeTransition.entry m0) es₁)
+    (hM : RoomMap.MapFacts sy nmS m0) (hS : RoomMap.startCheckT sy nm₁ d₁ (PipeTransition.entry m0) nmS m0 = true) (hV : RoomVert.VChecks sy nmS m0 rN.h rN.rise)
+    (hI : FrameModel.idleAt (FrameModel.Rom.of m0) (ScreenPage.placesR sy nmS m0).idle = true)
+    {ylo : Nat} (hHi : RoomHigh.Checks sy nmS m0 rN.h rN.rise ylo)
+    (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (hB : TitleStart.check sy tc t0 = true) (hK : EntryKeep.Checks sy m0 d₁ tc) (R : Run sy m0 N D rN b vs PA Ts J Nc F q t0 nm₁ d₁ nm₂ nx₂ nmS fc tc)
+    {n : Nat} (hC : R.room.C ≤ n) (hE : n + 1 < R.room.E) {k : Nat}
+    (hAt : VertAir.AtV sy (FrameModel.Rom.of m0) (FrameModel.ctrlStack sy m0) (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k))
+    (hj : (FrameModel.readIn sy (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k)).jump = true) (hhi : peek (R.room.fm n) sy.Player_Y_HighPos = 1) :
+    peek (PipeTransition.frame (R.room.fm n) (R.room.inAt n)) sy.Player_Y_HighPos =
+      peek (VertModel.vRun sy m0 (FrameModel.ctrlStack sy m0) (VertJump.flat (peek (R.room.fm n) sy.Player_Y_Position)) true
+        (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.Player_XSpeedAbsolute)) sy.Player_Y_HighPos := by
+  obtain ⟨hk0, hk1⟩ := R.roomIdx hC (show n < R.room.E by omega)
+  obtain ⟨_, hk2⟩ := R.roomIdx (n := n + 1) (by omega) hE
+  have hm := R.roomMany
+  have hlt := R.room.ix_lt (k := n + 1 - R.room.C) (by omega)
+  have h1 := (R.room.ix_at (k := n + 1 - R.room.C) (by omega) (by omega)).1
+  rw [show n + 1 + 1 - R.room.C = n + 1 - R.room.C + 1 by omega] at hk2
+  have hk : R.base.b₁ sy + (R.room.ix (n + 1 - R.room.C) - 1) + 1 < R.base.a₂ sy nmS m0 := by omega
+  have hin := (R.chg.run₁ (R.entry₁ hB hK)).inRowsT hT₁ R.chg.ctlFirst₁
+  have hcond := RoomMap.cond_of_rows hM hS R.base.next hin R.chg.ctl₁ (R.roomSites hR hB hK) R.chg.roomStay _ hk0 hk1
+  have hsites := (R.roomSites hR hB hK) _ hk0 hk1
+  have hstay := R.chg.roomStay (R.base.b₁ sy + (R.room.ix (n + 1 - R.room.C) - 1) + 1) (by omega) hk
+  rw [R.base.next] at hstay
+  have htime := fun j hj => late_of (hsites j) hj
+  obtain ⟨j, _, _, _, _, _, _, _, _, hhq, hkeep, _⟩ := RoomHigh.jump_roomH hV hHi.jump hHi.apart hI hcond hsites hAt htime hj hhi hstay
+  show (PipeTransition.frame (R.room.fm n) (R.room.inAt n)).ram.get! (RoomVert.I sy.Player_Y_HighPos) = _
+  rw [hkeep (RoomVert.I sy.Player_Y_HighPos) (by simp [RoomVert.vKeepH])]
+  exact hhq
+
+/-- (round 46) **A frame of `room` in the air before the entering frame lands when the end of its move meets `RoomJoin.LandQ` at a height from the floor's
+height to `landY`**, on the real machines: `Run.roomLand` with the landing's checks of `RoomLand` on each such height (`hLw`, from `FloorLand.win_spec`) -/
+theorem Run.roomLandW {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy nm₁ d₁ (PipeTransition.entry m0) es₁)
+    (hM : RoomMap.MapFacts sy nmS m0) (hS : RoomMap.startCheckT sy nm₁ d₁ (PipeTransition.entry m0) nmS m0 = true) (hV : RoomVert.VChecks sy nmS m0 rN.h rN.rise)
+    (hF : RoomFall.FChecks sy nmS m0 rN.h) (hI : FrameModel.idleAt (FrameModel.Rom.of m0) (ScreenPage.placesR sy nmS m0).idle = true)
+    (hQ : RoomPair.QuadWalks sy nmS m0) (hP : RoomPair.Checks sy nmS m0 nm₁ d₁ rN.vStart)
+    (hW : RoomBlocks.BChecks sy nmS m0) (hRw : RoomBlocks.rowsCheckR sy nm₁ d₁ nmS m0 rN.vStart = true)
+    (hLw : ∀ y : UInt8, Jump.groundY sy ≤ y.toNat → y.toNat ≤ (RoomJoin.landY sy).toNat → RoomLand.Checks sy nmS m0 rN.landX y)
+    (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (hB : TitleStart.check sy tc t0 = true) (hK : EntryKeep.Checks sy m0 d₁ tc) (R : Run sy m0 N D rN b vs PA Ts J Nc F q t0 nm₁ d₁ nm₂ nx₂ nmS fc tc)
+    {n : Nat} (hC : R.room.C ≤ n) (hE : n + 1 < R.room.E) (hst0 : peek (R.room.fm n) sy.Player_State ≠ 0) {k : Nat}
+    (hAt : VertAir.AtV sy (FrameModel.Rom.of m0) (FrameModel.ctrlStack sy m0) (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k))
+    (hd : peek (R.room.fm n) sy.Player_State = 1 → peek (R.room.fm n) sy.DiffToHaltJump = 1)
+    (hp : peek (R.room.fm n) sy.PreviousA_B_Buttons &&& 0x80 = peek (R.room.fm n) sy.A_B_Buttons &&& 0x80) :
+    ∃ j, k ≤ j ∧ (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j).pc = sy.PlayerSubs ∧ (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j).frame = (R.room.fm n).frame ∧
+      VertModel.vsOf sy (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j) =
+        RoomJoin.vstepR sy m0 (VertModel.vsOf sy (R.room.fm n)) (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0) ∧
+      (Jump.groundY sy ≤ (RoomJoin.vstepR sy m0 (VertModel.vsOf sy (R.room.fm n)) (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)).y.toNat →
+       (RoomJoin.vstepR sy m0 (VertModel.vsOf sy (R.room.fm n)) (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)).y.toNat ≤
+         (RoomJoin.landY sy).toNat →
+       (RoomJoin.vstepR sy m0 (VertModel.vsOf sy (R.room.fm n)) (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)).vy &&& 0x80 = 0 →
+       RoomJoin.LandQ sy rN (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j) →
+       VertModel.vsOf sy (PipeTransition.frame (R.room.fm n) (R.room.inAt n)) =
+         VertAir.land (RoomJoin.vstepR sy m0 (VertModel.vsOf sy (R.room.fm n)) (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0))) := by
+  obtain ⟨hk0, hk1⟩ := R.roomIdx hC (show n < R.room.E by omega)
+  obtain ⟨_, hk2⟩ := R.roomIdx (n := n + 1) (by omega) hE
+  have hm := R.roomMany
+  have hlt := R.room.ix_lt (k := n + 1 - R.room.C) (by omega)
+  have h1 := (R.room.ix_at (k := n + 1 - R.room.C) (by omega) (by omega)).1
+  rw [show n + 1 + 1 - R.room.C = n + 1 - R.room.C + 1 by omega] at hk2
+  have hk : R.base.b₁ sy + (R.room.ix (n + 1 - R.room.C) - 1) + 1 < R.base.a₂ sy nmS m0 := by omega
+  have hin := (R.chg.run₁ (R.entry₁ hB hK)).inRowsT hT₁ R.chg.ctlFirst₁
+  have hcond := RoomMap.cond_of_rows hM hS R.base.next hin R.chg.ctl₁ (R.roomSites hR hB hK) R.chg.roomStay _ hk0 hk1
+  have hsites := (R.roomSites hR hB hK) _ hk0 hk1
+  have hstay := R.chg.roomStay (R.base.b₁ sy + (R.room.ix (n + 1 - R.room.C) - 1) + 1) (by omega) hk
+  rw [R.base.next] at hstay
+  have hq := RoomPair.quad_run hQ hP hM hS R.base.next hin R.chg.ctl₁ (R.roomSites hR hB hK) R.chg.roomStay _ hk0 hk1
+  have hst : peek (R.room.fm n) sy.Player_State = 1 ∨ peek (R.room.fm n) sy.Player_State = 2 := by
+    rcases hq.st with e | e | e
+    · exact absurd e hst0
+    · exact Or.inl e
+    · exact Or.inr e
+  have htime := fun j hj => late_of (hsites j) hj
+  obtain ⟨j, hkj, hqj, hfj, hg, hs, hv, himp⟩ := RoomFall.land_frame (CtrlKeep.pauseI_lt sy m0) (RoomVert.okV_of_check hV.a) (fun B hB => RoomVert.finA_pc hB)
+    (RoomVert.okV_of_check hF.c) rfl hF.apart hV.air hI hcond hsites hAt htime hst hd hp hstay
+  refine ⟨j, hkj, hqj, hfj, hv, fun hy1 hy2 hvy hl => himp hvy ?_⟩
+  have hsolid := RoomBlocks.blocks_run_trace hW hRw hM hS R.base.next hin R.chg.ctl₁ (R.roomSites hR hB hK) R.chg.roomStay _ hk0 hk1 j hfj
+  have hy' : (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j).ram.get! (FrameModel.I sy.Player_Y_Position) =
+      (RoomJoin.vstepR sy m0 (VertModel.vsOf sy (R.room.fm n)) (peek (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) k) sy.SavedJoypadBits &&& 0x80 != 0)).y :=
+    congrArg Jump.VS.y hv
+  have hv' : (PipeEntryRule.trace (R.room.fm n) (R.room.inAt n) j).ram.get! (FrameModel.I sy.Player_Y_Speed) &&& 0x80 = 0 := by
+    have e := congrArg Jump.VS.vy hv
+    exact (congrArg (· &&& 0x80) e).trans hvy
+  obtain ⟨k', _, _, hst', _, hIn⟩ := RoomLand.stand_at (hLw _ hy1 hy2) hM hcond hsites hfj hqj hg hs hsolid hl.high hl.page hl.x hy' hv'
+  obtain ⟨htr, hfq⟩ := FrameModel.trace_inFrame hI hfj hIn htime k' (Nat.le_refl k')
+  exact ⟨j + k', Nat.le_add_right _ _, hfq, by rw [htr]; exact hst'⟩
+
 /-- **What the room's frames give**: the entering frame ends with the position at or right of the mouth, no frame before it comes to the head's collision with a block, a
 frame on a jump's first frames follows `vstep`, a frame in the air follows `vstep` up to the landing, a frame that starts standing with no new press of A keeps the height
 or lands, a frame that starts standing with a new press of A ends on the takeoff of its height, at the player's routine the player's state is that of the frame's start, at the end of each frame before the entry the jump's halt value and A of the frame before are as the movement routine needs,
@@ -2531,7 +2694,9 @@ theorem Run.inRoom {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy
     (hEnd : SideEntryEnd.sideEntryEndCheck sy m0 = true) (hRest : SideEntryRest.restCheck sy nmS m0 = true) (hV : RoomPair.RoomWalks sy nmS m0 rN.h rN.rise nm₁ d₁ rN.vStart)
     (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (hW : RoomBlocks.BChecks sy nmS m0) (hRw : RoomBlocks.rowsCheckR sy nm₁ d₁ nmS m0 rN.vStart = true)
     (hL : RoomLand.Checks sy nmS m0 rN.landX (RoomJoin.landY sy)) (hH : OpenVert.vertAirHOK sy m0 (FrameModel.ctrlStack sy m0) = true)
-    (hFl : RoomLand.Checks sy nmS m0 rN.landX (Jump.groundY sy).toUInt8) (hVS : VertStand.standOK sy m0 (FrameModel.ctrlStack sy m0) = true)
+    (hFl : RoomLand.Checks sy nmS m0 rN.landX (Jump.groundY sy).toUInt8)
+    (hLw : ∀ y : UInt8, Jump.groundY sy ≤ y.toNat → y.toNat ≤ (RoomJoin.landY sy).toNat → RoomLand.Checks sy nmS m0 rN.landX y)
+    (hVS : VertStand.standOK sy m0 (FrameModel.ctrlStack sy m0) = true)
     (hWl : RoomWall.Checks sy nmS m0) (hcw : RoomWall.checkW sy nmS m0 = true) (hap : RoomWall.apartW sy (ScreenPage.placesR sy nmS m0) = true)
     (hWf : RoomWall.FChecks sy nmS m0 (RoomWall.xsF sy) (RoomJoin.ysFall sy m0 rN))
     (hFc : RoomFace.checkF sy nmS m0 = true) (hFa : RoomFace.apartF sy (ScreenPage.placesR sy nmS m0) = true)
@@ -2570,7 +2735,11 @@ theorem Run.inRoom {es₁ : List Machine} (hT₁ : PipeChangeEnd.EndStatement sy
     fun hCE hst _ hRk hn => R.roomStandL hT₁ hM hS hV.vert hV.stand hR hB hK hCE hst hRk hn,
     fun hCE _ hAt hj => R.roomJumpL hT₁ hM hS hV.vert hV.jump hV.idle hR hB hK hCE hAt hj,
     fun _ => (R.roomLast hR hB hK).2,
-    fun _ hC hE => R.roomPush hT₁ hM hS hF hPc hPa hPi hV.idle hR hB hK hC hE⟩
+    fun _ hC hE => R.roomPush hT₁ hM hS hF hPc hPa hPi hV.idle hR hB hK hC hE,
+    fun _ hC hE hst _ hRk hn => R.roomStandH hT₁ hM hS hV.vert hV.stand hR hB hK hC hE hst hRk hn,
+    fun _ hC hE hst _ hAt hd hp hhi hvy => R.roomHighR hT₁ hM hS hV.vert hV.fall hV.idle hV.quad hV.pair hH hHi hR hB hK hC hE hst hAt hd hp hhi hvy,
+    fun _ hC hE _ hAt hj hhi => R.roomJumpH hT₁ hM hS hV.vert hV.idle hHi hR hB hK hC hE hAt hj hhi,
+    fun _ hC hE hst _ hAt hd hp => R.roomLandW hT₁ hM hS hV.vert hV.fall hV.idle hV.quad hV.pair hW hRw hLw hR hB hK hC hE hst hAt hd hp⟩
 
 /-- the frames after the timer's count: at least 33 -/
 theorem Run.hD (R : Run sy m0 N D rN b vs PA Ts J Nc F q t0 nm₁ d₁ nm₂ nx₂ nmS fc tc) (hF : FlagRule.Checked fc (FlagRule.dataOf fc)) : 33 ≤ R.Df hF :=

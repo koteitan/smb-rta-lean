@@ -29,10 +29,10 @@ walk3B          :  その探索はポーズのバイトも分けておく       
 offOK6(A)       :=  offOK(A)  ∨  状態が c = 6 を知っている
 walk8C(S)       :  制御 6 のパターン S からの歩き。探索は off、c、ゲームタイマーのカウンタ、fc、ポーズのバイトを分けておく
                    （ChainColour.zOTF）。すべてのポインタ越しのすべての読みと時間をクランプなしで確かめ、offOK6 も確かめる
-walk8H          :=  N₆ のそれぞれの部分での walk8C（partsOf 2 7: 2 パターンの 7 つの部分と残り）
+walk8H          :=  N₆ のそれぞれの部分での walk8E(L, L₆ ++ M₆ ++ N₆)（partsOf 1 27: 1 パターンずつ。ラウンド 44 は partsOf 2 7 での walk8C）
 recCheckB(T, L, (L₆, M₆, N₆))  :=  recSmall ∧ walk1B ∧ walk2B ∧ walk3H ∧ walk4B ∧ walk6H ∧ walk8H
 
-rec_frame8C :  recCheckB,  RoomCond,  InCls(T, m),  InPat(6, N₆, m),  ∀ j, RestB(tr(j)) ∧ (c(tr(j)) = 6 → Off(tr(j)))   →   FrameOut
+rec_frame8E :  recCheckB,  RoomCond,  InCls(T, m),  InPat(6, N₆, m),  ∀ j, RestB(tr(j)) ∧ (c(tr(j)) = 6 → Off(tr(j)))   →   FrameOut ∧ 終わりのクラス（ラウンド 46、ChainEnd。ラウンド 44 は FrameOut だけの rec_frame8C）
 
 loop_sites_of_rows :  これまでのとおり。ただし仮定は
       ∀ n ∈ (b, a),  c(seq n) = 6  ∧  c(seq(n − 1)) = 6  ∧  b + 1 < n  ∧  c(seq(n − 2)) = 6  →
@@ -49,7 +49,7 @@ roomOff₆  :  b₁ < n < a₂  ∧  c(seq n) = 6  ∧  c(seq(n − 1)) = 6  ∧
 
 新しい前提は、フレーム `n − 3` の始まりと 1 つの状態 `tr_n(j)` の条件。`Off` の否定ではない。新しい場は古い場より求めることが少ない。
 
-Lean: `Theorems/ChainColour.lean`（新しい: `fcIdx`、`findInc`、`incAt`、`fcSplit`、`fcLow`、`pzIdx`、`absAt`、`pzSplit`、`lowE`、`zOFP`、`zOTF`、`offOK6`、`splitC`。定理 `mem_low7`、`cov_fcSplit`、`spent_fcSplit`、`cov_fcLow`、`spent_fcLow`、`cov_pzSplit`、`spent_pzSplit`、`off_of_ok6`、`covF_splitC`、`spent_splitC`）; `Theorems/BufferRecords.lean`（要素 `2048 + i`: `PV`、`Pat`、`knowsPat`、`refPat`、`knownPat`、`patOK`、`idx_of_patOK`（上限 4096）、新しい `cond_setL`、`and7_of`、`mem_low`。そのための `cond_pat`、`pat_of_knows`、`inPat_of`、`end0`、`idx_of_all`）; `Theorems/ChainRecords.lean`（`off_of_pat` に `offI < 2048`、`end0R` の上限 4096）; `Theorems/LoopTime.lean`（新しい: `chk8X`、`walk8C`、`partsOf`、`mem_partsOf`、`walk8H`、`part8`、`parts8`、`walk8H_zero`、`walk8H_succ`、`walk8H_mem`、`rec_frame8C`。`walk6H` も同じように部分に分ける: `parts6`、`walk6H_zero`、`walk6H_succ`。変えた: `walkChkS`、`walk3B`、`recCheckB`、`recCheckB_of`、`recB_parts`、`rec_frame2B`、`rec_frame3B`、`rec_frame6B`、`loop_sites_of_rows`。`walk8B` は測るだけ）; `Theorems/Route.lean`（`roomOff₆`）。非公開: `Proof/SiteMusicW0.lean` から `SiteMusicW7.lean`（歩き (viii) を 8 つに分けたもの）と `SiteMusicV0.lean` から `SiteMusicV5.lean`（歩き (vi) を 6 つに分けたもの）。`Proof/SiteMusic.lean` でまとめる。`Proof/RoomPause.lean` のフレームカウンタの要素をもつパターン `recL6`、`recM6`、`recN6`。ROM を使わない定理の公理は `propext`、`Classical.choice`、`Quot.sound` だけ。
+Lean: `Theorems/ChainColour.lean`（新しい: `fcIdx`、`findInc`、`incAt`、`fcSplit`、`fcLow`、`pzIdx`、`absAt`、`pzSplit`、`lowE`、`zOFP`、`zOTF`、`offOK6`、`splitC`。定理 `mem_low7`、`cov_fcSplit`、`spent_fcSplit`、`cov_fcLow`、`spent_fcLow`、`cov_pzSplit`、`spent_pzSplit`、`off_of_ok6`、`covF_splitC`、`spent_splitC`）; `Theorems/BufferRecords.lean`（要素 `2048 + i`: `PV`、`Pat`、`knowsPat`、`refPat`、`knownPat`、`patOK`、`idx_of_patOK`（上限 4096）、新しい `cond_setL`、`and7_of`、`mem_low`。そのための `cond_pat`、`pat_of_knows`、`inPat_of`、`end0`、`idx_of_all`）; `Theorems/ChainRecords.lean`（`off_of_pat` に `offI < 2048`、`end0R` の上限 4096）; `Theorems/LoopTime.lean`（新しい: `chk8X`、`walk8C`、`partsOf`、`mem_partsOf`、`walk8H`、`part8`、`parts8`、`walk8H_zero`、`walk8H_succ`、`walk8H_mem`、`rec_frame8C`（ラウンド 46 で `rec_frame8E` に置きかわった）。`walk6H` も同じように部分に分ける: `parts6`、`walk6H_zero`、`walk6H_succ`。変えた: `walkChkS`、`walk3B`、`recCheckB`、`recCheckB_of`、`recB_parts`、`rec_frame2B`、`rec_frame3B`、`rec_frame6B`、`loop_sites_of_rows`。`walk8B` は測るだけ）; `Theorems/Route.lean`（`roomOff₆`）。非公開: `Proof/SiteMusicW0.lean` から `SiteMusicW7.lean`（歩き (viii) を 8 つに分けたもの）と `SiteMusicV0.lean` から `SiteMusicV5.lean`（歩き (vi) を 6 つに分けたもの）。`Proof/SiteMusic.lean` でまとめる。`Proof/RoomPause.lean` のフレームカウンタの要素をもつパターン `recL6`、`recM6`、`recN6`。ROM を使わない定理の公理は `propext`、`Classical.choice`、`Quot.sound` だけ。
 
 ## しくみ
 
@@ -80,4 +80,4 @@ Lean: `Theorems/ChainColour.lean`（新しい: `fcIdx`、`findInc`、`incAt`、`
 ## 証明していないこと
 
 * 鎖の 3 つ目のフレームでそのフレームでコインを取ったあとの命令の `roomOff₆` と、鎖の 4 つ目のフレームから先の `roomOff₆`。測った走りでは、鎖は高々 3 フレームで、その 3 つ目のフレームはコインを取らない。
-* フレーム `U3` での `roomReads`、`roomLateU`、そして `roomRead`。
+* フレーム `U3` での `roomReads`、`roomLateU`、そして `roomRead`。ラウンド 46: `roomReads` と `roomLateU` はフレーム `U4` でだけ（[鎖の 3 つ目のフレームの終わり](d-2-4-2-17-ChainEnd-ja.md)）。

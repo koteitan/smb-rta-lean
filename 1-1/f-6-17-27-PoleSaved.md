@@ -105,6 +105,10 @@ No field is added, removed or narrowed by this page. `KeepA` is a hypothesis of 
 
 Signatures changed: `PoleUpd.okW_spec`, `upd_frame`, `inv_frame`, `upd_frames`, `invU_frames`, `invU_all` (`KeepV` in place of `KeepU`); `PoleBcol.store_miss`, `live_stepB`, `frame_of_walkB`, `frame_bcol`, `frames_bcol` (one more part in the conclusion); `PoleJoin.Run.invUAll` (`hcB`, `hIB`, `hK : KeepA`). `route_1_1`, `Run.bNoW`, `Run.ctlR` and `Run.ctl6` are unchanged.
 
+## Round 46
+
+`KeepA` (the field `keepA` since round 45) is asked only at the stores into the two screen buffers and the vine's table on a frame that starts with the block objects' offset 0 or 1 and the player's number 0: a walk with the player's number known and the enemies' slots split settles the enemies' tables ([the enemies' stores miss the block objects' saved bytes](f-6-17-30-PoleEnemy.md)).
+
 ## What is not proved
 
 * `KeepA`: a store through an absolute address and an index that `farStore` does not settle and that is not one of the head's two saves writes no saved byte. On the measured runs no such store writes a saved byte (Measured).

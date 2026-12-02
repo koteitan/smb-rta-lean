@@ -106,6 +106,8 @@ Round 44 ([The game timer's counter across a chain](d-2-4-2-15-ChainTimer.md)): 
 
 Round 44 ([The frame counter's low bits across a chain](d-2-4-2-16-ChainColour.md)): the walks split the frame counter at the handler's increment and the pause byte's bit 0 at its loads (`ChainColour.splitC`), and the patterns at the control 6 hold the frame counter's low three bits (the entries `2048 + i` of `BufferRecords.Pat`). Walk (viii) then proves `Off` on a chain's third frame except where the control is 6 (after a coin taken in that frame); `roomOff₆` is asked on a chain's third frame only there, and on a chain's fourth frame and later. The walks (vi) and (viii) are checked in parts of two patterns (`LoopTime.partsOf`), and `gen-proofs` puts the patterns of `N₆` that the walk (viii) does not keep apart into one.
 
+Round 46 ([The end of a chain's third frame](d-2-4-2-17-ChainEnd.md)): walk (viii) ends in a class too (`walk8E`): with the control at 0 in a pattern of `L` (its ends' patterns join `L`), or with the control at 6, or with another routine; its search keeps the first free bytes of the patterns of `L₆`, `M₆`, `N₆` apart too. `roomLateU` and `roomReads` are asked only on the frames `U4`: the room's first frame, a chain's fourth frame and later ones, and the frame after a chain of four or more.
+
 ## Reproduce
 
 ```

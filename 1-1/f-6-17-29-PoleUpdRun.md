@@ -118,6 +118,10 @@ Signatures: `route_1_1`, `Run.bNoW`, `Run.ctlR`, `Run.ctl6` unchanged. `Run.invU
 
 So on these runs the touch's frame keeps the coin's map and reads no coin's tile outside the block buffers up to its first such store, every frame starts with `InvU` and `BInv`, and the new `bKeep` is never asked.
 
+## Round 46
+
+`joint_frame` now takes the step of `InvU` as a hypothesis (`joint_frameP`). On a frame that starts with the player's number 0 (`PoleEnemy.InvC`) the step comes from the walk of `PoleEnemy`, which needs `KeepA` only at the stores into the two screen buffers and the vine's table and the new one-state field `slots`; on the other frames from the walk of `PoleUpd` as here (`joint_frameC`, `joint_frameF`). So `keepA` is asked only where `PoleUpdRun.AskA` holds. `PoleNear.nCheck` has a sixth part, `PoleEnemy.aCheck`, and moved to `PoleEnemy`. See [the enemies' stores miss the block objects' saved bytes](f-6-17-30-PoleEnemy.md).
+
 ## What is not proved
 
 * `keepA` (`PoleUpd.KeepA`). Measured this round (the searches are programs, no part of the proof):

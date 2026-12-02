@@ -103,6 +103,10 @@ ROM で（ネイティブで、機械にほかの仕事があるとき）:
 
 変わったシグネチャ: `PoleUpd.okW_spec`、`upd_frame`、`inv_frame`、`upd_frames`、`invU_frames`、`invU_all`（`KeepU` のかわりに `KeepV`）。`PoleBcol.store_miss`、`live_stepB`、`frame_of_walkB`、`frame_bcol`、`frames_bcol`（結論の部分が 1 つ増えた）。`PoleJoin.Run.invUAll`（`hcB`、`hIB`、`hK : KeepA`）。`route_1_1`、`Run.bNoW`、`Run.ctlR`、`Run.ctl6` は変わりません。
 
+## 46 回目のラウンド
+
+`KeepA`（45 回目からフィールド `keepA`）は、ブロックのオブジェクトのオフセットが 0 か 1 で、プレイヤーの番号が 0 で始まるフレームでは、2 つの画面のバッファとつるの表への書き込みでだけ求められます: プレイヤーの番号を知り、敵のスロットを分ける歩きが、敵の表を片づけます（[敵の書き込みはブロックのオブジェクトの保存されたバイトを書かない](f-6-17-30-PoleEnemy-ja.md)）。
+
 ## 証明していないこと
 
 * `KeepA`: `farStore` で決まらず、頭の 2 つの保存でもない、絶対アドレスと添字を通す書き込みは、保存されたバイトを書かない。測った走りでは、そのような書き込みが保存されたバイトを書くことはありません（測ったこと）。

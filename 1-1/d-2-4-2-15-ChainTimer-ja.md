@@ -30,13 +30,13 @@ walk3B(L, Lk, S, M)  :  制御 6 のパターン S からの歩き。探索は f
                         終わりは fin0R(L, M)
 walk3H         :=  L₆ の 2 つの半分 S について walk3B(L, L₆, S, M₆)                              （歩き (iii)、鎖の 1 つ目のフレーム）
 walk6H         :=  M₆ のそれぞれの部分 S（partsOf 2 5: 2 つずつの 5 つの部分と残り）について walk3B(L, L₆ ++ M₆, S, N₆)      （歩き (vi)、鎖の 2 つ目のフレーム）
-walk8H         :  N₆ からの歩き (viii)（ChainColour: walk8C を 2 パターンずつ 8 つに分けたもの）。すべてのポインタ越しのすべての読みと時間を、抑えずに確かめる
+walk8H         :  N₆ からの歩き (viii)（ChainEnd: walk8E を 1 パターンずつ 27 に分けたもの。ラウンド 44 は walk8C を 2 パターンずつ 8 つに分けたもの）。すべてのポインタ越しのすべての読みと時間を、抑えずに確かめる
 recCheckB(T, L, (L₆, M₆, N₆))  :=  recSmall ∧ walk1B ∧ walk2B ∧ walk3H ∧ walk4B ∧ walk6H ∧ walk8H
       （recSmall: N₆ のパターンのバイトもほかで知られていない RAM のバイト）
 
 rec_frame6B :  recCheckB,  RoomCond,  InCls(T, m),  InPat(6, M₆, m),  ∀ j, RestB(tr(j))
                →  FrameOut  ∧  (InPat(0, L, frame(m, i)) ∨ InPat(6, N₆, frame(m, i)) ∨ rt(frame(m, i)) ≠ rt(r))
-rec_frame8C :  N₆ からの鎖の 3 つ目のフレーム（ChainColour）
+rec_frame8E :  N₆ からの鎖の 3 つ目のフレーム（ChainColour、ChainEnd。ラウンド 44 は rec_frame8C）
 
 loop_sites_of_rows :  ラウンド 42 のとおり。仮定は
       ∀ n ∈ [b, a),  U3(n)  →  ∀ j, LateS(scrL, 7,500, tr_n(j))                                          （前は U2(n)）

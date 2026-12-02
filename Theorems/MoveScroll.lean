@@ -234,4 +234,110 @@ theorem nearX_of_a {m0 R Q : Machine} (ha : NearA sy (ScrollRule.places sy m0) R
   rw [hL, hmove hx]
   omega
 
+/-! ## Round 46: the pixel for every byte
+
+`move_xs` gives the pixel at the scroll handler only when the byte is from 1 to 128. The digits' facts give more: when the byte is from 1 to 128 it is at most 8,
+and when it is not, the pixel at the scroll handler is not right of that of the arrival (`pix_of_xsG`, `move_xsG`). -/
+
+/-- a middle digit from −8 to 7 plus a carry that is at least 1 is a byte from 1 to 128 -/
+theorem xOK_of_pos : ∀ d : Fin 256, ∀ c : Bool, -8 ≤ sbyte d.val.toUInt8 → sbyte d.val.toUInt8 ≤ 7 →
+    1 ≤ sbyte d.val.toUInt8 + (if c then 1 else 0) → ScrollRule.xOK (d.val.toUInt8 + cB c) = true := by decide +kernel
+
+/-- **The pixel does not move right when the byte is not from 1 to 128**, and moves by at most 8 when it is -/
+theorem pix_of_xsG {p x f p' x' f' b : UInt8} (hd : xsDigits = true) (hP : (posOf p' x' f' - posOf p x f - 16 * sbyte b) % 0x1000000 = 0)
+    (hfar : posOf p x f + 2048 < 0x1000000) (hlo : 2048 ≤ posOf p x f) :
+    (ScrollRule.xOK (dOf b + cB (adcC f (lOf b) false).2) = true →
+      p'.toNat * 256 + x'.toNat = p.toNat * 256 + x.toNat + (dOf b + cB (adcC f (lOf b) false).2).toNat ∧ (dOf b + cB (adcC f (lOf b) false).2).toNat ≤ 8) ∧
+    (ScrollRule.xOK (dOf b + cB (adcC f (lOf b) false).2) = false → p'.toNat * 256 + x'.toNat ≤ p.toNat * 256 + x.toNat) := by
+  simp only [xsDigits, List.all_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, Bool.or_eq_true, Bool.not_eq_true'] at hd
+  obtain ⟨⟨⟨⟨_, e1⟩, e2⟩, e3⟩, e4⟩ := hd b (Potential.mem_bytes b)
+  have hn := adcC_nat f (lOf b) false
+  have hc := e4 (adcC f (lOf b) false).2 (by cases (adcC f (lOf b) false).2 <;> simp)
+  have h1 := p.toNat_lt
+  have h2 := x.toNat_lt
+  have h3 := f.toNat_lt
+  have h4 := p'.toNat_lt
+  have h5 := x'.toNat_lt
+  have h6 := f'.toNat_lt
+  have h7 := (adcC f (lOf b) false).1.toNat_lt
+  have hxp := xOK_of_pos ⟨(dOf b).toNat, (dOf b).toNat_lt⟩ (adcC f (lOf b) false).2
+  simp only [UInt8.ofNat_toNat] at hxp
+  have hxp' := hxp e2 e3
+  unfold posOf at hP hfar hlo
+  generalize (adcC f (lOf b) false).1 = f1 at hn h7
+  generalize hcar : (adcC f (lOf b) false).2 = c at hn hc hxp'
+  refine ⟨fun hok => ?_, fun hnk => ?_⟩
+  · rcases hc with hc | hc
+    · rw [hc] at hok
+      cases hok
+    · cases c <;> simp only [Bool.false_eq_true, if_false, if_true] at hn hc <;> refine ⟨by omega, by omega⟩
+  · have hle : sbyte (dOf b) + (if c then 1 else 0) ≤ 0 := by
+      rcases Int.lt_or_le 0 (sbyte (dOf b) + (if c then 1 else 0)) with h | h
+      · rw [hxp' (by omega)] at hnk
+        cases hnk
+      · exact h
+    cases c <;> simp only [Bool.false_eq_true, if_false, if_true] at hn hle <;> omega
+
+/-- **At the scroll handler the pixel is that of the arrival plus the byte when it is from 1 to 128 (at most 8), and not right of it otherwise** (the proof of
+`MoveScroll.move_xs`, with `pix_of_xsG`) -/
+theorem move_xsG {m0 M : Machine} {i : UInt8} {n₀ : Nat} (h : SurfaceRead.ReadH sy m0 M i n₀) (hx : xsCheck sy m0 = true)
+    (honce : ∀ k k', n₀ ≤ k → n₀ ≤ k' → (trace M i k).pc = sy.PlayerSubs → (trace M i k').pc = sy.PlayerSubs → k = k') :
+    ∃ k, n₀ ≤ k ∧ (trace M i k).pc = sy.PlayerSubs ∧
+      (ScrollRule.xOK ((trace M i k).ram.get! (ScrollRule.places sy m0).xs) = true →
+        EdgeStep.pixel16 sy (trace M i k) = EdgeStep.pixel16 sy (trace M i n₀) + ((trace M i k).ram.get! (ScrollRule.places sy m0).xs).toNat ∧
+        ((trace M i k).ram.get! (ScrollRule.places sy m0).xs).toNat ≤ 8) ∧
+      (ScrollRule.xOK ((trace M i k).ram.get! (ScrollRule.places sy m0).xs) = false →
+        EdgeStep.pixel16 sy (trace M i k) ≤ EdgeStep.pixel16 sy (trace M i n₀)) := by
+  simp only [xsCheck, Bool.and_eq_true, List.all_eq_true] at hx
+  obtain ⟨hd, hxt⟩ := hx
+  have hF := facts_of h.model
+  have hb := base_good hF.base
+  obtain ⟨k1, _, _, _, A1, _, _, S1, I1⟩ := frame_pathI hb h.fric hF h.at_frame
+  obtain ⟨t, ht, hte⟩ := hF.anyT _ (caseOf_memF h.at_frame)
+  have e4 : t = (planOf sy m0 (ctrlStack sy m0) (caseOf sy (trace M i n₀))).c4 := cutSame_eq hte
+  have htl := hF.tails t ht
+  have hxl := hxt t ht
+  rw [e4] at htl hxl
+  obtain ⟨k2, _, _, p2, _, _, _, _, _, q2, I2⟩ := tail_spec htl hF.digits A1
+  obtain ⟨k3, p3, x3, I3⟩ := xs_tail htl hxl hd A1
+  have e2 := (trace_inFrame h.time.loop h.time.start (InFrameN.add' I1 rfl I2) h.time.time (k1 + k2) (Nat.le_refl _)).1
+  have e3 := (trace_inFrame h.time.loop h.time.start (InFrameN.add' I1 rfl I3) h.time.time (k1 + k3) (Nat.le_refl _)).1
+  rw [stepN_add] at e2 e3
+  have ek : n₀ + (k1 + k2) = n₀ + (k1 + k3) := honce _ _ (by omega) (by omega) (by rw [e2]; exact p2) (by rw [e3]; exact p3)
+  have ek2 : k2 = k3 := by omega
+  subst ek2
+  refine ⟨n₀ + (k1 + k2), by omega, by rw [e2]; exact p2, ?_⟩
+  rw [e2, x3]
+  generalize hR1 : stepN k1 (trace M i n₀) = R1 at S1 q2 ⊢
+  obtain ⟨s1, s2, s3⟩ := S1
+  have hfar : posOf (R1.ram.get! (I sy.Player_PageLoc)) (R1.ram.get! (I sy.Player_X_Position)) (R1.ram.get! (I sy.SprObject_X_MoveForce)) + 2048 < 0x1000000 := by
+    rw [s1, s2, s3]
+    show posP sy (trace M i n₀) + 2048 < 0x1000000
+    rw [posP_congr h.before]
+    exact h.far.2
+  have hlo : 2048 ≤ posOf (R1.ram.get! (I sy.Player_PageLoc)) (R1.ram.get! (I sy.Player_X_Position)) (R1.ram.get! (I sy.SprObject_X_MoveForce)) := by
+    rw [s1, s2, s3]
+    show 2048 ≤ posP sy (trace M i n₀)
+    rw [posP_congr h.before]
+    exact h.far.1
+  rw [posP_eq, posP_eq] at q2
+  have G := pix_of_xsG hd q2 hfar hlo
+  have ep : peek R1 sy.Player_PageLoc = peek (trace M i n₀) sy.Player_PageLoc := s2
+  have ex : peek R1 sy.Player_X_Position = peek (trace M i n₀) sy.Player_X_Position := s1
+  generalize stepN k2 R1 = R2 at G ⊢
+  refine ⟨fun hok => ?_, fun hnk => ?_⟩
+  · obtain ⟨g1, g2⟩ := G.1 hok
+    refine ⟨?_, g2⟩
+    unfold EdgeStep.pixel16
+    rw [g1, ep, ex]
+    rfl
+  · have g1 := G.2 hnk
+    unfold EdgeStep.pixel16
+    have a1 : (peek R2 sy.Player_PageLoc).toNat = (R2.ram.get! (I sy.Player_PageLoc)).toNat := rfl
+    have a2 : (peek R2 sy.Player_X_Position).toNat = (R2.ram.get! (I sy.Player_X_Position)).toNat := rfl
+    have a3 : (peek (trace M i n₀) sy.Player_PageLoc).toNat = (R1.ram.get! (I sy.Player_PageLoc)).toNat := by rw [← ep]; rfl
+    have a4 : (peek (trace M i n₀) sy.Player_X_Position).toNat = (R1.ram.get! (I sy.Player_X_Position)).toNat := by rw [← ex]; rfl
+    rw [a1, a2, a3, a4]
+    exact g1
+
 end Smbrta.MoveScroll

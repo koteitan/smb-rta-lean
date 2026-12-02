@@ -29,10 +29,10 @@ walk3B          :  its search keeps the pause byte apart too                    
 offOK6(A)       :=  offOK(A)  ∨  the state knows c = 6
 walk8C(S)       :  the walk from the patterns S at the control 6, the search keeping off, c, the game timer's counter, fc and the pause byte apart
                    (ChainColour.zOTF); every read through every pointer and the time checked, with no clamp, and offOK6
-walk8H          :=  walk8C on each part of N₆ (partsOf 2 7: seven parts of 2 patterns and the rest)
+walk8H          :=  walk8E(L, L₆ ++ M₆ ++ N₆) on each part of N₆ (partsOf 1 27: one pattern a part; round 44: walk8C on partsOf 2 7)
 recCheckB(T, L, (L₆, M₆, N₆))  :=  recSmall ∧ walk1B ∧ walk2B ∧ walk3H ∧ walk4B ∧ walk6H ∧ walk8H
 
-rec_frame8C :  recCheckB,  RoomCond,  InCls(T, m),  InPat(6, N₆, m),  ∀ j, RestB(tr(j)) ∧ (c(tr(j)) = 6 → Off(tr(j)))   →   FrameOut
+rec_frame8E :  recCheckB,  RoomCond,  InCls(T, m),  InPat(6, N₆, m),  ∀ j, RestB(tr(j)) ∧ (c(tr(j)) = 6 → Off(tr(j)))   →   FrameOut ∧ the end's class (round 46, ChainEnd; round 44: rec_frame8C, FrameOut only)
 
 loop_sites_of_rows :  as before, with the hypothesis
       ∀ n ∈ (b, a),  c(seq n) = 6  ∧  c(seq(n − 1)) = 6  ∧  b + 1 < n  ∧  c(seq(n − 2)) = 6  →
@@ -49,7 +49,7 @@ roomOff₆  :  b₁ < n < a₂  ∧  c(seq n) = 6  ∧  c(seq(n − 1)) = 6  ∧
 
 The new premise is a condition on frame `n − 3`'s start and on the one state `tr_n(j)`; it is not the negation of `Off`. The new field asks less than the old one.
 
-Lean: `Theorems/ChainColour.lean` (new: `fcIdx`, `findInc`, `incAt`, `fcSplit`, `fcLow`, `pzIdx`, `absAt`, `pzSplit`, `lowE`, `zOFP`, `zOTF`, `offOK6`, `splitC`; theorems `mem_low7`, `cov_fcSplit`, `spent_fcSplit`, `cov_fcLow`, `spent_fcLow`, `cov_pzSplit`, `spent_pzSplit`, `off_of_ok6`, `covF_splitC`, `spent_splitC`); `Theorems/BufferRecords.lean` (the entries `2048 + i`: `PV`, `Pat`, `knowsPat`, `refPat`, `knownPat`, `patOK`, `idx_of_patOK` (bound 4096), new `cond_setL`, `and7_of`, `mem_low`; `cond_pat`, `pat_of_knows`, `inPat_of`, `end0`, `idx_of_all` for them); `Theorems/ChainRecords.lean` (`off_of_pat` with `offI < 2048`, `end0R` with the bound 4096); `Theorems/LoopTime.lean` (new: `chk8X`, `walk8C`, `partsOf`, `mem_partsOf`, `walk8H`, `part8`, `parts8`, `walk8H_zero`, `walk8H_succ`, `walk8H_mem`, `rec_frame8C`, and `walk6H` in parts the same way: `parts6`, `walk6H_zero`, `walk6H_succ`; changed: `walkChkS`, `walk3B`, `recCheckB`, `recCheckB_of`, `recB_parts`, `rec_frame2B`, `rec_frame3B`, `rec_frame6B`, `loop_sites_of_rows`; `walk8B` measured only); `Theorems/Route.lean` (`roomOff₆`). Private: `Proof/SiteMusicW0.lean` to `SiteMusicW7.lean` (walk (viii) in eight parts) and `SiteMusicV0.lean` to `SiteMusicV5.lean` (walk (vi) in six parts), joined in `Proof/SiteMusic.lean`; the patterns `recL6`, `recM6`, `recN6` with the entries of the frame counter in `Proof/RoomPause.lean`. The theorems without the ROM use only the axioms `propext`, `Classical.choice`, `Quot.sound`.
+Lean: `Theorems/ChainColour.lean` (new: `fcIdx`, `findInc`, `incAt`, `fcSplit`, `fcLow`, `pzIdx`, `absAt`, `pzSplit`, `lowE`, `zOFP`, `zOTF`, `offOK6`, `splitC`; theorems `mem_low7`, `cov_fcSplit`, `spent_fcSplit`, `cov_fcLow`, `spent_fcLow`, `cov_pzSplit`, `spent_pzSplit`, `off_of_ok6`, `covF_splitC`, `spent_splitC`); `Theorems/BufferRecords.lean` (the entries `2048 + i`: `PV`, `Pat`, `knowsPat`, `refPat`, `knownPat`, `patOK`, `idx_of_patOK` (bound 4096), new `cond_setL`, `and7_of`, `mem_low`; `cond_pat`, `pat_of_knows`, `inPat_of`, `end0`, `idx_of_all` for them); `Theorems/ChainRecords.lean` (`off_of_pat` with `offI < 2048`, `end0R` with the bound 4096); `Theorems/LoopTime.lean` (new: `chk8X`, `walk8C`, `partsOf`, `mem_partsOf`, `walk8H`, `part8`, `parts8`, `walk8H_zero`, `walk8H_succ`, `walk8H_mem`, `rec_frame8C` (round 46: replaced by `rec_frame8E`), and `walk6H` in parts the same way: `parts6`, `walk6H_zero`, `walk6H_succ`; changed: `walkChkS`, `walk3B`, `recCheckB`, `recCheckB_of`, `recB_parts`, `rec_frame2B`, `rec_frame3B`, `rec_frame6B`, `loop_sites_of_rows`; `walk8B` measured only); `Theorems/Route.lean` (`roomOff₆`). Private: `Proof/SiteMusicW0.lean` to `SiteMusicW7.lean` (walk (viii) in eight parts) and `SiteMusicV0.lean` to `SiteMusicV5.lean` (walk (vi) in six parts), joined in `Proof/SiteMusic.lean`; the patterns `recL6`, `recM6`, `recN6` with the entries of the frame counter in `Proof/RoomPause.lean`. The theorems without the ROM use only the axioms `propext`, `Classical.choice`, `Quot.sound`.
 
 ## How it works
 
@@ -80,4 +80,4 @@ The longest file takes 242 s. Together the walk (viii) adds about 1,700 s of bui
 ## What is not proved
 
 * `roomOff₆` on a chain's third frame on the instructions after a coin taken in that frame, and on a chain's fourth frame and later. On the measured runs a chain has at most three frames and its third frame takes no coin.
-* `roomReads`, `roomLateU` on the frames `U3`, and `roomRead`.
+* `roomReads`, `roomLateU` on the frames `U3`, and `roomRead`. Round 46: `roomReads` and `roomLateU` only on the frames `U4` ([The end of a chain's third frame](d-2-4-2-17-ChainEnd.md)).

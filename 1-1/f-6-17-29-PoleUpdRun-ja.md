@@ -118,6 +118,10 @@ BInv(all n) → ∀ d, (∀ j < d, frame(tr_n j) = frame(all n) → pc(tr_n j) �
 
 なのでこれらの走りでは、触るフレームは最初のそのような書き込みまでコインのマップを保ち、ブロックのバッファの外でコインのタイルを読みません。どのフレームも `InvU` と `BInv` で始まり、新しい `bKeep` は一度も求められません。
 
+## 46 回目のラウンド
+
+`joint_frame` は、いま `InvU` の 1 歩を仮定として取ります（`joint_frameP`）。プレイヤーの番号 0（`PoleEnemy.InvC`）で始まるフレームでは、1 歩は `PoleEnemy` の歩きから来ます。それは、2 つの画面のバッファとつるの表への書き込みでだけの `KeepA` と、新しい 1 つの状態のフィールド `slots` を要ります。ほかのフレームでは、ここと同じく `PoleUpd` の歩きから来ます（`joint_frameC`、`joint_frameF`）。なので `keepA` は `PoleUpdRun.AskA` が成り立つところでだけ求められます。`PoleNear.nCheck` は 6 つ目の部分 `PoleEnemy.aCheck` をもち、`PoleEnemy` に移りました。[敵の書き込みはブロックのオブジェクトの保存されたバイトを書かない](f-6-17-30-PoleEnemy-ja.md) を見てください。
+
 ## 証明していないこと
 
 * `keepA`（`PoleUpd.KeepA`）。このラウンドで測ったこと（探索はプログラムで、証明の部分ではない）:

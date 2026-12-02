@@ -281,8 +281,8 @@ How the tree is written:
 
       </details>
     - 🚨 1-1-c-7-7 In a run with no wall hit and no stop, the last takeoff before `t₀` is from the floor and reads the stored speed, and its jump follows `vstep` in the air to a landing on the block with `LowAt` on its low frames (assumed: `Approach`)
-    - 🚨 1-1-c-7-8 If `t₀ < C + 111`, Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `sideStep`, `topStep`, `floorLand`, `highLeft`, `fastTake`, each on the frames before `C + 111`, and `standLow` on the frames before `C + 67`)
-      <details><summary>12 lines of proved parts (the parent's own assumptions remain)</summary>
+    - 🚨 1-1-c-7-8 If `t₀ < C + 111`, Mario gets past the block's right end by stepping off or jumping from its top, and enters the side pipe at least 12 frames after that (assumed: `sideStep`, `topStep`, `highLand`, `fastTake`, each on the frames before `C + 111`, and `standLow` on the frames before `C + 67`)
+      <details><summary>13 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-c-7-8-1 Every measured run that gets past the block's right end before the entry steps off the block's top or jumps from it, and is on the floor by the entering frame
       - ✅ 1-1-c-7-8-2 If `t₀ < C + 111`, the entry comes at least 12 frames after `t₀`, the first frame past the block's right end
@@ -296,6 +296,7 @@ How the tree is written:
       - ✅ 1-1-c-7-8-10 If `t₀ < C + 111` and every frame before `t₀` that is neither in the air above the block's top nor standing at its height ends left of the block's left column, no frame ends below the floor's height, no stand is more than one row above the top, and a jump from a stand away from the floor and the top moves at most 1.5 px a frame, then at the end of frame `t₀ − 1` he stands on the block's top or is in a jump from it above the top
       - ✅ 1-1-c-7-8-11 If `t₀ < C + 111` and every takeoff from a stand away from the floor and the top that reads a stored speed at or above `A` ends with the speed and the stored speed below `A`, every jump from such a stand moves at most 1.5 px a frame to the right before `t₀`
       - ✅ 1-1-c-7-8-12 If `t₀ < C + 111`, no stand before `C + 67` is more than one row above the block's top, every such stand before `C + 111` is left of the block's left column, and no frame before `C + 111` from the air at most at the floor's height that ends in the air falling ends below it, then no stand before `t₀` is more than one row above the top and no frame before `t₀` ends below the floor's height
+      - ✅ 1-1-c-7-8-13 If `t₀ < C + 111`, no stand before `C + 67` is more than one row above the block's top, and every landing from the air before `C + 111` at 16 px or lower that high ends left of the block's left column, then every frame before `t₀` ends at most at the floor's height with the vertical page 1, and no stand before `t₀` is that high
 
       </details>
     - 🚨 1-1-c-7-9 A jump over the whole block takes off not far past the corner and follows `vstep` in the air; a slow one reads a stored speed below the threshold, and a fast one takes off from the floor and stays near the corner while his feet are low (assumed: `Over`)
@@ -348,12 +349,12 @@ How the tree is written:
   - 🚨 1-1-d-2-4 From the first control in the room to the side pipe's entry the screen stays on the first page, the entry has the long timer, and if 16 bytes at the entry are as in a reference, the entry meets `Entry2`
     - ✅ 1-1-d-2-4-1 Under the conditions of the change into the room, if the time is not up at its exit and `b₁` is the first control, the state at the first control in the room meets `Room`
     - 🚨 1-1-d-2-4-2 Each instruction of each frame of the room, from the first control to the side pipe's entry, meets `SiteOK` (assumed: `roomLateU`, `roomReads`, `roomRead`, `roomOff₆`)
-      <details><summary>16 lines of proved parts (the parent's own assumptions remain)</summary>
+      <details><summary>17 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-d-2-4-2-1 Of the six parts of `SiteOK` in the room, `Off` holds on the frames that start with the control of the screen's buffers at 0, and `Reads` at every read through a pointer but the screen update's
       - ✅ 1-1-d-2-4-2-2 On a frame of the room after one that starts with the screen buffers' control at 0, the screen update's reads through its pointer read RAM and the first buffer's offset is below 64 where used
       - ✅ 1-1-d-2-4-2-3 On a frame of the room that starts in a class of the screen buffers' records, every instruction away from the idle loop runs 6000 dots or more before the frame's end if the sound routine's instructions run by dot 9,000 and the reads for the head are in free cells of the map
-      - ✅ 1-1-d-2-4-2-4 On every frame of the room every instruction away from the idle loop runs 6000 dots or more before the frame's end if, on the room's first frame and after three frames from control 6, the back jumps of the screen update's loop run by dot 7,500 and its reads through its pointer read RAM, on a chain's third frame at the instructions where the control is 6 and on every later frame of a chain the first buffer's offset is below 64 where used, and the reads for the head are in free cells of the map
+      - ✅ 1-1-d-2-4-2-4 On every frame of the room every instruction away from the idle loop runs 6000 dots or more before the frame's end if, on the room's first frame, on a chain's fourth frame and later and on the frame after a chain of four or more frames, the back jumps of the screen update's loop run by dot 7,500 and its reads through its pointer read RAM, on a chain's third frame at the instructions where the control is 6 and on every later frame of a chain the first buffer's offset is below 64 where used, and the reads for the head are in free cells of the map
       - ✅ 1-1-d-2-4-2-5 On every frame of the room a coin's erase through a pointer into the first block buffer writes in the block buffers
       - ✅ 1-1-d-2-4-2-6 On every frame of the room the coin's erase writes in the block buffers
       - ✅ 1-1-d-2-4-2-7 On every frame of the room the player's height and the erase's row stay in ranges that keep the coin's erase inside the block buffers
@@ -366,6 +367,7 @@ How the tree is written:
       - ✅ 1-1-d-2-4-2-14 On a frame of the room after a frame from control 6 that came after a frame from control 0, if the reads for the head are in free cells of the map and, when the frame starts from control 6 with the first buffer's offset 43 or more, that offset is below 64 where used, then the screen update's reads through its pointer read RAM, every instruction away from the idle loop runs 6000 dots or more before the frame's end, and if the frame starts from control 6 with the first buffer's offset below 43, the offset is below 64 where used
       - ✅ 1-1-d-2-4-2-15 On a chain's second frame, if the reads for the head are in free cells of the map, the screen update's reads through its pointer read RAM, the first buffer's offset is below 64 where used, every instruction away from the idle loop runs 6000 dots or more before the frame's end, and the frame ends in a class of the records that the walks know
       - ✅ 1-1-d-2-4-2-16 On a chain's third frame, if the reads for the head are in free cells of the map and the first buffer's offset is below 64 where used at the instructions where the control is 6, the screen update's reads through its pointer read RAM, the offset is below 64 where used, and every instruction away from the idle loop runs 6000 dots or more before the frame's end
+      - ✅ 1-1-d-2-4-2-17 On a chain's third frame, if the reads for the head are in free cells of the map and the first buffer's offset is below 64 where used at the instructions where the control is 6, the frame ends with the control at 0 in a class of the records that the walks know, or with the control at 6, or in another routine
 
       </details>
     - ✅ 1-1-d-2-4-3 Each frame from the first control in the room up to the side pipe's entry starts in the player's routine
@@ -436,7 +438,7 @@ How the tree is written:
             - ✅ 1-1-e-2-8-2-2-4-2 While the frames from control follow `hstep`, his position at the start of each of the first 233 frames is at least 8 px from both ends of its range
             - 🚨 1-1-e-2-8-2-2-4-3 From the scroll handler to the frame's end the horizontal bytes, the facing and the position change only as `After` allows
               - ✅ 1-1-e-2-8-2-2-4-3-1 The moving direction, the running speed and the stored speed at the frame's end are those at the scroll handler
-              - 🚨 1-1-e-2-8-2-2-4-3-2 After frames that all follow `hstep`, a frame that moves right at the scroll handler and ends with speed 0 ends at least 1 px behind its position there or at most 1 px past its start, and on frames 1 to 8 a frame that ends with speed 0 and subspeed 0 keeps the scroll handler's facing (assumed: `AfterP.stop`, `faceJ`)
+              - 🚨 1-1-e-2-8-2-2-4-3-2 After frames that all follow `hstep`, a frame that moves right at the scroll handler and ends with speed 0 ends at least 1 px behind its position there or at most 1 px past its start, and on frames 1 to 8 a frame that ends with speed 0 and subspeed 0 keeps the scroll handler's facing (assumed: `posW`, `OnFrames.platNo`, `OnFrames.placeAll`, `OnFrames.lockAll`, `faceJ`)
                 <details><summary>3 lines of proved parts (the parent's own assumptions remain)</summary>
 
                 - ✅ 1-1-e-2-8-2-2-4-3-2-1 At the scroll handler the stored speed is the absolute value of the speed
@@ -463,8 +465,8 @@ How the tree is written:
     - 🚨 1-1-e-2-10 Each counted frame before the touch, read from the machines (`frOf`), is a `TopSpeed.Frame` that starts and ends with the bytes of the machines
       - ✅ 1-1-e-2-10-1 Each frame from control that meets `CollideE` from the scroll handler to its end is a `TopSpeed.Frame` with the start and the end of its machines
       - ✅ 1-1-e-2-10-2 At the start of every frame from control to the touch the collision bits are one of the four values of `collBits`: only Left and Right can be blocked
-      - 🚨 1-1-e-2-10-3 After the scroll handler each frame before the touch meets `CollideE`: the speed stays or becomes 0, the subspeed stays, and the position stays, goes 1 px back, or, if he is not moving right, goes right to at most 1 px past max(start, screen's left edge) (assumed: `collide`, `CollideS`, `posW`, `clampR`, `OnFrames.endKeep`, `OnFrames.areaW`, `OnFrames.platNo`)
-        <details><summary>34 lines of proved parts (the parent's own assumptions remain)</summary>
+      - 🚨 1-1-e-2-10-3 After the scroll handler each frame before the touch meets `CollideE`: the speed stays or becomes 0, the subspeed stays, and the position stays, goes 1 px back, or, if he is not moving right, goes right to at most 1 px past max(start, screen's left edge) (assumed: `collide`, `CollideS`, `posW`, `clampR`, `OnFrames.placeAll`, `OnFrames.lockAll`, `OnFrames.areaW`, `OnFrames.platNo`)
+        <details><summary>36 lines of proved parts (the parent's own assumptions remain)</summary>
 
         - ✅ 1-1-e-2-10-3-1 Each frame before the touch ends with the speed of the scroll handler or with speed 0
         - ✅ 1-1-e-2-10-3-2 A frame that does not end with speed 0 and subspeed 0 ends with the subspeed of the scroll handler
@@ -500,6 +502,8 @@ How the tree is written:
         - ✅ 1-1-e-2-10-3-33 On part e's run, on a counted frame where at the scroll handler he is right of the screen's left edge and the clamp runs after it, he is there at least 240 px right of the left edge
         - ✅ 1-1-e-2-10-3-34 On part e's run a counted frame that ends at the position of the scroll handler with the side timer at the push's value runs the clamp after the scroll handler, or, after a call of the push that moved him, the push again from the platforms' side collision
         - ✅ 1-1-e-2-10-3-35 On part e's run, a counted frame on which no instruction from the scroll handler on is at a platform routine's entry, and which ends at the position of the scroll handler with the side timer at the push's value, runs the clamp after the scroll handler
+        - ✅ 1-1-e-2-10-3-36 On part e's run, if each counted frame ends with the scroll lock 0 and, with the side timer at most 1, with the place byte equal to his place modulo 256, then after counted frames that all follow `hstep` from control he is less than 240 px right of the left edge at the next scroll handler
+        - ✅ 1-1-e-2-10-3-37 If the walk's table checks on the ROM, a frame in control that starts with the enemy slots' marked kinds and with the start facts of `AreaInv.frame_inv` (`AreaInv.Inv`, `SideAcross.FactsAt`, the jumpspring byte 0), with `AreaInv.StairIn` on the frame and `AreaInv.MissA` and `UpdW` at every instruction from the scroll handler's call on, reaches no platform's routine after the scroll handler and ends with the marked kinds (the route does not use it)
 
         </details>
         - 🚨 1-1-e-2-10-3-10 On a frame before the touch that does not move right at the scroll handler, a push to the right ends at most 1 px past the larger of the frame's start and the screen's left edge (assumed: `collide`)
@@ -535,7 +539,7 @@ How the tree is written:
     - 🚨 1-1-f-6-14 No enemy is near the flagpole on the frames before the touch: none touches Mario and none is there for him to bounce off
     - 🚨 1-1-f-6-15 Mario comes to the flagpole from the left without going over it and coming back
     - ✅ 1-1-f-6-16 On a real frame that touches the pole, the position at the end of the move before the write is at or right of the left end of the pole's range
-    - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `coinBuf`, `readC`, `stairRow`, `keepA`)
+    - 🚨 1-1-f-6-17 Up to the touch, no store through an index or a pointer puts a coin's tile or a misplaced pole's tile into the block buffers or writes the block objects' offset, the player's number, the block buffer's column or the screen buffers' control byte, coin reads are in the block buffers, and the staircase reads its row table inside the table (assumed: `bufAll`, `keepB`, `bKeep`, `coinBuf`, `readC`, `stairRow`, `keepA`, `slots`)
       <details><summary>26 lines of proved parts (the parent's own assumptions remain)</summary>
 
       - ✅ 1-1-f-6-17-1 A frame-start condition that puts the pole's tiles of a RAM range in the pole's column survives every instruction whose writes pass a value-aware check, and an actual load in that range then meets `TileRead`
@@ -566,9 +570,10 @@ How the tree is written:
       - ✅ 1-1-f-6-17-26 On the frames up to the touch that start with the block objects' offset 0 or 1, before the first store of the routine, the mode or the task, the store of BlockObjMT_Updater where the saved rows and low bytes have allowed values does not write the block buffer's column
 
       </details>
-      - 🚨 1-1-f-6-17-27 If at control the block objects' saved rows and low bytes have allowed values and B is the parser's column, then up to the touch, before each frame's first store of the routine, the mode or the task, every instruction has those bytes at allowed values (assumed: `keepA`, `keepB`, `bufAll`, `coinBuf`, `readC`, `bKeep` away from the updater's store)
+      - 🚨 1-1-f-6-17-27 If at control the block objects' saved rows and low bytes have allowed values and B is the parser's column, then up to the touch, before each frame's first store of the routine, the mode or the task, every instruction has those bytes at allowed values (assumed: `keepA`, `slots`, `keepB`, `bufAll`, `coinBuf`, `readC`, `bKeep` away from the updater's store)
       - 🚨 1-1-f-6-17-28 If the block buffers hold no coin's tile at control, every frame up to the touch's frame starts so, and no instruction before the touch's first store of the routine, the mode or the task is the store of ErACM (assumed: `coinBuf`, `readC`)
-      - 🚨 1-1-f-6-17-29 If at control the block objects' saved rows and low bytes have allowed values and B is the parser's column, every frame up to the touch's frame starts so (assumed: `keepA`, `keepB`, `bufAll`, `coinBuf`, `readC`, `bKeep` away from the updater's store)
+      - 🚨 1-1-f-6-17-29 If at control the block objects' saved rows and low bytes have allowed values and B is the parser's column, every frame up to the touch's frame starts so (assumed: `keepA`, `slots`, `keepB`, `bufAll`, `coinBuf`, `readC`, `bKeep` away from the updater's store)
+      - 🚨 1-1-f-6-17-30 On the frames up to the touch that start with the block objects' offset 0 or 1, the player's number 0, the saved rows and low bytes at allowed values and B the parser's column, before the first store of the routine, the mode or the task, those bytes keep allowed values at every instruction, and the vine's store into the block buffers does not write the block buffer's column (assumed: `slots`, `keepB`, `keepA` at the stores into the two screen buffers and the vine's table)
     - 🚨 1-1-f-6-18 On the touch's frame, neither the edge store nor the head's collision brings Mario into the pole's range after the move, and `P₂(g)` is the position at the end of the move (assumed: `edge`)
       <details><summary>2 lines of proved parts (the parent's own assumptions remain)</summary>
 

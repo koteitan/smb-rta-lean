@@ -30,13 +30,13 @@ walk3B(L, Lk, S, M)  :  the walk from the patterns S at the control 6, the searc
                         checked; the end in fin0R(L, M)
 walk3H         :=  walk3B(L, L₆, S, M₆) for the two halves S of L₆                                  (walk (iii), a chain's first frame)
 walk6H         :=  walk3B(L, L₆ ++ M₆, S, N₆) for each part S of M₆ (partsOf 2 5: five parts of 2 and the rest)    (walk (vi), a chain's second frame)
-walk8H         :  walk (viii) from N₆ (ChainColour: walk8C in eight parts of two patterns): every read through every pointer and the time checked, with no clamp
+walk8H         :  walk (viii) from N₆ (ChainEnd: walk8E in 27 parts of one pattern; round 44: walk8C in eight parts of two patterns): every read through every pointer and the time checked, with no clamp
 recCheckB(T, L, (L₆, M₆, N₆))  :=  recSmall ∧ walk1B ∧ walk2B ∧ walk3H ∧ walk4B ∧ walk6H ∧ walk8H
       (recSmall: also the bytes of the patterns of N₆ are RAM bytes not otherwise known)
 
 rec_frame6B :  recCheckB,  RoomCond,  InCls(T, m),  InPat(6, M₆, m),  ∀ j, RestB(tr(j))
                →  FrameOut  ∧  (InPat(0, L, frame(m, i)) ∨ InPat(6, N₆, frame(m, i)) ∨ rt(frame(m, i)) ≠ rt(r))
-rec_frame8C :  a chain's third frame from N₆ (ChainColour)
+rec_frame8E :  a chain's third frame from N₆ (ChainColour, ChainEnd; round 44: rec_frame8C)
 
 loop_sites_of_rows :  as in round 42, with the hypotheses
       ∀ n ∈ [b, a),  U3(n)  →  ∀ j, LateS(scrL, 7,500, tr_n(j))                                          (was U2(n))
