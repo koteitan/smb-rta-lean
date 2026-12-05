@@ -1,6 +1,7 @@
 import Theorems.BufferCoin
 import Theorems.EntryHeightBig
 import Theorems.LoopTime
+import Theorems.FirstClass
 
 /-!
 # A frame that erases a coin ends at 16 to 180 px, on page 0
@@ -733,7 +734,9 @@ structure FactsE (sy : Syms) (nm₁ : Names) (d₁ : PipeChangeEnd.Data) (nmS : 
   round 28: the four walks of `BufferRecords` with that table and the patterns `L₀`, `L₆` of the screen buffers (from the control at 0: the first buffer's
   offset below 64 wherever the code uses it; the high byte of each pointer of an `LDA (zp),Y`, at the screen update's pointer only from a pattern);
   round 29: the walks from the patterns also with the time (`RoomLate.recCheckT`); round 30: all four walks with the time, clamped only at the loops' back
-  jumps (`LoopTime.recCheckB`) -/
-  music : ∃ T L₀ L₆, RoomMusic.Facts sy m0 nm₁ d₁ V nmS T ∧ LoopTime.recCheckB sy nmS m0 T L₀ L₆ = true
+  jumps (`LoopTime.recCheckB`); round 47: and the check over the rows of the time of the first change with the same `L₀` (`FirstClass.firstCheck`: the
+  room's first frame starts in the class of `L₀`) -/
+  music : ∃ T L₀ L₆, RoomMusic.Facts sy m0 nm₁ d₁ V nmS T ∧ LoopTime.recCheckB sy nmS m0 T L₀ L₆ = true ∧
+    FirstClass.firstCheck sy nm₁ d₁ (PipeTransition.entry m0) nmS L₀ = true
 
 end Smbrta.BufferEnd

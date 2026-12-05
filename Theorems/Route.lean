@@ -358,19 +358,20 @@ structure ChangesBase (sy : Syms) (m0 : Machine) (nm₁ : Names) (d₁ : PipeCha
   Round 44: only after three such frames (`ChainTimer.U3`): the walk (vi) alone takes a chain's second frame, it ends in a class of the records too, and the
   walk (viii) takes a chain's third frame from there (`LoopTime.rec_frame8C`). Round 46 (`ChainEnd.U4`): after three such frames only if the frame starts with
   the control at 6 too (a chain's fourth frame or later) or the frame four before it did (the frame after a chain of four or more): the walk (viii) ends in a
-  class too (`LoopTime.rec_frame8E`) -/
-  roomLateU : ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → (n = B.b₁ sy ∨ (B.b₁ sy + 2 < n ∧ (B.seq (n - 1)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
+  class too (`LoopTime.rec_frame8E`). Round 47 (`FirstClass.U5`): not on the room's first frame: the rows of the first change put it in the class of the
+  records `L` (`FirstClass.firstCheck`, `first_pat`), and the walk (ii) takes it -/
+  roomLateU : ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → (B.b₁ sy + 2 < n ∧ (B.seq (n - 1)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
       (B.seq (n - 2)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧ (B.seq (n - 3)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
-      ((B.seq n).ram.get! (EntryBuffer.ctlI nmS) = 6 ∨ (B.b₁ sy + 3 < n ∧ (B.seq (n - 4)).ram.get! (EntryBuffer.ctlI nmS) = 6)))) →
+      ((B.seq n).ram.get! (EntryBuffer.ctlI nmS) = 6 ∨ (B.b₁ sy + 3 < n ∧ (B.seq (n - 4)).ram.get! (EntryBuffer.ctlI nmS) = 6))) →
     ∀ j, RoomLate.LateS (LoopTime.scrL sy m0) SoundTime.scrDot (PipeEntryRule.trace (B.seq n) (B.inp n) j)
   /-- an `LDA (zp),Y` through the screen update's pointer into the screen's buffer (`SiteParts.ptrS`) reads RAM or ROM, only on the room's first frame and on
   the frames after a frame that starts with the control of the screen's buffers at 6 (`BufferRecords.U`); through any other pointer, and through this one on
   the other frames, it is proved (`SiteParts.musicCheck`, round 27; `BufferRecords.recCheck`, round 28: the frame before wrote records that the walk knows).
   Round 42: only on the room's first frame and on the frames after two frames that start with the control at 6 (`ChainRecords.U2`). Round 44: after three
-  such frames (`ChainTimer.U3`). Round 46: as `roomLateU` (`ChainEnd.U4`) -/
-  roomReads : ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → (n = B.b₁ sy ∨ (B.b₁ sy + 2 < n ∧ (B.seq (n - 1)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
+  such frames (`ChainTimer.U3`). Round 46: as `roomLateU` (`ChainEnd.U4`). Round 47: as `roomLateU` (`FirstClass.U5`, not on the room's first frame) -/
+  roomReads : ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → (B.b₁ sy + 2 < n ∧ (B.seq (n - 1)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
       (B.seq (n - 2)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧ (B.seq (n - 3)).ram.get! (EntryBuffer.ctlI nmS) = 6 ∧
-      ((B.seq n).ram.get! (EntryBuffer.ctlI nmS) = 6 ∨ (B.b₁ sy + 3 < n ∧ (B.seq (n - 4)).ram.get! (EntryBuffer.ctlI nmS) = 6)))) →
+      ((B.seq n).ram.get! (EntryBuffer.ctlI nmS) = 6 ∨ (B.b₁ sy + 3 < n ∧ (B.seq (n - 4)).ram.get! (EntryBuffer.ctlI nmS) = 6))) →
     ∀ j, SiteParts.ReadsAt (SiteParts.ptrS sy m0) (PipeEntryRule.trace (B.seq n) (B.inp n) j)
   /-- the cell of the block buffer routine's read for the head is free in the map: the map's byte at the read's address is the empty tile or a coin (round 35,
   `ReadTiles.HeadFree`). That the byte read is then the empty tile or a coin (`ReadTiles.ReadH`, this field in round 34) is proved: the walks keep the map's bits
@@ -610,12 +611,14 @@ Round 42 (`LoopTime.loop_sites_of_rows`): `Reads` through the screen update's po
 and `Off` only from a chain's third frame on and on a chain's second frame whose first buffer's offset is `ChainRecords.offTop` or more (`ChainRecords`).
 Round 44: `Off` only from a chain's third frame on, and `Reads` through the screen update's pointer and the time only on the room's first frame and after three
 frames at 6 (`ChainTimer.U3`); `ChainColour`: on a chain's third frame `Off` only where the control is 6. Round 46 (`ChainEnd.U4`): `Reads` and the time after
-three frames at 6 only on a chain's fourth frame or a later one and on the frame after a chain of four or more. -/
+three frames at 6 only on a chain's fourth frame or a later one and on the frame after a chain of four or more. Round 47 (`FirstClass.loop_sites_first`): the room's
+first frame starts in the class of the records (`FirstClass.first_pat`, with the check `FirstClass.firstCheck` in `hR.buffer.music`), so `Reads` and the time are
+asked only on `FirstClass.U5`, and no longer on the room's first frame. -/
 theorem ChangesK.roomSites (hR : RoomChecks sy m0 nm₁ d₁ nm₂ nx₂ nmS) (C : ChangesK sy m0 nm₁ d₁ nm₂ nx₂ nmS B kind e₁ c₂ e₂ c₃ L)
     (he : PipeChangeEnd.EntryV sy d₁ (PipeTransition.entry m0) (B.seq (B.a₁ sy))) :
     ∀ n, B.b₁ sy ≤ n → n < B.a₂ sy nmS m0 → ∀ j, ScreenPage.SiteOK (ScreenPage.placesR sy nmS m0) (PipeEntryRule.trace (B.seq n) (B.inp n) j) := by
-  obtain ⟨_, _, ⟨_, _, _⟩, hM, hO⟩ := hR.buffer.music
-  exact LoopTime.loop_sites_of_rows hR.map hR.mapStart hR.buffer.ctl.keep hR.buffer.ctl.start hM hO B.next ((C.run₁ he).inRowsT hR.pipe C.ctlFirst₁)
+  obtain ⟨_, _, ⟨_, _, _⟩, hM, hO, hL⟩ := hR.buffer.music
+  exact FirstClass.loop_sites_first hR.map hR.mapStart hR.buffer.ctl.keep hR.buffer.ctl.start hM hO hL B.next ((C.run₁ he).inRowsT hR.pipe C.ctlFirst₁)
     C.ctl₁ (C.roomAt hR he) C.toChangesBase.roomRest C.roomLateU C.roomReads C.roomOff₆ C.roomStay hR.height.keepR hR.height.keep0
     (SizeKeep.size_of_rows hR.height.rowsS ((C.run₁ he).inRowsT hR.pipe C.ctlFirst₁) C.ctl₁)
 

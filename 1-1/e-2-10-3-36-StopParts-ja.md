@@ -82,6 +82,6 @@ phiTop     :=  max(thr2, thr1 + 8, 8·t)
 **ここで証明していないこと.**
 
 * `platNo`（[敵の枠の種類を追う歩き](e-2-10-3-37-EnemyKinds-ja.md)は 6 つの敵の枠の種類の不変条件を試しました。表が大きすぎます）。
-* `placeAll` と `lockAll`。1 つ目は、しきい値の仮定を除いた前の `endKeep` です。証明には、そのようなフレームで位置のバイトへの最後の書き込みがマリオの位置を書き、それがピクセルと左端の最後の変化のあとであることが要ります。2 つ目には、数えるフレームのどれもスクロールのロックを立てないことが要ります（第 43 ラウンドは、ロックを立てるのは `PlayerHole` とタッチだけと見つけました）。どちらも測ったどのフレームでも成り立ちました（上）。
+* `placeAll` と `lockAll`（第 48 ラウンド: どちらも定理 `OnFrames.placeAt` と `OnFrames.lockAt`。1 状態と 1 命令の新しいフィールドから: [スクロールの処理のあと、操作中のフレームはスクロールのロックを立てない](e-2-10-3-38-LockWalk-ja.md)、[操作中のフレームの終わりの位置のバイト](e-2-10-3-39-PlaceWalk-ja.md)）。1 つ目は、しきい値の仮定を除いた前の `endKeep` です。証明には、そのようなフレームで位置のバイトへの最後の書き込みがマリオの位置を書き、それがピクセルと左端の最後の変化のあとであることが要ります。2 つ目には、数えるフレームのどれもスクロールのロックを立てないことが要ります（第 43 ラウンドは、ロックを立てるのは `PlayerHole` とタッチだけと見つけました）。どちらも測ったどのフレームでも成り立ちました（上）。
 
 **ファイル:** 新しい `Theorems/StopParts.lean`。`Theorems/MoveScroll.lean`（`xOK_of_pos`、`pix_of_xsG`、`move_xsG`）。`Theorems/SurfaceFrames.lean`（`placeOf`、`phiOf`、`PlaceB`、`placeBB`、`phiTop`、`endKeep_of_placeB`、`scrollBytes`、`Start.scrollB`、`OnFrames.placeAll`、`OnFrames.lockAll`、`Moves.moveQM`、`OnFrames.scrollX`、`OnFrames.frameAtQ`、`OnFrames.followPos`、`OnFrames.phiStep`、`OnFrames.phiAll`、`OnFrames.placeQ`、`OnFrames.placeBound`、`numbersCheck`、`Numbers`、`AreaRun`。`Moves` と `OnFrames.moves` は除いた）。`Main.lean`: コマンド `stop-parts-check`、`surface-frames-check` と `edge-real` の数。

@@ -46,6 +46,8 @@
 
 **第 46 ラウンド.** フィールド `moves` は、構造 `Moves`（フィールドは `stop` だけだった）とともになくなりました。その最後の場合、`hstep` に従うフレームのあとのフレームで、スクロールの処理のあとで補正が走り、マリオが左端から `256 − amt₁` px 以上右にいる場合は起きません: スクロールの処理での画面の上の位置 p = pixel16 − left16 はフレームの始めより高々 8 px 多く（`OnFrames.placeQ`）、ポテンシャル Φ = p + 8·s（s は横のタイマー）はそのようなフレームの上で `phiTop` = max(thr2, thr1 + 8, 8·t) 以下に留まり（`OnFrames.phiAll`）、phiTop + 8 + amt₁ < 256 です（[`hstep` に従うフレームのあとでは、マリオが画面のずっと右にいるときに補正は走らない](e-2-10-3-36-StopParts-ja.md)）。フィールド `endKeep` は、新しい 1 状態のフィールド `placeAll`（`PlaceB`: しきい値の仮定を除いた `endKeep`）からの定理 `endKeep_of_placeB` になり、新しい 1 状態のフィールド `lockAll` が数えるフレームのそれぞれの終わりでスクロールのロック 0 を求めます。`Start` は位置のバイトとロックを持ちます（`scrollBytes`）。`numbersCheck` は `StopParts.checkAll` と、`B.m` での `PlaceB`、ロック 0、Φ ≤ phiTop、そして phiTop + 8 + amt₁ < 256 を持ち、`AreaRun` がそれらを持ちます（`sa`、`place₀`、`lock₀`、`phi₀`、`phiT`）。`stopAt`、`movesAt`、`one_of_frames`、`vert_of` は、前のフレームでの `Follow` の代わりに位置の限りを取り、`quiet_upto` と `surface_of_frames` がそれを求めます（`OnFrames.placeBound`）。
 
+**第 48 ラウンド.** フィールド `lockAll` と `placeAll` はなくなりました。どちらもタッチの前の数えるフレームのどれでも定理です。`lockAll` は `OnFrames.lockAt` です: `AreaRun.lock₀` からの帰納法で、それぞれのフレームがロック 0 を保ちます（[スクロールの処理のあと、操作中のフレームはスクロールのロックを立てない](e-2-10-3-38-LockWalk-ja.md)）。`placeAll` は `OnFrames.placeAt` です（[操作中のフレームの終わりの位置のバイト](e-2-10-3-39-PlaceWalk-ja.md)）。代わりに: 1 状態のフィールド `hyQ`（スクロールの処理で高さの上位バイトが 1 以下）と `injQ`（そこでけがのタイマーが 0）、そして `areaW` がスクロールの処理からのそれぞれの命令で 2 つの部分をさらに求めます（`LockWalk.MissL`、`PlaceWalk.MissP`）。`numbersCheck` は 2 つの歩みのチェックを持ちます（`Numbers.lockC`、`Numbers.placeC`。`AreaRun.lk`、`AreaRun.pw`）。
+
 単位は 1/256 ピクセルです。`seq j` は数えるフレーム `j` の終わりの機械です。`seq 0` は操作できるときの機械です。`B.m` は非公開の証明が持つ、操作できるときの機械です。
 
 ## 1 フレームの形
@@ -150,9 +152,12 @@ collide  : 1 ≤ j < g、Q はスクロールの処理  →  CollideS(seq (j −
                                                   速さと、ほとんどのフレームのサブ速さは定理（OnFrames.collideAt）。右への速さを保つフレームと呼び出しのないフレームの位置も（OnFrames.keepAt、OnFrames.stillAt）
 （第 30 回の rightRel はなくなった。第 31 回: 画面の外のビットのルーチンでの RightRel(C) := right16(C) ≡ left16(C) + 255 (mod 2¹⁶) ∧ 左端のページ(C) ≠ 255
            は定理: OnFrames.relAll と RightEdge.scroll_rel、OnFrames.pageAll）
-placeAll : 1 ≤ j, j + 1 < g  →  PlaceB(seq j)   （第 46 ラウンド: 1 つの状態、フレームの終わり。endKeep の代わり。endKeep は定理 endKeep_of_placeB）
+placeAll : なくなった（第 48 ラウンド）: 1 ≤ j < g で定理 OnFrames.placeAt。injQ、areaW、platNo、posW から（PlaceWalk.frame_place）。前は（第 46 ラウンド）:
+           1 ≤ j, j + 1 < g  →  PlaceB(seq j)   （endKeep の代わり。endKeep は定理 endKeep_of_placeB）
            PlaceB(b) := side(b) ≤ 1 → lock(b) = 0 → pfs(b) = (pixel16(b) − left16(b)) mod 256
-lockAll  : 1 ≤ j, j + 1 < g  →  lock(seq j) = 0   （第 46 ラウンド: 1 つの状態、フレームの終わり）
+lockAll  : なくなった（第 48 ラウンド）: j < g で定理 OnFrames.lockAt。hyQ、areaW から（LockWalk.frame_lock）。前は（第 46 ラウンド）: 1 ≤ j, j + 1 < g  →  lock(seq j) = 0
+hyQ      : 1 ≤ j < g、Q はスクロールの処理の呼び出し  →  hy(Q) ≤ 1   （第 48 ラウンド: 1 つの状態。hy は高さの上位バイト）
+injQ     : 1 ≤ j < g、Q はスクロールの処理の呼び出し  →  inj(Q) = 0   （第 48 ラウンド: 1 つの状態。inj はけがのタイマー）
 endKeep  : なくなった（第 46 ラウンド）。前は: 1 ≤ j, j + 1 < g  →  EndKeep(seq j)   （第 32 回: 1 つの状態、フレームの終わり）
            EndKeep(b) := side(b) ≤ 1 → lock(b) = 0 → thr ≤ pfs(b) → pfs(b) = (pixel16(b) − left16(b)) mod 256
            （第 32 回: side(seq j) ≤ 1 → pixel16(seq j) = pixel16(Rt)（Rt はスクロールの処理の戻りの命令）は定理: PushTimer.pix_end と posW、sideW。
@@ -164,7 +169,10 @@ sideW    : なくなった（第 37 回）。前は: 1 ≤ j < g、side(seq j) �
            （AreaRun.facts: ∀ n < ix g, FactsAt(all n)。パート f のフィールドから SideAcross.Run.factsK で出る。castleRow と合わせて NearW(R) → SideW(R) は
            SideAcross.near_sideA、定理 OnFrames.sideWAt）
 castleRow: なくなった（第 39 ラウンド）。もとは: 1 ≤ j < g、side(seq j) ≠ t₁₆、Q はスクロールの処理、R は Q からフレームの終わりまでの命令  →  CastleRow(R)   （第 36 回。第 38 ラウンド: AreaCastle.Good でない命令のあるフレームでだけ）。いまはそのようなどのフレームでも定理 OnFrames.castleRowAt
-areaW    : 1 ≤ j < g、Q はスクロールの処理、R は Q からフレームの終わりまでの命令  →  MissA(R): R での添え字かポインタを通した書き込みはエリアのデータのポインタのどちらのバイトも書かない   （第 39 ラウンド）
+areaW    : 1 ≤ j < g、Q はスクロールの処理、R は Q からフレームの終わりまでの命令  →  MissA(R) ∧ MissL(R) ∧ MissP(R)   （第 39 ラウンド: MissA。第 48 ラウンド: MissL、MissP）
+           MissA(R): R での添え字かポインタを通した書き込みはエリアのデータのポインタのどちらのバイトも書かない   （第 39 ラウンド）
+           MissL(R): それはスクロールのロックも hy も書かない
+           MissP(R): それは inj、マリオの画素、左の画素、pfs、横のタイマーのどれも書かず、STA Rel,Y でなければ Rel も書かない
            CastleRow(R) := pc(R) = CRendLoop → X(R) ≤ 10   （城の始めの行。城の行のループでの sideW のかわり）
            Resid(R) := （Resid₃₄(R) ∧ R の命令は STA (zp),Y）∨ CRendLoop ≤ pc(R) < ChkCFloor（城の行のループ）
            Resid₃₄(R) := AreaParserCore ≤ pc(R) < GetBlockBufferAddr（エリアの読み込みのコード）、または PlayerHeadCollision ≤ pc(R) < BlockObjectsCore（頭がブロックに当たるとき）
@@ -248,6 +256,8 @@ vert_of    : vertOK ∧ ctrlCheck ∧ OnFrames ∧ (∀ n < ix g, StartK(all n))
 | `rightRel`: 画面の外のビットのルーチンで、右端は左端 + 255 px（2¹⁶ を法として）で、左端のページは 255 でない（第 30 回） | 第 31 回: 定理 `OnFrames.relAll`（`RightEdge.scroll_rel`、右端の 2 バイトも追う `EdgeStep` の歩き、`Start.rightX`、`Start.rightP` から）と `OnFrames.pageAll`（`readAllP`: `PageOK` つきの `readAllB` の限り、`numbersCheck` のもう 1 つの数）。新しいフィールドはない。`guardE` が右端の 2 バイトを守る（[スクロールの処理での画面の右端](e-2-10-3-19-RightEdge-ja.md)） |
 | スクロールの処理からのすべての命令での `sideW`（第 32 回） | 第 33 回: 横のタイマーに届きうる書き込み（`PushTimer.NearW`）でだけ求める。ほかの命令は定理 `PushTimer.sideW_far`。タイマーが押し戻しの値で終わらない旗に触る前のどの数えるフレームでも求める（第 32 回: 高々 1 で、ロックが 0 で場所のバイトがしきい値以上のとき、最後のフレームは除く）: 各フレームではより少なく、より多くのフレームで求める（[横のタイマーに届きうる書き込み](e-2-10-3-22-SideNear-ja.md)）。第 34 回: そのような書き込みのうち、エリアの読み込みのコードと頭がブロックに当たるときのコードにあるものでだけ求め、ほかは定理 `SideRange.near_side`（[エリアの読み込みの外の、横のタイマーに届きうる書き込み](e-2-10-3-24-SideRange-ja.md)）。第 35 回: そこのポインタを通した書き込みと城の行のループの書き込みでだけ求め、ほかは定理 `SideLoop.near_side`（[エリアの読み込みのループの、横のタイマーに届きうる書き込み](e-2-10-3-25-SideLoop-ja.md)）。第 36 回: `SideAcross.FactsAt`（フレームの始まりのブロックのバッファの列と `SprDataOffset_Ctrl`、それへの添え字かポインタを通した書き込みがないこと）のないフレームでだけ求める。それがあればどの書き込みも定理 `SideAcross.near_sideA` で、城のループのかわりに新しいフィールド `castleRow`（城の始めの行は高々 10）を使う（[フレームをまたいで残る 2 つのバイトと城の始めの行、横のタイマーに届きうる書き込み](e-2-10-3-26-SideAcross-ja.md)）。第 37 回: なくなった: ルートのどのフレームも `FactsAt` を持つ（`AreaRun.facts`、パート f のフィールドから: `SideAcross.Run.factsK`）（[ルートでのパート f の 2 つのバイトの条件](e-2-10-3-27-SideFacts-ja.md)） |
 | `hstep` に従うフレームのあとで、スクロールの処理のあとで補正が走りマリオが左端から `256 − amt₁` px 以上右にいるところでの `Moves.stop`（第 45 ラウンド） | 第 46 ラウンド: `Moves` とフィールド `moves` とともになくなった。その場合は起きない（ポテンシャルの限り `OnFrames.phiAll`、`OnFrames.placeBound` を使う `OnFrames.stopAt`）。新しいもの: `placeAll`、`lockAll`（[`hstep` に従うフレームのあとでは、マリオが画面のずっと右にいるときに補正は走らない](e-2-10-3-36-StopParts-ja.md)） |
+| `placeAll`: PlaceB(seq j)（第 46 ラウンド） | 第 48 ラウンド: 定理 `OnFrames.placeAt`（`PlaceWalk.frame_place`）。新しいもの: フィールド `injQ`、`areaW` の `MissP`、`Numbers.placeC`（[操作中のフレームの終わりの位置のバイト](e-2-10-3-39-PlaceWalk-ja.md)） |
+| `lockAll`: lock(seq j) = 0（第 46 ラウンド） | 第 48 ラウンド: 定理 `OnFrames.lockAt`（`LockWalk.frame_lock`）。新しいもの: フィールド `hyQ`、`areaW` の `MissL`、`Numbers.lockC`（[スクロールの処理のあと、操作中のフレームはスクロールのロックを立てない](e-2-10-3-38-LockWalk-ja.md)） |
 | `endKeep`: thr ≤ pfs を仮定に持つ EndKeep(seq j)（第 32 回） | 第 46 ラウンド: フィールド `placeAll`（しきい値より下でも求める `PlaceB`）からの定理 `endKeep_of_placeB` |
 | 押し戻しのあるフレームでの `Moves.stop`: スクロールの処理で左端より右にいてフレームの終わりで横のタイマーが押し戻しの値、または始めで左端より左にいてそこでタイマーがその値（第 33 回） | 第 42 ラウンド: 前の場合でだけ求める。後の場合は定理 `OnFrames.stopB`（前のフレームは速さ 0 で終わる: `OnFrames.sideStop`、`SideBound.frame_side`。速さ 0 からの動きは高々 1 px: `Moves.moveQ`、`SideBound.v0_step`）。新しいフィールドはない（[横のタイマーは押し戻しの値より大きくならず、その値で終わるフレームは速さ 0 で終わる](e-2-10-3-31-SideBound-ja.md)）。第 43 ラウンド: スクロールの処理のあとで補正を走らせるか、マリオを動かした押し戻しの呼び出しのあとでもう一度押し戻しを走らせるフレームでだけ求める（`PushCancel.Undo`）。スクロールの処理の位置で横のタイマーが押し戻しの値で終わるフレームはそうなる（`OnFrames.cancelAt`）。新しいフィールドはない（[押し戻しをそのフレームで打ち消せるのは、補正か 2 度目の押し戻しだけ](e-2-10-3-32-PushCancel-ja.md)）。第 44 ラウンド: スクロールの処理で画面の右の 16 px かその先にいて補正が走るとき（`OnFrames.clampFarAt`）か、マリオを動かした押し戻しのあとで足場との横の当たりから押し戻しがもう一度走るとき（`OnFrames.cancelAtP`）だけ求める。新しいフィールドはない（[1-1-e-2-10-3-33](e-2-10-3-33-ClampPlace-ja.md)、[1-1-e-2-10-3-34](e-2-10-3-34-PushPlatform-ja.md)）。第 45 ラウンド: スクロールの処理で画面の右の 16 px かその先にいて補正が走るときだけ（`PlatformOff.UndoF`）求める。新しい 1 命令のフィールド `platNo` を使う（`OnFrames.cancelAtZ`）。また前のフレームがどれも `hstep` に従うときだけ求める（[1-1-e-2-10-3-35](e-2-10-3-35-PlatformOff-ja.md)） |
 | スクロールの処理で彼が画面の左端より右にいるか、フレームが左端より左で始まるときの `Moves.stop`（第 32 回） | 第 33 回: 押し戻しのあるフレームでだけ求める: スクロールの処理で端より右で終わりでタイマーが押し戻しの値、または始めで端より左でそこでタイマーがその値。ほかのフレームは定理 `OnFrames.stopRight`（`StopClamp.stop_clamp`、`PushTimer.pix_end` の速さの歩き、`ClampSide.clamp_end` の速さ、確認 `ClampSide.rightAmt`）、`OnFrames.noStopRight`（`EdgeStep.NearX` で）、`OnFrames.leftEnd`。新しいフィールドはない（[補正が止めるフレームは画面の左端で終わる](e-2-10-3-23-StopClamp-ja.md)） |

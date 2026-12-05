@@ -90,31 +90,46 @@ theorem bNoW_at (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nChec
       · obtain ⟨h1, h2, h3⟩ := PoleErase.of_not_asked ha
         exact absurd h2 (PoleErase.frames_erase_pre hcK (PoleNear.nCheck_e hcN) Fr hs0 h0 hn (hcb n hn) (hrd n hn) h3 k h1 hf)
     · by_cases hh : PoleHead.ResidH sy m0 (Fr.all n) (Fr.inp n) k
-      · obtain ⟨h1, h2, h3, h4⟩ := PoleUpd.of_not_residU hh hu
+      · obtain ⟨h1, h2, h3, h5, h4⟩ := PoleUpd.of_not_residU hh hu
         obtain ⟨hv1, _, _⟩ := PoleUpd.dCheck_v (PoleNear.nCheck_d hcN)
+        obtain ⟨he1, _, _, _, _⟩ := PoleUpd.dCheck_e (PoleNear.nCheck_d hcN)
         have hr' : PoleUpd.residU (PoleUpd.upOf sy m0) (trace (Fr.all n) (Fr.inp n) k).pc (PipeWrites.opAt (trace (Fr.all n) (Fr.inp n) k)) = false := by
-          rcases h1 with h1 | h1 <;> rw [h1] <;> simp [PoleUpd.residU]
-        refine (hU n hn h2).2 k h4 hf hpc hr' ?_
-        rcases h3 with h3 | h3
-        · exact Or.inl (by rw [h3]; exact hv1)
-        · exact Or.inr h3
+          rcases h1 with h1 | h1 | h1 <;> rw [h1] <;> simp [PoleUpd.residU]
+        refine (hU n hn h2).2 k h4 hf hpc hr' ?_ ?_
+        · rcases h3 with h3 | h3 | h3
+          · exact Or.inl (by rw [h3]; exact hv1)
+          · exact Or.inl (by rw [h3]; exact he1)
+          · exact Or.inr h3
+        · by_cases he : (trace (Fr.all n) (Fr.inp n) k).pc = (PoleUpd.upOf sy m0).eSt
+          · exact Or.inr (h5 he)
+          · exact Or.inl he
       · obtain ⟨h1, h2, h3⟩ := PoleHead.of_not_residH hr hh
         obtain ⟨_, hne1, hne2, _⟩ := PoleUpd.dCheck_parts (PoleNear.nCheck_d hcN)
-        have hp : (trace (Fr.all n) (Fr.inp n) k).pc ≠ (PoleUpd.upOf sy m0).st := by
-          intro e
-          have hb' : PoleNear.residB (PoleNear.nearOf sy m0) (trace (Fr.all n) (Fr.inp n) k).pc
-              (PipeWrites.opAt (trace (Fr.all n) (Fr.inp n) k)) = true := hr
-          have h1' : PoleHead.residH (PoleHead.hpOf sy m0) [] (trace (Fr.all n) (Fr.inp n) k).pc
-              (PipeWrites.opAt (trace (Fr.all n) (Fr.inp n) k)) = false := h1
-          have hb'' : PoleNear.residB (PoleHead.hpOf sy m0).near (trace (Fr.all n) (Fr.inp n) k).pc
-              (PipeWrites.opAt (trace (Fr.all n) (Fr.inp n) k)) = true := hb'
-          rw [e] at h1' hb''
+        obtain ⟨_, _, hne3, hne4, _⟩ := PoleUpd.dCheck_e (PoleNear.nCheck_d hcN)
+        have hb' : PoleNear.residB (PoleNear.nearOf sy m0) (trace (Fr.all n) (Fr.inp n) k).pc
+            (PipeWrites.opAt (trace (Fr.all n) (Fr.inp n) k)) = true := hr
+        have h1' : PoleHead.residH (PoleHead.hpOf sy m0) [] (trace (Fr.all n) (Fr.inp n) k).pc
+            (PipeWrites.opAt (trace (Fr.all n) (Fr.inp n) k)) = false := h1
+        have hb'' : PoleNear.residB (PoleHead.hpOf sy m0).near (trace (Fr.all n) (Fr.inp n) k).pc
+            (PipeWrites.opAt (trace (Fr.all n) (Fr.inp n) k)) = true := hb'
+        have hhd : (trace (Fr.all n) (Fr.inp n) k).pc = (PoleHead.hpOf sy m0).hSt ∨ (trace (Fr.all n) (Fr.inp n) k).pc = (PoleHead.hpOf sy m0).tSt := by
           simp only [PoleHead.residH, hb'', Bool.true_and, Bool.and_eq_false_iff, bne_eq_false_iff_eq, List.contains_nil, Bool.not_false,
             Bool.and_true] at h1'
-          rcases h1' with h1' | h1'
+          exact h1'
+        have hp : (trace (Fr.all n) (Fr.inp n) k).pc ≠ (PoleUpd.upOf sy m0).st := by
+          intro e
+          rw [e] at hhd
+          rcases hhd with h1' | h1'
           · exact hne1 h1'
           · exact hne2 h1'
-        exact (hU n hn h2).2 k h3 hf hpc (by show (PoleHead.residH (PoleHead.hpOf sy m0) [] _ _ && _ && _) = false; rw [h1]; rfl) (Or.inl hp)
+        have hpE : (trace (Fr.all n) (Fr.inp n) k).pc ≠ (PoleUpd.upOf sy m0).eSt := by
+          intro e
+          rw [e] at hhd
+          rcases hhd with h1' | h1'
+          · exact hne3 h1'
+          · exact hne4 h1'
+        exact (hU n hn h2).2 k h3 hf hpc (by show (PoleHead.residH (PoleHead.hpOf sy m0) [] _ _ && _ && _ && _) = false; rw [h1]; rfl) (Or.inl hp)
+          (Or.inl hpE)
   · exact PoleUncut.uncut_frames hcK (PoleNear.nCheck_u hcN) Fr hs0 h0 n hn k hf hpc hr
 
 /-- **The same, from the field `bKeep` away from the updater's store on frames that start with `PoleOffset.InvS`, before the frame's first store of the routine,
@@ -139,7 +154,7 @@ theorem bNoW_I (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck
   refine bNoW_at hcK hcN Fr hs0 h0 hkb hcb hrd hn k (fun hu ha => ?_) hf hpc
   by_cases hq : (trace (Fr.all n) (Fr.inp n) k).pc = (PoleUpd.upOf sy m0).st ∧ PoleOffset.InvS sy m0 (Fr.all n) ∧
       ∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false
-  · exact absurd (hI hq.1 hq.2.2) (PoleUpd.notInv_of_residU hu hq.1 hq.2.1 hq.2.2)
+  · exact absurd (hI hq.1 hq.2.2) (PoleUpd.notInv_of_residU (PoleUpd.dCheck_e (PoleNear.nCheck_d hcN)).1 hu hq.1 hq.2.1 hq.2.2)
   · exact hb3 n hn k hu hq ha
 
 /-! ## One frame: `InvU` and `B` together -/

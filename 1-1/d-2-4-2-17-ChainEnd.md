@@ -74,6 +74,8 @@ A proof would need where the player's seven collision points are on four frames 
 
 The rows of the time of the first change know the first buffer at the room's first control: all 14,224 states with control know the control at 0 and a pattern of `L` (the game timer's record, offset 6). So the room's first frame is in the class of `L` too. The check needs the rows of the first change, which `recCheckB` does not see; it would go into a check of `BufferControl` or a new field of `Route.RoomChecks`. Not done in this round.
 
+Round 47: the check is `FirstClass.firstCheck`, and the route asks `roomLateU`, `roomReads` only on `U₅` (`U₄` without the room's first frame; `FirstClass.loop_sites_first`; [The room's first frame in a class of the records](d-2-4-2-18-FirstClass.md)).
+
 ## What is not proved
 
 * `roomOff₆` (unchanged): `Off` on a chain's third frame after a coin taken in that frame, and on a chain's fourth frame and later.

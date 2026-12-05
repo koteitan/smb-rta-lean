@@ -1433,7 +1433,11 @@ structure Run (sy : Syms) (m0 b : Machine) (vs : List Jump.VS) (B : Box) (T J Nc
   frame up to the touch's frame is such a frame (`Run.askedUNone`). It asks less than the round 44 field.
   Round 46 (`1-1/f-6-17-30-PoleEnemy.md`): not asked at the vine's store into the block buffers on a frame that starts with `PoleOffset.InvS`, before the
   frame's first store of the routine, the mode or the task by its address (`PoleUpd.ResidU` is narrower): the walk of `PoleUpd`, which now splits the vine's row
-  at its check, proves it. It asks less than the round 45 field -/
+  at its check, proves it. It asks less than the round 45 field.
+  Round 48 (`1-1/f-6-17-31-PoleEToBG.md`): not asked at `HandleEToBGCollision`'s store into the block buffers on a frame that starts with `PoleOffset.InvS`,
+  before the frame's first store of the routine, the mode or the task by its address, where its row `Y` is not the row of `B` in the second block buffer
+  (`PoleUpd.ResidU` is narrower; `PoleEToBG.asked_e`): the walk of `PoleUpd`, which now splits that row before the store and keeps bit 7 of the pointer's low
+  byte in its key, proves it (`PoleEToBG.e_frames`). It asks less than the round 46 field (`PoleEToBG.residU_le`) -/
   bKeep : ∀ n, n < FrameKeep.ixOf sy m0 S a keep.top g → ∀ k,
     PoleUpd.ResidU sy m0 (S.seq (a + n)) (S.inp (a + n)) k →
     PoleUpdRun.AskedU sy m0 (S.seq (a + n)) (S.inp (a + n)) k →

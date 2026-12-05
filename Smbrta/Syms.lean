@@ -231,6 +231,7 @@ structure Syms where
   KillVine : UInt16
   VRAM_Buffer1_Offset : UInt16
   VineObjOffset : UInt16
+  InjuryTimer : UInt16
   deriving Repr, Inhabited
 
 /-- every field with its name, in the order of `tools/smb-symbols.txt` -/
@@ -454,7 +455,8 @@ def Syms.fields : List (String × (Syms → UInt16)) := [
   ("CopyFToR", fun s => s.CopyFToR),
   ("KillVine", fun s => s.KillVine),
   ("VRAM_Buffer1_Offset", fun s => s.VRAM_Buffer1_Offset),
-  ("VineObjOffset", fun s => s.VineObjOffset)]
+  ("VineObjOffset", fun s => s.VineObjOffset),
+  ("InjuryTimer", fun s => s.InjuryTimer)]
 
 set_option maxRecDepth 100000 in
 /-- Parse a symbol file (`key value` per line, decimal). -/
@@ -688,6 +690,7 @@ def Syms.parse (text : String) : Except String Syms := do
     KillVine := ← get "KillVine"
     VRAM_Buffer1_Offset := ← get "VRAM_Buffer1_Offset"
     VineObjOffset := ← get "VineObjOffset"
+    InjuryTimer := ← get "InjuryTimer"
   }
 
 def Syms.load (path : String) : IO Syms := do

@@ -105,7 +105,7 @@ The checks of the brief (`pole-frame-check`, `pole-rule-check`, `pole-read-check
 ## What is not proved
 
 * `KeepU`: a store through an index or a pointer but the head's two saves does not write a saved byte (measured: never on the runs above). With it and `InvU` at control (`PoleUpdCtl.invU₀`), `bKeep` asks nothing at the updater's store up to the touch's first store of the routine, the mode or the task.
-* `bKeep` at the other places of `ResidU`: the stores of `ErACM`, the vine and `HandleEToBGCollision`; the head's two stores and the updater's store on a frame that does not start with `InvS` or after the frame's first store of the routine, the mode or the task by its address; the updater's store where the machine does not have `InvU`.
+* `bKeep` at the other places of `ResidU`: the stores of `ErACM`, the vine and `HandleEToBGCollision`; the head's two stores and the updater's store on a frame that does not start with `InvS` or after the frame's first store of the routine, the mode or the task by its address; the updater's store where the machine does not have `InvU`. (Round 48 narrows `bKeep` at `HandleEToBGCollision`'s store: [the blank block under an enemy misses the block buffer's column](f-6-17-31-PoleEToBG.md).)
 * `stairRow`, `coinBuf`, `readC`, `bufAll`, `keepB`: unchanged.
 
 `ErACM`'s store (the second goal of this round) was tried and is not proved. `ErACM` erases the cell that the coin's test read, with the pointer and the row of the last block buffer's routine; if the target were `B`, the test read `B` itself as a coin, but `B` is a column number below 32. Two walks were tried, and are not kept:

@@ -256,3 +256,5 @@ CopyFToR
 KillVine
 VRAM_Buffer1_Offset
 VineObjOffset
+# the injury timer, which the player's drawing routine reads (round 48, part e)
+InjuryTimer

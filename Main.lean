@@ -112,6 +112,7 @@ import Theorems.CollideKeep
 import Theorems.UpClean
 import Theorems.ClampSide
 import Theorems.PoleStrict
+import Theorems.FirstClass
 
 open Smbrta
 
@@ -6239,9 +6240,22 @@ the move only left of the mouth's left end -/
 theorem buffer_coin_check : BufferCoin.coinCheck sy screenNames ctx = true := by native_decide
 ")
 
+/-- round 47: the private file of `FirstClass`: the check over the rows of the time of the first change with the patterns `recL0` -/
+def genFirstClass (dir : String) : IO Unit :=
+  IO.FS.writeFile s!"{dir}/FirstClass.lean" ("import Proof.RoomPause\nimport Theorems.FirstClass\n" ++ s!"/-! {privateNote} -/\n" ++ "
+open Smbrta Smbrta.Rom
+set_option maxHeartbeats 0
+
+/-- round 47: every state with control in the rows of the time of the first change knows the control of the screen's buffers at 0 and a pattern of `recL0`
+(`FirstClass.firstCheck`, for `FirstClass.first_pat`) -/
+theorem first_class_check : FirstClass.firstCheck sy pipeBoundNames pipeEndData (PipeTransition.entry ctx) screenNames recL0 = true := by native_decide
+")
+
 /-- round 27: the private file of `SiteParts` (1-1-d-2-4-2-1): the walk of `RoomMusic` with its table `musicTab` (of `Proof.RoomPause`), the control of the
 screen's buffers known at 0 and at 6, and the checks of `SiteParts` at each state -/
 def genSiteMusic (dir : String) : IO Unit := do
+  -- round 47: the check of `FirstClass` with `recL0`, which `buffer_music` takes
+  genFirstClass dir
   -- round 30: the four walks of `LoopTime.recCheckB` in four files, which lake builds at the same time; round 38: walk (iii) in two halves (3 and 5);
   -- round 42: walk (iii) ends in `recL0` or `recM6` (halves of two patterns each), the walk (vii) from `recM6` (6) and the walk (vi) in three parts (7, 8, 9);
   -- round 44: no walk (vii): the walk (vi) from all of `recM6` into `recL0` or `recN6`, and the walk (viii) from `recN6` with `Off` where the control is not 6;
@@ -6270,7 +6284,7 @@ theorem buffer_walk" ++ k ++ " : " ++ c ++ " = true := by native_decide
   let imps := String.join ((["1", "2", "3", "4", "5"] ++ w6.map (·.1) ++ w8.map (·.1)).map fun k => "import Proof.SiteMusic" ++ k ++ "\n")
   let c6 := chain "LoopTime.walk6H_succ" "LoopTime.walk6H_zero" (w6.map (·.1))
   let c8 := chain "LoopTime.walk8H_succ" "LoopTime.walk8H_zero" (w8.map (·.1))
-  IO.FS.writeFile s!"{dir}/SiteMusic.lean" ("import Proof.RoomPause\n" ++ imps ++ "import Theorems.LoopTime\n" ++ s!"/-! {privateNote} -/\n" ++ "
+  IO.FS.writeFile s!"{dir}/SiteMusic.lean" ("import Proof.RoomPause\nimport Proof.FirstClass\n" ++ imps ++ "import Theorems.LoopTime\n" ++ s!"/-! {privateNote} -/\n" ++ "
 open Smbrta Smbrta.Rom
 set_option maxHeartbeats 0
 
@@ -6287,9 +6301,9 @@ theorem buffer_records_check : LoopTime.recCheckB sy screenNames ctx musicTab re
 
 /-- the facts of `RoomMusic` and the check, with the same table -/
 theorem buffer_music : ∃ T L₀ L₆, RoomMusic.Facts sy ctx pipeBoundNames pipeEndData (SideChangeEnd.refs2 sideBoundNames sideEndNames (SideTransition.entry ctx)) screenNames T ∧
-    LoopTime.recCheckB sy screenNames ctx T L₀ L₆ = true :=
+    LoopTime.recCheckB sy screenNames ctx T L₀ L₆ = true ∧ FirstClass.firstCheck sy pipeBoundNames pipeEndData (PipeTransition.entry ctx) screenNames L₀ = true :=
   ⟨musicTab, recL0, (recL6, recM6, recN6), RoomMusic.factsOf room_music_walk (RoomMusic.startBoth_parts room_starts).2 room_music_derive room_music_refs room_music_rt room_music_bit,
-    buffer_records_check⟩
+    buffer_records_check, first_class_check⟩
 ")
 
 /-- round 25: the private file of `BufferEnd`: the walks from the control of the screen's buffers at 0 and at 6 -/
@@ -15428,6 +15442,13 @@ structure ParserRep46 where
   vN : Nat := 0
   askN : Nat := 0
   askBad : Nat := 0
+  /-- round 48: `HandleEToBGCollision`'s stores into the block buffers (`PoleUpd.UP.eSt`), of them with `Y` the row of `B` in the second block buffer; the
+  stores where the round 48 `bKeep` is asked (the round 46 places but that store on a frame that starts with `InvS`, before the frame's first store of the
+  routine, the mode or the task, where `Y` is not that row), of them with `BcR` false -/
+  eN : Nat := 0
+  eRow : Nat := 0
+  a48N : Nat := 0
+  a48Bad : Nat := 0
   deriving Inhabited
 
 /-- round 45 (PoleUpdRun), in control above ground, up to each frame's first store of the routine, the mode or the task by its address (that store
@@ -15701,7 +15722,7 @@ def ParserRep.bad35 (r : ParserRep) : Nat := r.ctlIdxA + r.readOutA + r.readCoin
   r.bInvBadA + r.bcRBadA + r.storeRingBad + r.residBad + r.storeNoW + r.invSBad + r.off37Bad + r.stairBadA + r.off38Bad + r.afterCtlBad +
   r.flBad + r.flFBad + r.flP3D + r.flCLBad + r.r42.headBad + r.r42.askBad + r.r42.r43.askBad + r.r42.r43.r44.kaBad + r.r42.r43.r44.askEBad + r.r42.r43.r44.mapBad +
   r.r42.r43.r44.r45.cbBad + r.r42.r43.r44.r45.rcBad + r.r42.r43.r44.r45.eraPreMap + r.r42.r43.r44.r45.ubBad + r.r42.r43.r44.r45.askBad + r.r42.r43.r44.r45.kaBad +
-  r.r42.r43.r44.r45.r46.cBad + r.r42.r43.r44.r45.r46.kaBad + r.r42.r43.r44.r45.r46.slBad + r.r42.r43.r44.r45.r46.askBad
+  r.r42.r43.r44.r45.r46.cBad + r.r42.r43.r44.r45.r46.kaBad + r.r42.r43.r44.r45.r46.slBad + r.r42.r43.r44.r45.r46.askBad + r.r42.r43.r44.r45.r46.a48Bad
 
 def ParserRep.show (r : ParserRep) : String :=
   s!"frames that start in control {r.frames}; values of 16·col + 16·p(N) + S − edge (value, frames) {r.vals}; block buffer's column ≠ the parser's column mod 32 on {r.bcolBad} frames; stores of a pole's tile into the block buffers {r.tileStores}, parser's column minus the pole's column at them (px) {r.tileDiffs}" ++
@@ -15726,7 +15747,8 @@ def ParserRep.show (r : ParserRep) : String :=
   s!"\n  round 42 (PoleHead): head's stores (PlayerHeadCollision's and CheckTopOfBlock's) above ground {r.r42.headN}, of them on a frame without InvS {r.r42.headNoS}, after the frame's first store of the routine, the mode or the task {r.r42.headAfter}, with BcR false {r.r42.headBad}; stores where the narrowed bKeep is asked (ResidH) {r.r42.askN}, false there {r.r42.askBad}; CheckTopOfBlock's stores {r.r42.topN}, (size, crouching flag) there {r.r42.topVals}" ++
   s!"\n  round 43 (PoleUpd): frame starts above ground {r.r42.r43.framesA}, without InvU {r.r42.r43.invBad}; saved rows there {r.r42.r43.rowVals.mergeSort}, saved low bytes {r.r42.r43.lowVals.mergeSort}; writes of the saved bytes {r.r42.r43.wrN}, (place, byte, value) {r.r42.r43.wr.reverse}; the updater's stores {r.r42.r43.updN}, BcR false {r.r42.r43.updBad}, on a frame without InvU {r.r42.r43.updNoU}, after the first store of the routine, the mode or the task {r.r42.r43.updAfter}, (low byte, row) {r.r42.r43.updVals}; stores where the narrowed bKeep is asked (ResidU) {r.r42.r43.askN}, false there {r.r42.r43.askBad}\n  round 44 (PoleSaved): stores of KeepA (absolute address and an index, not settled by farStore, not a save) {r.r42.r43.r44.kaN}, writing a saved byte {r.r42.r43.r44.kaBad}, at {r.r42.r43.r44.kaPcs.length} places {r.r42.r43.r44.kaPcs.mergeSort}\n  round 44 (PoleErase): frame starts above ground {r.r42.r43.r44.frA}, without the coin's map {r.r42.r43.r44.mapBad}; stores of ErACM above ground {r.r42.r43.r44.eraN}, on a frame that starts with the map {r.r42.r43.r44.eraMap}; stores where the narrowed bKeep is asked (ResidU, Asked) {r.r42.r43.r44.askE}, false there {r.r42.r43.r44.askEBad}" ++
   s!"\n  round 45 (PoleUpdRun): instructions up to each frame's first store of the routine, the mode or the task {r.r42.r43.r44.r45.preN}, of them on frames with such a store {r.r42.r43.r44.r45.preT}; BufV of the coin's places false there {r.r42.r43.r44.r45.cbBad} (on frames with such a store {r.r42.r43.r44.r45.cbBadT}), ReadC false there {r.r42.r43.r44.r45.rcBad} (on frames with such a store {r.r42.r43.r44.r45.rcBadT}); stores of ErACM there {r.r42.r43.r44.r45.eraPre}, on a frame that starts with the coin's map {r.r42.r43.r44.r45.eraPreMap}; frame starts without InvU or without BInv {r.r42.r43.r44.r45.ubBad}; the updater's stores where AskedU holds {r.r42.r43.r44.r45.updAskU}; stores where the round 45 bKeep is asked (ResidU, AskedU, Asked) {r.r42.r43.r44.r45.askN}, BcR false there {r.r42.r43.r44.r45.askBad}; stores of the field keepA {r.r42.r43.r44.r45.kaN}, writing a saved byte {r.r42.r43.r44.r45.kaBad}" ++
-  s!"\n  round 46 (PoleEnemy): frame starts above ground without the player's number 0 {r.r42.r43.r44.r45.r46.cBad}; stores where the round 46 keepA is asked (AskA) {r.r42.r43.r44.r45.r46.kaN}, writing a saved byte {r.r42.r43.r44.r45.r46.kaBad}, of them at the stores of resAt {r.r42.r43.r44.r45.r46.resN}; visits of the four places of SlotsOK {r.r42.r43.r44.r45.r46.slN}, SlotsOK false {r.r42.r43.r44.r45.r46.slBad}; the first screen buffer's offset at frame starts above ground: largest {r.r42.r43.r44.r45.r46.o1Max}; frame starts above ground with the control byte 6 {r.r42.r43.r44.r45.r46.c6}; largest index at the stores of resAt {r.r42.r43.r44.r45.r46.ixMax}; the second buffer's offset at frame starts above ground: largest {r.r42.r43.r44.r45.r46.o2Max}, not 0 with the control byte not 6 {r.r42.r43.r44.r45.r46.o2Bad}; the vine's stores into the block buffers {r.r42.r43.r44.r45.r46.vN}; stores where the round 46 bKeep is asked {r.r42.r43.r44.r45.r46.askN}, BcR false there {r.r42.r43.r44.r45.r46.askBad}"
+  s!"\n  round 46 (PoleEnemy): frame starts above ground without the player's number 0 {r.r42.r43.r44.r45.r46.cBad}; stores where the round 46 keepA is asked (AskA) {r.r42.r43.r44.r45.r46.kaN}, writing a saved byte {r.r42.r43.r44.r45.r46.kaBad}, of them at the stores of resAt {r.r42.r43.r44.r45.r46.resN}; visits of the four places of SlotsOK {r.r42.r43.r44.r45.r46.slN}, SlotsOK false {r.r42.r43.r44.r45.r46.slBad}; the first screen buffer's offset at frame starts above ground: largest {r.r42.r43.r44.r45.r46.o1Max}; frame starts above ground with the control byte 6 {r.r42.r43.r44.r45.r46.c6}; largest index at the stores of resAt {r.r42.r43.r44.r45.r46.ixMax}; the second buffer's offset at frame starts above ground: largest {r.r42.r43.r44.r45.r46.o2Max}, not 0 with the control byte not 6 {r.r42.r43.r44.r45.r46.o2Bad}; the vine's stores into the block buffers {r.r42.r43.r44.r45.r46.vN}; stores where the round 46 bKeep is asked {r.r42.r43.r44.r45.r46.askN}, BcR false there {r.r42.r43.r44.r45.r46.askBad}" ++
+  s!"\n  round 48 (PoleUpd): HandleEToBGCollision's stores into the block buffers {r.r42.r43.r44.r45.r46.eN}, of them with Y the row of B {r.r42.r43.r44.r45.r46.eRow}; stores where the round 48 bKeep is asked {r.r42.r43.r44.r45.r46.a48N}, BcR false there {r.r42.r43.r44.r45.r46.a48Bad}"
 
 /-- round 46: update the counters of `ParserRep46` -/
 def ParserRep.up46 (r : ParserRep) (f : ParserRep46 → ParserRep46) : ParserRep :=
@@ -15947,6 +15969,12 @@ def parserScanFrame (sy : Syms) (m0 : Machine) (m : Machine) (pad : UInt8) (r0 :
         let isV := c.pc == UP.vSt
         let ask46 := ask45 && !(isV && invS0 && !ctlB)
         r := r.up46 fun q => { q with vN := q.vN + (if isV then 1 else 0), askN := q.askN + (if ask46 then 1 else 0), askBad := q.askBad + (if ask46 then bad else 0) }
+        -- round 48: HandleEToBGCollision's store, not asked on a frame that starts with InvS, before the frame's first store of the routine, the mode or the
+        -- task, where Y is not the row of B
+        let isE := c.pc == UP.eSt
+        let rowE := c.y.toNat == UP.rowB
+        let ask48 := ask46 && !(isE && invS0 && !ctlB && !rowE)
+        r := r.up46 fun q => { q with eN := q.eN + (if isE then 1 else 0), eRow := q.eRow + (if isE && rowE then 1 else 0), a48N := q.a48N + (if ask48 then 1 else 0), a48Bad := q.a48Bad + (if ask48 then bad else 0) }
       if above && c.pc == topSt then
         let sv := ((c.ram.get! HP.psI).toNat, (c.ram.get! HP.csI).toNat)
         r := { r with r42 := { r.r42 with topN := r.r42.topN + 1, topVals := if r.r42.topVals.contains sv then r.r42.topVals else sv :: r.r42.topVals } }
@@ -16767,6 +16795,8 @@ def poleUpdCmd (sy : Syms) (romPath : String) (what : String) (ex : List Nat) : 
   let S := FrameKeep.spotOf sy m0
   let G := PoleOffset.guardO sy m0
   IO.println s!"places: updater's store {U.st.toNat}, its loads {U.ldL.toNat} {U.ldY.toNat}, saved low bytes {U.lI}, saved rows {U.yI}, allowed rows {U.rows} low bytes {U.lows}, the head's saves {U.sY.toNat} {U.sL.toNat}, head's store {P.hSt.toNat}, CheckTopOfBlock's store {P.tSt.toNat}, B {P.near.bI}"
+  -- round 48: HandleEToBGCollision's store and the split before it
+  IO.println s!"round 48: HandleEToBGCollision's store {U.eSt.toNat} (opcode {(E.prg.get! (U.eSt &&& E.mask).toNat).toNat}), the split before it {U.eLd.toNat} (opcode {(E.prg.get! (U.eLd &&& E.mask).toNat).toNat}), the pointer's zero page byte {U.eZ}, the row of B in the second block buffer {U.rowB}"
   flush
   let t0 ← IO.monoMsNow
   if what == "places" then return 0
@@ -17151,6 +17181,73 @@ def poleEnemyCmd (sy : Syms) (romPath : String) (what : String) : IO UInt32 := d
     IO.println "pole-keep enemy check | pole-keep enemy places"
     return 2
 
+/-- round 48 (goal 2, a probe, no part of the proof): `pole-keep enemy idprobe SPLITS WATCH BAD`: the walk of `PoleEnemy` without its four slot splits, with
+`A` split at the pcs of `SPLITS` (`pc:v/v/...`, given on the command line) into its values but the listed ones (what a one-state invariant on the enemies'
+ids would give at the enemies' dispatches), failing at the four places of `PoleEnemy.SlotsOK` and at each store that may write one of the bytes `WATCH`
+(`lo/n`) unless every target that the state allows misses them or no allowed value of the stored register is in `BAD` (`v/v/...`); prints the failing places
+and the registers there -/
+def poleIdProbe (sy : Syms) (romPath : String) (splits watch bad : String) : IO UInt32 := do
+  let m0 := smb11Start sy (← loadCart romPath)
+  let E := PipeEntryRule.envOf m0
+  let U := PoleUpd.upOf sy m0
+  let S := FrameKeep.spotOf sy m0
+  let G := PoleEnemy.guardC sy m0
+  let ops := (TaintRun.aRows E).toArray
+  let t0 ← IO.monoMsNow
+  let spl : List (Nat × List Nat) := (splits.splitOn ",").filterMap fun w =>
+    match w.splitOn ":" with
+    | [p, vs] => p.toNat?.map fun pc => (pc, (vs.splitOn "/").filterMap String.toNat?)
+    | _ => none
+  let (wlo, wn) := match (watch.splitOn "/").filterMap String.toNat? with
+    | [a, b] => (a, b)
+    | _ => (0, 0)
+  let badV := (bad.splitOn "/").filterMap String.toNat?
+  let P := PoleEnemy.slotOf sy m0
+  let places := [P.bal, P.dupY, P.dupX, P.vine]
+  let sp : TaintRun.AS → List TaintRun.AS := fun A =>
+    match spl.lookup A.pc.toNat with
+    | some ex =>
+      -- only the values below the length of the jump table after this `JSR` (`CleanK`'s bound at the jump routine)
+      let lim := (G.jumps.lookup (A.pc.toNat + 3)).getD 256
+      ((SideRange.valsIn A.a 0 255).filter fun v => !ex.contains v.toNat && decide (v.toNat < lim)).map fun v => { A with a := TaintRun.AB.known v }
+    | none => PoleUpd.spU sy U E A
+  -- a store through the zero page and `X` misses the byte `s` when every target that the state allows misses it (`missT` does not look at these targets)
+  let zpMiss : Nat → TaintRun.AS → Bool := fun s A =>
+    PoleKeepFar.zpXOps.contains (SideRange.opA E A) && (SideRange.valsIn A.x 0 255).all fun v => ((SideRange.zop E A) + v).toNat != s
+  -- no value of the stored register that the state allows is a bad id (`STA` stores `A`, `STY` stores `Y`; `INC`, `DEC`, `ROR` are not accepted)
+  let valOK : TaintRun.AS → Bool := fun A =>
+    let op := SideRange.opA E A
+    let b := if op == 0x94 then A.y else A.a
+    [0x95, 0x94, 0x9D, 0x99, 0x91].contains op && (SideRange.valsIn b 0 255).all fun v => !badV.contains v.toNat
+  let watchOK : TaintRun.AS → Bool := fun A =>
+    (List.range wn).all fun j => PoleNear.missT (wlo + j) E A || zpMiss (wlo + j) A || valOK A
+  let ok : TaintRun.AS → Bool := fun A =>
+    PoleEnemy.okA sy S G E ops U A && !places.contains A.pc &&
+      (!(!A.nmi && decide (0x8000 ≤ A.pc) && PushTimer.wOps.contains (SideRange.opA E A)) || watchOK A)
+  let key := PoleEnemy.keyA sy (PoleNear.shufE sy m0) U.H S G
+  let keep := SideRange.zKeep ++ [U.H.psI, U.H.csI]
+  let X := [PoleEnemy.startC sy m0 false, PoleEnemy.startC sy m0 true].foldl (SideRange.routeB S G keep key) {}
+  let T ← IO.lazyPure fun _ => (SideAcross.searchI S G E key ops sp ok (FrameKeep.ctlI sy) keep SideRange.zKeep
+    [(PoleOffset.sI sy m0, 0xFE), (PoleEnemy.cI sy m0, 0xFF)] SideRange.wLim 1000000000 { P := { X } }).1
+  let R := T.P
+  IO.println s!"id probe (splits {spl}, watch {wlo}+{wn}, bad {badV}): table {R.X.done.size} keys, steps {R.X.steps}, fails {R.X.fails}, {(← IO.monoMsNow) - t0} ms"
+  IO.println s!"fail pcs: {(R.X.failPcs.toList.mergeSort fun a b => a.1 ≤ b.1)}"
+  IO.println s!"the four places of SlotsOK: {places.map (·.toNat)}; jump table lengths after the split pcs: {spl.map fun (pc, _) => (pc, G.jumps.lookup (pc + 3))}"
+  let atPl := R.failAt.toList.filter fun (_, A) => places.contains A.pc
+  let wF := R.failAt.toList.filter fun (_, A) => !places.contains A.pc && PoleEnemy.okA sy S G E ops U A && !watchOK A
+  let oF := R.failAt.toList.filter fun (_, A) => !places.contains A.pc && !PoleEnemy.okA sy S G E ops U A
+  let pcsOf := fun (l : List (Nat × TaintRun.AS)) => (l.map fun (_, A) => A.pc.toNat).eraseDups.mergeSort
+  IO.println s!"fails at the four places {atPl.length} at {pcsOf atPl}; at the watched stores {wF.length} at {(pcsOf wF).length} places {pcsOf wF}; okA false {oF.length} at {pcsOf oF}"
+  let mut seen : Std.HashMap Nat (List String) := {}
+  for (_, A) in R.failAt do
+    let l := seen.getD A.pc.toNat []
+    let v := s!"A {nearAbS A.a} X {nearAbS A.x} Y {nearAbS A.y} okA {PoleEnemy.okA sy S G E ops U A} watch {watchOK A}"
+    if l.length < 4 && !l.contains v then seen := seen.insert A.pc.toNat (v :: l)
+  for (pc, l) in seen.toList.mergeSort (fun a b => a.1 ≤ b.1) do
+    IO.println s!"  pc {pc} op {(E.prg.get! (pc.toUInt16 &&& E.mask).toNat).toNat}: {l.reverse}"
+  (← IO.getStdout).flush
+  return if R.X.fails == 0 then 0 else 1
+
 /-- the commands `pole-keep check FM2 [N]`, `pole-keep search` and `pole-keep parser FM2 [N]` (outside the main match, which is at the C compiler's nesting limit) -/
 def poleKeepCmd (sy : Syms) (rom : String) : List String → IO UInt32
   | ["floor", what] => poleFloorCmd sy rom what
@@ -17158,6 +17255,7 @@ def poleKeepCmd (sy : Syms) (rom : String) : List String → IO UInt32
   | ["head", what] => poleHeadCmd sy rom what []
   | ["upd", what] => poleUpdCmd sy rom what []
   | ["enemy", what] => poleEnemyCmd sy rom what
+  | ["enemy", "idprobe", splits, watch, bad] => poleIdProbe sy rom splits watch bad
   | ["saved", "probe"] => poleSavedProbe sy rom [] 40
   | ["saved", "probe", ex] => poleSavedProbe sy rom ((ex.splitOn ",").filterMap String.toNat?) 40
   | ["saved", "probe2", mode] => poleSavedProbe2 sy rom mode []
@@ -18626,9 +18724,20 @@ structure FramesCount where
   lockAllN : Nat := 0
   phiOverN : Nat := 0
   phi8Max : Int := -100000
+  /-- round 48 (FAILS): counted frames in control where from the scroll handler's call on a store through an index or a pointer writes the scroll lock or the
+  high byte of his height (`LockWalk.MissL`, the second half of the field `areaW`), and where at a scroll handler's call that high byte is more than 1 (the field
+  `hyQ`); `lockAll` is now the theorem `OnFrames.lockAt` (counted as before in `lockAllN`) -/
+  lockWN : Nat := 0
+  hyQN : Nat := 0
+  /-- round 48 (FAILS): counted frames in control with the injury timer not 0 at a scroll handler's call (the field `injQ`; then the drawing routine skips the
+  store of the place byte on odd frames), and where from the scroll handler's call on a store through an index or a pointer writes a byte that
+  `PlaceWalk.MissP` protects (the third part of the field `areaW`); `placeAll` is now the theorem `OnFrames.placeAt` (counted in `placeAllN`, with the place byte
+  against pixel − left at the end, `PlaceWalk.placeEndB`) -/
+  injN : Nat := 0
+  placeWN : Nat := 0
 
 def FramesCount.bad (c : FramesCount) : Nat := c.lagMoved + c.one + c.mid + c.move + c.gain + c.impV + c.impF + c.impP + c.boxBad + c.ends + c.movesBad + c.boxM +
-  c.lagArr + c.endPaused + c.spare + c.lagUnpaused + c.areaMoved + c.placeAllN + c.lockAllN
+  c.lagArr + c.endPaused + c.spare + c.lagUnpaused + c.areaMoved + c.placeAllN + c.lockAllN + c.lockWN + c.hyQN + c.injN + c.placeWN
 
 /-- the instructions of the frame of `m` with the pad `pad` that do not meet `CtrlKeep.Spare` -/
 def spareHits (sy : Syms) (m0 m : Machine) (pad : UInt8) : Nat := Id.run do
@@ -18642,7 +18751,7 @@ def spareHits (sy : Syms) (m0 m : Machine) (pad : UInt8) : Nat := Id.run do
   return n
 
 def FramesCount.str (c : FramesCount) : String :=
-  s!"frames {c.frames} (not in control {c.noCtl}, lag {c.lag}, moved on a lag frame {c.lagMoved}, not clean {c.unclean}); FAILS: OneFrame {c.one}, mid {c.mid}, `Frame` move {c.move} gain {c.gain} impedeV {c.impV} impedeF {c.impF} impedeP {c.impP}; kinds: quiet {c.quiet}, block of Left {c.blockL}, hit {c.hit}, mask stop {c.maskStop}; P' held at the edge {c.clamp}; a hit moving right with no push: largest v₂ {c.edgeV}; frames before J {c.boxN}, FAILS {c.boxBad}; OnFrames: Moves {c.moves}, masked {c.masked}, FAILS: end {c.ends}, Moves {c.movesBad} {c.why}, box from the scroll handler {c.boxM}; input at the routine not that of the two ends {c.inDiff}; masked at the mover: the model's speed {c.maskSame}, the speed 0 {c.maskZero}, not Pre ∧ Coll (so MaskStop) {c.maskStopNeed}; frames before J where a vertical byte changes after the scroll handler {c.vMid}; FAILS: lag frames at the player's routine {c.lagArr}, counted frames that end paused {c.endPaused}, frames with a store through an index to a byte of `spareI` {c.spare}, lag frames that end not paused {c.lagUnpaused}, frames that change the area's type, the swimming flag or the change of size {c.areaMoved}; round 28 (measured, not failures): frame starts against `NearM` {c.nearM}, frame starts with the side timer at most 1 and the place byte not pixel − left in [0, 256) {c.placeEq}; round 29 (measured): frames where `nearM` asks more than `NearA` {c.nearMore}; round 35 (measured): frames that come to a store of `SideLoop.Resid` {c.residN}; round 36 (measured): frames without `SideAcross.FactsAt` {c.factsN}; round 37 (measured): frames that start with the scroll lock not 0 {c.lockN}, with the timers' control not 0 {c.timerN}; round 38 (measured): frames with an instruction after the scroll handler's call that is not `AreaCastle.Good` {c.goodN}; round 39 (measured): frames with a store through an index or a pointer to the area data's pointer after the scroll handler's call {c.areaWN}, frames that do not start or end with `AreaInv.Inv` {c.invN}; round 42 (measured): frames that start left of the left edge after a frame that ended with the side timer at the push's value (the old case B of `Moves.stop`) {c.caseBN}; round 43 (measured): frames with the premises of round 42's case A of `Moves.stop` {c.caseAN}, frames where the clamp runs after the scroll handler {c.clampAfterN}, frames where the push runs again after a call of it that moved him {c.pushAgainN}, frames with case A's premises and `PushCancel.Undo` (the narrowed field asks them) {c.caseAUndoN}; round 44 (measured): frames where the clamp runs after the scroll handler and he is right of the left edge there {c.clampRightN}, of them at least 256 − amt₁ px right of it {c.clampFarN}, frames with case A's premises and `ClampPlace.UndoP` (the field narrowed again asks them) {c.caseAUndoPN}, frames where the push runs again from the platforms' side collision after a call of it that moved him {c.pushPlatN}; round 45 (measured): frames with an instruction at the entry of a platform's routine from the scroll handler on {c.platRunN}, frames with case A's premises and `PlatformOff.UndoF` (the field narrowed again asks them) {c.caseAUndoFN}, counted frames that end with the side timer at most 1 and the scroll lock 0 and the place byte not (pixel − left) mod 256 {c.endKeepAN}, the largest place at a counted frame's start {c.placeMax} px, and of place + 3·(side timer) {c.phiMax}; round 46: FAILS: counted frames that end in control against `PlaceB` (`placeAll`) {c.placeAllN}, with the scroll lock not 0 (`lockAll`) {c.lockAllN}; (measured) frame starts with the potential place + 8·(side timer) above `phiTop` {c.phiOverN}, its largest value {c.phi8Max}"
+  s!"frames {c.frames} (not in control {c.noCtl}, lag {c.lag}, moved on a lag frame {c.lagMoved}, not clean {c.unclean}); FAILS: OneFrame {c.one}, mid {c.mid}, `Frame` move {c.move} gain {c.gain} impedeV {c.impV} impedeF {c.impF} impedeP {c.impP}; kinds: quiet {c.quiet}, block of Left {c.blockL}, hit {c.hit}, mask stop {c.maskStop}; P' held at the edge {c.clamp}; a hit moving right with no push: largest v₂ {c.edgeV}; frames before J {c.boxN}, FAILS {c.boxBad}; OnFrames: Moves {c.moves}, masked {c.masked}, FAILS: end {c.ends}, Moves {c.movesBad} {c.why}, box from the scroll handler {c.boxM}; input at the routine not that of the two ends {c.inDiff}; masked at the mover: the model's speed {c.maskSame}, the speed 0 {c.maskZero}, not Pre ∧ Coll (so MaskStop) {c.maskStopNeed}; frames before J where a vertical byte changes after the scroll handler {c.vMid}; FAILS: lag frames at the player's routine {c.lagArr}, counted frames that end paused {c.endPaused}, frames with a store through an index to a byte of `spareI` {c.spare}, lag frames that end not paused {c.lagUnpaused}, frames that change the area's type, the swimming flag or the change of size {c.areaMoved}; round 28 (measured, not failures): frame starts against `NearM` {c.nearM}, frame starts with the side timer at most 1 and the place byte not pixel − left in [0, 256) {c.placeEq}; round 29 (measured): frames where `nearM` asks more than `NearA` {c.nearMore}; round 35 (measured): frames that come to a store of `SideLoop.Resid` {c.residN}; round 36 (measured): frames without `SideAcross.FactsAt` {c.factsN}; round 37 (measured): frames that start with the scroll lock not 0 {c.lockN}, with the timers' control not 0 {c.timerN}; round 38 (measured): frames with an instruction after the scroll handler's call that is not `AreaCastle.Good` {c.goodN}; round 39 (measured): frames with a store through an index or a pointer to the area data's pointer after the scroll handler's call {c.areaWN}, frames that do not start or end with `AreaInv.Inv` {c.invN}; round 42 (measured): frames that start left of the left edge after a frame that ended with the side timer at the push's value (the old case B of `Moves.stop`) {c.caseBN}; round 43 (measured): frames with the premises of round 42's case A of `Moves.stop` {c.caseAN}, frames where the clamp runs after the scroll handler {c.clampAfterN}, frames where the push runs again after a call of it that moved him {c.pushAgainN}, frames with case A's premises and `PushCancel.Undo` (the narrowed field asks them) {c.caseAUndoN}; round 44 (measured): frames where the clamp runs after the scroll handler and he is right of the left edge there {c.clampRightN}, of them at least 256 − amt₁ px right of it {c.clampFarN}, frames with case A's premises and `ClampPlace.UndoP` (the field narrowed again asks them) {c.caseAUndoPN}, frames where the push runs again from the platforms' side collision after a call of it that moved him {c.pushPlatN}; round 45 (measured): frames with an instruction at the entry of a platform's routine from the scroll handler on {c.platRunN}, frames with case A's premises and `PlatformOff.UndoF` (the field narrowed again asks them) {c.caseAUndoFN}, counted frames that end with the side timer at most 1 and the scroll lock 0 and the place byte not (pixel − left) mod 256 {c.endKeepAN}, the largest place at a counted frame's start {c.placeMax} px, and of place + 3·(side timer) {c.phiMax}; round 46: FAILS: counted frames that end in control against `PlaceB` (`placeAll`) {c.placeAllN}, with the scroll lock not 0 (`lockAll`) {c.lockAllN}; (measured) frame starts with the potential place + 8·(side timer) above `phiTop` {c.phiOverN}, its largest value {c.phi8Max}; round 48: FAILS: counted frames in control with a store through an index or a pointer to the scroll lock or the high byte of his height after the scroll handler's call (`areaW`) {c.lockWN}, with that high byte above 1 at a scroll handler's call (`hyQ`) {c.hyQN}; `lockAll` (a theorem) {c.lockAllN}; with the injury timer not 0 at a scroll handler's call (`injQ`) {c.injN}, with a store through an index or a pointer to a byte of `PlaceWalk.MissP` after the scroll handler's call (`areaW`) {c.placeWN}; `placeAll` (a theorem, with the place byte against pixel − left at the end) {c.placeAllN}"
 
 /-- One frame from `cur` to `b`, as `SurfaceFrames` states it, where `a` is the machine when the routine of the frame before it ended: `cur` is `a`, or later by `lag` frames. `j` is the frame's number from control, or 0 -/
 def framesOne (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (B : PoleJoin.Box) (a cur b : Machine) (pad : UInt8) (j : Nat) (c0 : FramesCount) : FramesCount := Id.run do
@@ -18669,8 +18778,14 @@ def framesOne (sy : Syms) (nm : PipeTransitionAll.Names) (m0 : Machine) (B : Pol
   c := { c with placeMax := max c.placeMax pl45, phiMax := max c.phiMax (pl45 + 3 * ((a.ram.get! SP45.sideB).toNat : Int)) }
   -- round 46: the fields `placeAll` and `lockAll` at the end of a counted frame that ends in control, and the potential at the frame's start
   if controllable sy b then
-    if !SurfaceFrames.placeBB sy m0 b then c := { c with placeAllN := c.placeAllN + 1 }
+    if !SurfaceFrames.placeBB sy m0 b || !PlaceWalk.placeEndB sy m0 b then c := { c with placeAllN := c.placeAllN + 1 }
     if b.ram.get! SP45.lockB != 0 then c := { c with lockAllN := c.lockAllN + 1 }
+    -- round 48: the second half of the field `areaW` (`LockWalk.MissL`) and the field `hyQ`, on every counted frame that ends in control
+    let (_, lw48, hy48, inj48) := LockWalk.lockScan sy m0 cur (smbToPad pad)
+    if lw48 then c := { c with lockWN := c.lockWN + 1 }
+    if hy48 then c := { c with hyQN := c.hyQN + 1 }
+    if inj48 then c := { c with injN := c.injN + 1 }
+    if PlaceWalk.placeScan sy m0 cur (smbToPad pad) then c := { c with placeWN := c.placeWN + 1 }
   let phi46 := SurfaceFrames.phiOf sy m0 a
   c := { c with phi8Max := max c.phi8Max phi46 }
   if !decide (phi46 ≤ SurfaceFrames.phiTop sy m0) then c := { c with phiOverN := c.phiOverN + 1 }
@@ -23227,7 +23342,7 @@ def edgeRun (sy : Syms) (m0 : Machine) (tag : String) (start : Machine) (w : Arr
     for f in ms.fails do
       c := { c with fails := c.fails.insert (f, clean) (c.fails.getD (f, clean) 0 + 1) }
       if c.examples.length < 16 && (f == "collideS" || f == "afterP" || f == "clampR" || f == "posW" || f == "edge" || f == "near" || f == "nearA" || f == "move xs (a theorem)" ||
-          f == "nearA (a theorem)" || f == "nearM at the start (a theorem)" || f == "nearStep (a theorem)" || f == "right edge (a theorem)" || f == "leftPage (a theorem)" || f == "endKeep (a theorem)" || f == "placeAll" || f == "lockAll" || f == "sideW" || f == "sideW on every frame (measured only)" || f == "sideWAt (a theorem)" || f == "pix_end (a theorem)" || f == "side timer (a theorem)" || f == "stopRight (a theorem)" || f == "noStopRight (a theorem)" || f == "leftEnd (a theorem)") then
+          f == "nearA (a theorem)" || f == "nearM at the start (a theorem)" || f == "nearStep (a theorem)" || f == "right edge (a theorem)" || f == "leftPage (a theorem)" || f == "endKeep (a theorem)" || f == "placeAll" || f == "placeAll (a theorem)" || f == "injQ" || f == "lockAll" || f == "lockAll (a theorem)" || f == "hyQ" || f == "areaW" || f == "sideW" || f == "sideW on every frame (measured only)" || f == "sideWAt (a theorem)" || f == "pix_end (a theorem)" || f == "side timer (a theorem)" || f == "stopRight (a theorem)" || f == "noStopRight (a theorem)" || f == "leftEnd (a theorem)") then
         c := { c with examples := s!"{tag} frame {k}: {f} fails (clean {clean}), pixel − left {d}, P(a) {posP sy cur}, P(Q) {(framesAt cur pad sy.PlayerSubs).map (posP sy)}, P(b) {posP sy ms.next}, v(a) {sbyte (peek cur sy.Player_X_Speed)}, v(Q) {(framesAt cur pad sy.PlayerSubs).map fun q => sbyte (peek q sy.Player_X_Speed)}, v(b) {sbyte (peek ms.next sy.Player_X_Speed)}, pad {pad}" :: c.examples }
     prev := cur
     cur := runFrame cur pad
@@ -23240,11 +23355,12 @@ def EdgeCount.str (c : EdgeCount) : String :=
   let sides := (c.forSides.toList.mergeSort (fun a b => a.1 ≤ b.1)).map fun (t, n) => s!"{t}×{n}"
   s!"frames {c.frames} (not clean {c.unclean}); pixel(M) − left(M) at the frame starts: {ds}; right(M) − left(M) ≠ 255: {c.rightBad}; starts below the left edge {c.below} {c.belowEx.reverse}, of them not 1 px below with the speed 0 and Right blocked {c.belowOther}, the most P(b) − P(a) on them {c.belowMove}, over them and the frame before {c.belowMove2}\n  round 24: clamp frames {c.clampN}, the most P(b) − P(a) on them {c.clampMove}, P(b) − P(Q) {c.clampQ}; the most P(b) − baseOf(a) on frames that call and do not move right at the scroll handler {c.baseMove} (at most 256); after a start below the edge, the most P(b) − P(a) {c.afterBelow}; the most edgeOf(b) − max(baseOf(a), P(b)) {c.edgeGap} (at most 0)\n  round 25: frames where the left edge moves {c.scrollN} (back {c.scrollBack}), the most it moves {c.scrollMax} px, the least P(b) − edgeOf(b) on them {c.scrollMargin}, the least pixel(Q) − left(Q) on them {c.scrollQ}, the most left(b) − left(a) − (pixel(Q) − pixel(a)) on them {c.scrollOver}; frame starts where the scroll's byte of his place on the screen is not pixel − left mod 256: {c.forBad}; the least pixel(M) − left(M) where that byte is at least the scroll's threshold and the side timer 0: {c.forMin}; the most pushes in a frame {c.pushMax}, clamps {c.clampMax}, frames with two calls or more {c.calls2}\n  round 26: arrivals at the scroll handler where the scroll is allowed {c.nearN}, the least pixel16(Q) − left16(Q) − X(Q) − 2 on them {c.nearMin} (`near` asks at least 0), the most X(Q) {c.nearMaxX}, the least pixel16(Q) − left16(Q) {c.nearMinD}\n  round 27: arrivals at the scroll handler with the platforms' force not 0 {c.platQBad} (proved 0), frame starts with it not 0 {c.platMBad}; on the allowed arrivals the least pixel16(Q) − left16(Q) − xs(Q) − 2 {c.nearXMin} (`near` = `NearX` asks at least 0); frame starts with his place byte at least the threshold: the least pixel(M) − left(M) with the side timer at most 1 {c.forMin1}, the side timers where pixel(M) − left(M) is below the threshold {sides}; at the arrival at the player's routine with the byte at least the threshold and the side timer 0, the least pixel − left {c.forMinA}; frame starts with the side timer at most 1 and pixel(M) − left(M) not in [0, 256): {c.wrap1}\n  round 29: frames where `nearM` at the start asks more than `NearA` at the arrival {c.nearMore}; frames of `Moves.stop` (0 < v(Q), v(b) = 0, P(b) = P(Q)) by (pushes, clamps): {(c.stopN.toList.mergeSort (fun a b => a.1.1 * 1000 + a.1.2 ≤ b.1.1 * 1000 + b.1.2)).map fun ((p, q), n) => s!"({p}, {q})×{n}"}, the most P(Q) − P(a) on them {c.stopMove}; round 32: of them asked by the narrowed field (right of the left edge at Q, or the start left of it) {c.stopAsk}, round 33: of those, asked by the field narrowed again (the side timer at the push's value at the end and right of the left edge at Q, or at the start and the start left of it) {c.stopAsk33}\n  round 30: frames at the routine of the offscreen bits {c.chkN}, right edge not the left edge plus 255 there {c.rrBad}, selectors {c.sels.toList}, real clamp not the selector {c.selBad}, pixel at the return not pixAfter {c.pixBad}, left_after false {c.leftBad}; frames ending with the side timer at most 1 {c.endN}, of them pixel or left edge moved after the return {c.endMove}, place byte not pixel − left mod 256 at the end {c.pfsBad} (with the byte at least the threshold {c.pfsBadThr})\n  conditions of movesScan that fail: {fs}\n  examples {c.examples.reverse}"
 
-/-- the fields that `OnFrames` asks of every counted frame before the touch: `collide` (`CollideS`), `posW`, `clampR`, (round 46) `placeAll`, `lockAll`; and
+/-- the fields that `OnFrames` asks of every counted frame before the touch: `collide` (`CollideS`), `posW`, `clampR`, (round 46) `placeAll`, `lockAll` (round 48:
+both theorems), (round 48) `hyQ`, `injQ`, `areaW`; and
 `AfterP` on the clean ones (round 46: a theorem) -/
 def EdgeCount.bad (c : EdgeCount) : Nat :=
   c.fails.fold (fun n (f, cl) k => if f == "collideS" || f == "posW" || f == "clampR" || f == "Frame move" || f == "edge" || f == "near" || f == "nearA" || f == "move xs (a theorem)" ||
-    f == "nearA (a theorem)" || f == "nearM at the start (a theorem)" || f == "nearStep (a theorem)" || f == "right edge (a theorem)" || f == "leftPage (a theorem)" || f == "endKeep (a theorem)" || f == "placeAll" || f == "lockAll" || f == "sideW" || f == "sideW on every frame (measured only)" || f == "sideWAt (a theorem)" || f == "pix_end (a theorem)" || f == "side timer (a theorem)" || f == "stopRight (a theorem)" || f == "noStopRight (a theorem)" || f == "leftEnd (a theorem)" || (cl && f == "afterP") then n + k else n) 0
+    f == "nearA (a theorem)" || f == "nearM at the start (a theorem)" || f == "nearStep (a theorem)" || f == "right edge (a theorem)" || f == "leftPage (a theorem)" || f == "endKeep (a theorem)" || f == "placeAll" || f == "placeAll (a theorem)" || f == "injQ" || f == "lockAll" || f == "lockAll (a theorem)" || f == "hyQ" || f == "areaW" || f == "sideW" || f == "sideW on every frame (measured only)" || f == "sideWAt (a theorem)" || f == "pix_end (a theorem)" || f == "side timer (a theorem)" || f == "stopRight (a theorem)" || f == "noStopRight (a theorem)" || f == "leftEnd (a theorem)" || (cl && f == "afterP") then n + k else n) 0
 
 /-- inputs of my own for `edge-real`, in the machine's layout: buttons held for 1 to 12 frames; Left with the probability `pL` %, else Right with `pR` %, A with
 `pA` %, B with 50 % -/
@@ -26109,6 +26225,53 @@ def bufferCtlCheck23 (sy : Syms) (romPath fm2 : String) (runs : Nat) (mode : Str
   IO.println s!"unknown mode {mode}"
   return 1
 
+/-- round 47 (measured only): the mode `d24f` of `buffer-ctl-check` (`bufferCtlCheck24` passes it here). The check over the rows of the time of the first change
+`FirstClass.firstCheck` natively, with the patterns `L` as `bufferCtlCheck24` makes them (without `P0`; with more patterns the check still holds), and the
+counts of the rows' states: all, with control, with control in the class of `L`. No part of the proof. -/
+def bufferCtlCheck25 (sy : Syms) (romPath : String) (_mode : String) : IO UInt32 := do
+  let cart ← loadCart romPath
+  let m0 := smb11Start sy cart
+  let txt ← IO.FS.readFile (← (← Config.load none).path "disasm")
+  let nmS := ScreenPage.namesOf txt
+  let cI := EntryBuffer.ctlI nmS
+  let nm := PipeChangeBound.namesOf txt
+  let nx := PipeChangeEnd.namesOf txt
+  let e := PipeTransition.entry m0
+  let T0 ← IO.lazyPure fun _ => PipeChangeEnd.tablesOf sy nx m0
+  let song ← IO.lazyPure fun _ => PipeChangeEnd.songTable nx m0 5327
+  let d0 := PipeChangeEnd.assemble sy nx m0 song T0.2.1 T0.1 T0.2.2.1 T0.2.2.2 0 0
+  let dd ← IO.lazyPure fun _ => PipeChangeEnd.dotsOf d0 e
+  let d : PipeChangeEnd.Data := { d0 with dl := dd.1, dh := dd.2 }
+  let rT ← IO.lazyPure fun _ => PipeChangeEnd.timeRows (PipeChangeEnd.timeCtx sy nm d e) d e
+  let cs := RoomStart.ctlStates sy rT
+  let nAll := rT.foldl (fun a w => a + w.R.length) 0
+  IO.println s!"rows of the time: {rT.length} rows, {nAll} states, {cs.length} states with control"
+  flush
+  let t0 : StepWrites.SState := (RoomMusic.tabIdx nmS).filterMap fun i =>
+    match cs.map (·.getK i) with
+    | a :: l => some (i, l.foldl TaintRun.AB.join a)
+    | [] => none
+  let T ← musicTable sy m0 nmS t0 false
+  let pzI := ChainColour.pzIdx nmS
+  let fI := ChainColour.fcIdx nmS
+  let E := ScreenPage.envR sy nmS m0
+  let t1 ← IO.monoMsNow
+  let (L1, L6) ← recPatterns sy nmS m0 T false true (ex := ChainColour.lowE fI)
+  let ops' := (TaintRun.aRows E).toArray.set! 0xE6 (incFC E (ChainColour.incAt sy nmS m0))
+  let Ep : TaintRun.Env := { E with splits := E.splits ++ [(pzI, 1)] }
+  let (M0, M6) ← recChainF sy nmS m0 T L6 L6 ops' [pzI] (some Ep)
+  let (N0, _) ← recChainF sy nmS m0 T M6 (L6 ++ M6) ops' [pzI] (some Ep)
+  let L := (L1 ++ M0 ++ N0).eraseDups
+  IO.println s!"patterns ({(← IO.monoMsNow) - t1} ms): L {L.length}"
+  flush
+  let inL := cs.filter fun A => BufferRecords.ctlIs cI 0 A && BufferRecords.anyPat L A
+  IO.println s!"rows' states with control in the class of L (the control at 0 and a pattern of L): {inL.length} of {cs.length}"
+  let t2 ← IO.monoMsNow
+  let ok ← IO.lazyPure fun _ => FirstClass.firstCheck sy nm d e nmS L
+  IO.println s!"FirstClass.firstCheck on L: {ok} ({(← IO.monoMsNow) - t2} ms)"
+  flush
+  return (if ok then 0 else 1)
+
 /-- round 46 (measured only): the modes `d24…` of `buffer-ctl-check` (`bufferCtlCheck` passes them here). `d24b1`: the states with control of the rows of the
 time of the first change (the room's first control): what they know of the first buffer. `d24p:K..`: the patterns as `gen-proofs` makes them (`N6` not
 merged), the ends of a chain's third frame as patterns (`P0` at the control 0, `P6` at 6; the search of `recChainF` from `N6` with the frame counter kept
@@ -26116,6 +26279,8 @@ apart too), whether the rows' states with control know a pattern of `L` at the c
 `L ++ P0` and `L6`), `8` the walk (viii) with classes at its end (`L ++ P0` at the control 0, any at 6; the search keeps the first free bytes of `L6 ++ M6 ++
 N6` apart too) from each part of `N6` (two patterns a part), `m` the same from the merged patterns of `N6` (as `recAllC`). No part of the proof. -/
 def bufferCtlCheck24 (sy : Syms) (romPath : String) (mode : String) : IO UInt32 := do
+  -- round 47: the measured mode `d24f` (the check over the rows `FirstClass.firstCheck`)
+  if mode == "d24f" then return ← bufferCtlCheck25 sy romPath mode
   let cart ← loadCart romPath
   let m0 := smb11Start sy cart
   let txt ← IO.FS.readFile (← (← Config.load none).path "disasm")
@@ -26212,6 +26377,8 @@ def bufferCtlCheck24 (sy : Syms) (romPath : String) (mode : String) : IO UInt32 
       if !ok then okA := false
   return (if okA then 0 else 1)
 
+-- round 47: with the import of `FirstClass` this function passed the default heartbeats (it is near the limit)
+set_option maxHeartbeats 400000 in
 /-- round 23: the control of the screen's buffers in the room (`BufferControl`, `buffer₂`), on real frames and in walks. `real`: the movie's room and own runs (small
 and big, from the movie's frames in the room; kind 0 random, kind 1 from the last 60 frames before the entry, with jumps); `walk`: the buffer's walk from a frame that
 starts with the control at 0 and at 6; `keep`: the two checks of `BufferControl`; `rows`: what the rows of the first change know; `sites`: the parts of `SiteOK` on
@@ -29921,7 +30088,7 @@ def roomTopBand (sy : Syms) (romPath : String) : IO UInt32 := do
   IO.println s!"the check: {t1 - t0} ms"
   let E := TopBand.entries (RoomJoin.jumpOffR sy m0) (RoomJoin.forcesR sy m0 N) N.vStart yT gy (RoomJoin.topRow sy N) (16 * (TopSpeed.top sy : Int))
   let S := (Std.HashSet.ofList E).toList
-  let L := (TopBand.closeR (TopBand.nextP (RoomJoin.vstepR sy m0) yT gy (RoomJoin.landY sy).toNat (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (TopSpeed.top sy : Int))) 400 (Std.HashSet.ofList E) S S).getD []
+  let L := (TopBand.closeR (TopBand.nextP (RoomJoin.vstepR sy m0) yT gy (RoomJoin.landY sy).toNat (RoomJoin.slowOf sy 3) (16 * ((sy.AirFastSpeed.toNat : Int) - 1)) (16 * (TopSpeed.top sy : Int))) 400 (Std.HashSet.ofList E) S S).getD []
   let vS : Int := 16 * ((sy.AirFastSpeed.toNat : Int) - 1)
   let vF : Int := 16 * (TopSpeed.top sy : Int)
   -- over the pairs above the top: the pairs against `okC`, the pairs after a stand at the top's height, and the largest bound reached from a low frame
@@ -29961,7 +30128,7 @@ def roomTopBand (sy : Syms) (romPath : String) : IO UInt32 := do
     decide (gy < s'.y.toNat) && !(Jump.falling s' && decide (s'.y.toNat ≤ yL))).length) 0
   let air176 := (L.filter fun q => q.1.st != 0 && q.1.y.toNat == gy).length
   let nxO := fun (q : Jump.VS × TopBand.Ctr) => ([true, false].filter fun a => decide ((RoomJoin.vstepR sy m0 q.1 a).y.toNat ≤ gy)).map fun a =>
-    (RoomJoin.vstepR sy m0 q.1 a, TopBand.cnt yT gy vS vF q.2 q.1 (RoomJoin.vstepR sy m0 q.1 a))
+    (RoomJoin.vstepR sy m0 q.1 a, TopBand.cnt yT gy (RoomJoin.slowOf sy 3) vS vF q.2 q.1 (RoomJoin.vstepR sy m0 q.1 a))
   let L0 := (TopBand.closeR nxO 400 (Std.HashSet.ofList E) S S).getD []
   let bad0 := L0.foldl (fun c q => c + ([true, false].filter fun a =>
     let s' := RoomJoin.vstepR sy m0 q.1 a
@@ -31042,6 +31209,65 @@ def enemyWalk (sy : Syms) (romPath : String) (cap : Nat) : IO UInt32 := do
   IO.println s!"the walk of EnemyKinds on the base of SideAcross ({(← IO.monoMsNow) - t0} ms):\n{r}"
   return 0
 
+/-- (round 47, page `1-1/c-7-8-14-TakeRows.md`) measured only: how far right one frame from `s` can take him in a variant of the check `topRun`: `16·(A − 1)` in a
+jump whose origin is neither the floor's nor the top's height and is one of the heights `slowH` (every such origin when `all`), the top speed else -/
+def topIncX (yT yF : Nat) (vS vF : Int) (all : Bool) (slowH : List Nat) (s : Jump.VS) : Int :=
+  if s.st = 1 ∧ s.origin.toNat ≠ yF ∧ s.origin.toNat ≠ yT ∧ (all = true ∨ s.origin.toNat ∈ slowH) then vS else vF
+
+/-- (round 47) measured only: `TopBand.cnt` with `topIncX` -/
+def topCntX (yT yF : Nat) (vS vF : Int) (all : Bool) (slowH : List Nat) (c : TopBand.Ctr) (s t : Jump.VS) : TopBand.Ctr :=
+  if t.st = 0 then TopBand.Ctr.zero
+  else if TopBand.aa yT t = true then ⟨c.b.map (· + topIncX yT yF vS vF all slowH s), c.f⟩
+  else ⟨some 0, false⟩
+
+/-- (round 47) measured only: `TopBand.nextP` with `topCntX` -/
+def topNextX (step : Jump.VS → Bool → Jump.VS) (yT yF yL : Nat) (vS vF : Int) (all : Bool) (slowH : List Nat) (q : Jump.VS × TopBand.Ctr) :
+    List (Jump.VS × TopBand.Ctr) :=
+  ([true, false].filter fun a => decide ((step q.1 a).y.toNat ≤ yF) && !TopBand.inWin yF yL (step q.1 a)).map fun a =>
+    (step q.1 a, topCntX yT yF vS vF all slowH q.2 q.1 (step q.1 a))
+
+/-- (round 47, page `1-1/c-7-8-14-TakeRows.md`) measured only: the check `topRun` (`TopBand.airRunB` and `jumpPageOK`) with the stands' rows from `R` on (the check
+has `topRow`), the landings at `yC` or lower in `floorOKP` (the check has 16), and the slow jumps of (f) only from the origins on the rows `slowRows` (every origin but the floor's and the top's when `all`; the check has `all`).
+Prints the closure's size, the pairs against `okC` and against `floorOKP`, the takeoffs off the vertical page 1 by row, the largest bound over the pairs above the
+top, and a few pairs against `okC`. Exit 0 when the variant holds, 2 when it does not -/
+def roomTopRows (sy : Syms) (romPath : String) (R yC : Nat) (all : Bool) (slowRows : List Nat) : IO UInt32 := do
+  let cart ← loadCart romPath
+  let m0 := smb11Start sy cart
+  let N : RoomJoin.Nums := { (default : RoomJoin.Nums) with h := 3, vStart := [roomV0Of sy m0] }
+  let yT := Jump.standY sy 3
+  let gy := Jump.groundY sy
+  let yL := (RoomJoin.landY sy).toNat
+  let vS : Int := 16 * ((sy.AirFastSpeed.toNat : Int) - 1)
+  let vF : Int := 16 * (TopSpeed.top sy : Int)
+  let PB := RoomJoin.blockP sy
+  let goal := FastTakeoff.goalP sy
+  let slowH := slowRows.map (16 * ·)
+  let step := RoomJoin.vstepR sy m0
+  let nm := if all then "every origin but the floor's and the top's" else s!"the origins {slowH}"
+  IO.println s!"(round 47) topRow {RoomJoin.topRow sy N}, top's height {yT}, floor's height {gy}, landY {yL}, blockP {PB}, goalP {goal}; rows from {R}: {TopBand.rowsOf gy R}; the least landing row yC {yC}; slow jumps from {nm}"
+  (← IO.getStdout).flush
+  let t0 ← IO.monoMsNow
+  let E := TopBand.entries (RoomJoin.jumpOffR sy m0) (RoomJoin.forcesR sy m0 N) N.vStart yT gy R vF
+  let H0 := Std.HashSet.ofList E
+  let S := H0.toList
+  match TopBand.closeR (topNextX step yT gy yL vS vF all slowH) 400 H0 S S with
+  | none =>
+    IO.println s!"(round 47) the closure is not found in 400 layers ({(← IO.monoMsNow) - t0} ms)"
+    return 2
+  | some L =>
+    let bad := L.filter fun q => !TopBand.okC yT PB goal vF q
+    let nFl := (L.filter fun q => !TopBand.floorOKP step (RoomJoin.pgR sy m0) gy yL yC q).length
+    let nPg := L.foldl (fun c q => c + ([true, false].filter fun a => !RoomJoin.pgR sy m0 q.1 a).length) 0
+    let jp := TopBand.jumpPageOK (RoomJoin.pjR sy m0) gy R
+    let jRows := (TopBand.rowsOf gy R).map fun r => (r, ((List.range 256).filter fun w => !RoomJoin.pjR sy m0 (16 * r).toUInt8 w.toUInt8).length)
+    let mx := L.foldl (fun a q => if TopBand.aa yT q.1 && !q.2.f then max a (PB + q.2.b.getD 0 + vF) else a) (0 : Int)
+    let yMin := L.foldl (fun a q => min a (min (step q.1 true).y.toNat (step q.1 false).y.toNat)) 255
+    let t1 ← IO.monoMsNow
+    IO.println s!"(round 47) entries {E.length} ({S.length} distinct), closure {L.length} pairs ({t1 - t0} ms); pairs against okC {bad.length}; pairs against floorOKP {nFl}; next frames off the vertical page 1 {nPg}; jumpPageOK {jp}, takeoffs off the page 1 by row {jRows}; the largest blockP + D + 16·top over the pairs above the top from a low frame {mx} (goalP {goal}); the least next height {yMin}"
+    IO.println s!"(round 47) the first pairs against okC: {repr (bad.take 5)}"
+    (← IO.getStdout).flush
+    return (if bad.isEmpty && nFl == 0 && jp then 0 else 2)
+
 /-- The second half of the command dispatch of `main`. One long `match` makes nested C code
   that passes the C compiler's nesting limit, so the commands are split over two functions. -/
 def mainMore (sy : Syms) (rom : String) (args : List String) : IO UInt32 := do
@@ -31069,6 +31295,8 @@ def mainMore (sy : Syms) (rom : String) (args : List String) : IO UInt32 := do
   | ["room-top-end", fm2, n] => roomTopEnd sy rom fm2 n.toNat! 500
   | ["room-top-probe", fm2] => roomTopProbe sy rom fm2 400
   | ["room-top-band"] => roomTopBand sy rom
+  | ["room-top-rows", r, yc] => roomTopRows sy rom r.toNat! yc.toNat! true []
+  | ["room-top-rows", r, yc, sl] => roomTopRows sy rom r.toNat! yc.toNat! false ((sl.splitOn ",").filterMap String.toNat?)
   | ["room-wall-climb", fm2, n] => roomWallClimb sy rom fm2 n.toNat! 700
   | ["room-wall-climb", fm2, n, len] => roomWallClimb sy rom fm2 n.toNat! len.toNat!
   | ["room-wall-top", fm2, n, len] => roomWallTop sy rom fm2 n.toNat! len.toNat!

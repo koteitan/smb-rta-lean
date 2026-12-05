@@ -15,7 +15,8 @@ A vertical state is *above* (`aa`) when he is in the air higher than the top's h
 * (c) a frame from a state above, or from a stand at `yT`, to a low state ends left of `PB`;
 * (d) every frame ends at a height of at most `yF` (the floor's);
 * (e) every stand is on a whole row from `rmin` on;
-* (f) a frame that starts in a jump from a height other than `yF` and `yT` moves at most `vS` to the right.
+* (f) a frame that starts in a jump from a height other than `yF` and `yT` that is one of the heights `So` moves at most `vS` to the right (until round 47
+  every such height; since round 48 the check takes the set `So`, page `1-1/c-7-8-14-TakeRows.md`).
 
 Since round 43 (page `1-1/c-7-8-11-WallClimb.md`) `RoomJoin.RoomRun` asks (b) to (e) only on the frames before `C + goalF + aboveF`: (d) and (e) are false on
 later frames of real runs that climb the left wall by jumps from its stands. The theorems that use them take `t0 < C + goalF + aboveF`, so every frame before `t0` is
@@ -27,6 +28,8 @@ Since round 46 (page `1-1/c-7-8-13-FloorLand.md`) (d) is a theorem with no field
 the height, the closure does not keep a fall into the floor's row (`inWin`: such a frame lands), and the check asks `floorOKP` (the page 1 after the routine, a fall at
 most into the floor's row, the landing at `yC` or lower) and `jumpPageOK`; `offTop_of_runs` asks that a frame that stays in the air is no such fall. The field
 `highLeft` of (e) is replaced by the one-frame field `highLand` (a landing from the air at `yC` or lower).
+Since round 48 (page `1-1/c-7-8-14-TakeRows.md`) `inc` takes the set `So` of the jumps' origins that (f) bounds: the check needs the slow bound only from some
+heights (`RoomJoin.slowOf`: one row above the top and one row below it), so the field behind (f) is asked only at the takeoffs from them.
 
 By (b) and (c) every low frame is left of `PB` (`low_of_steps`). Then: if frame `t0 − 1` is above, the frames before it back to the last frame that is not above
 are above. If that frame is a stand at `yT`, this is the old `offTop`. Otherwise it is low, left of `PB`, and the frames above after it are a run in the air: the
@@ -58,13 +61,15 @@ structure Ctr where
 /-- no counter: a stand -/
 def Ctr.zero : Ctr := ⟨none, false⟩
 
-/-- how far right one frame from the state `s` can take him: `vS` in a jump from a height other than `yF` and `yT`, `vF` else -/
-def inc (yT yF : Nat) (vS vF : Int) (s : VS) : Int := if s.st = 1 ∧ s.origin.toNat ≠ yF ∧ s.origin.toNat ≠ yT then vS else vF
+/-- how far right one frame from the state `s` can take him: `vS` in a jump from a height other than `yF` and `yT` that is one of the heights `So`, `vF` else.
+Until round 47 every such height (round 48, page `1-1/c-7-8-14-TakeRows.md`: the check needs the slow bound only from some heights) -/
+def inc (yT yF : Nat) (So : List Nat) (vS vF : Int) (s : VS) : Int :=
+  if s.st = 1 ∧ s.origin.toNat ≠ yF ∧ s.origin.toNat ≠ yT ∧ s.origin.toNat ∈ So then vS else vF
 
 /-- the counters of a state `t` one frame after a state `s` in the air with the counters `c` -/
-def cnt (yT yF : Nat) (vS vF : Int) (c : Ctr) (s t : VS) : Ctr :=
+def cnt (yT yF : Nat) (So : List Nat) (vS vF : Int) (c : Ctr) (s t : VS) : Ctr :=
   if t.st = 0 then Ctr.zero
-  else if aa yT t = true then ⟨c.b.map (· + inc yT yF vS vF s), c.f⟩
+  else if aa yT t = true then ⟨c.b.map (· + inc yT yF So vS vF s), c.f⟩
   else ⟨some 0, false⟩
 
 /-- the counters of a state `t` one frame after a stand at the height `y` -/
@@ -87,9 +92,9 @@ def inWin (yF yL : Nat) (s : VS) : Bool := Jump.falling s && decide (yF ≤ s.y.
 
 /-- the next pairs: `step` with A or not, kept when the height is at most `yF`. Since round 46 (page `1-1/c-7-8-13-FloorLand.md`) not kept when it falls into the floor's
 row up to `yL` (`inWin`): such a frame lands -/
-def nextP (step : VS → Bool → VS) (yT yF yL : Nat) (vS vF : Int) (q : VS × Ctr) : List (VS × Ctr) :=
+def nextP (step : VS → Bool → VS) (yT yF yL : Nat) (So : List Nat) (vS vF : Int) (q : VS × Ctr) : List (VS × Ctr) :=
   ([true, false].filter fun a => decide ((step q.1 a).y.toNat ≤ yF) && !inWin yF yL (step q.1 a)).map fun a =>
-    (step q.1 a, cnt yT yF vS vF q.2 q.1 (step q.1 a))
+    (step q.1 a, cnt yT yF So vS vF q.2 q.1 (step q.1 a))
 
 /-- the fall off a stand on the whole row `r`: no vertical speed, the fall force `f` (and the jump force put to it), the fraction `d`, A `p` -/
 def walk (r : Nat) (f d : UInt8) (p : Bool) : VS :=
@@ -140,10 +145,10 @@ def floorOKP (step : VS → Bool → VS) (pg : VS → Bool → Bool) (yF yL yC :
 /-- **The check on the ROM of the runs in the air**: the closure of the entries is found within `fuel` layers, and every pair of it has its counters within the
 bounds and the floor's height (`floorOK`, since round 44; since round 46 `floorOKP`, with the vertical page `pg` and the landing window up to `yL`) -/
 def airRunB (step : VS → Bool → VS) (pg : VS → Bool → Bool) (off : UInt8 → UInt8 → VS) (F : List UInt8) (L0 : List VS) (yT yF yL yC rmin : Nat)
-    (PB goal vS vF : Int) (fuel : Nat) : Bool :=
+    (PB goal : Int) (So : List Nat) (vS vF : Int) (fuel : Nat) : Bool :=
   let H0 := Std.HashSet.ofList (entries off F L0 yT yF rmin vF)
   let S := H0.toList
-  match closeR (nextP step yT yF yL vS vF) fuel H0 S S with
+  match closeR (nextP step yT yF yL So vS vF) fuel H0 S S with
   | some L => L.all fun q => okC yT PB goal vF q && floorOKP step pg yF yL yC q
   | none => false
 
@@ -294,15 +299,15 @@ theorem closeR_spec {nx : VS × Ctr → List (VS × Ctr)} : ∀ (fuel : Nat) (H 
 
 /-- what `airRunB` gives: a list with the entries, closed, and the counters within the bounds -/
 theorem airRun_spec {step : VS → Bool → VS} {pg : VS → Bool → Bool} {off : UInt8 → UInt8 → VS} {F : List UInt8} {L0 : List VS} {yT yF yL yC rmin : Nat}
-    {PB goal vS vF : Int} {fuel : Nat}
-    (h : airRunB step pg off F L0 yT yF yL yC rmin PB goal vS vF fuel = true) : ∃ L : List (VS × Ctr),
+    {PB goal : Int} {So : List Nat} {vS vF : Int} {fuel : Nat}
+    (h : airRunB step pg off F L0 yT yF yL yC rmin PB goal So vS vF fuel = true) : ∃ L : List (VS × Ctr),
     (∀ q ∈ entries off F L0 yT yF rmin vF, q ∈ L) ∧ (∀ q ∈ L, okC yT PB goal vF q = true ∧ floorOKP step pg yF yL yC q = true) ∧
-      (∀ q ∈ L, ∀ t ∈ nextP step yT yF yL vS vF q, t ∈ L) := by
+      (∀ q ∈ L, ∀ t ∈ nextP step yT yF yL So vS vF q, t ∈ L) := by
   unfold airRunB at h
   simp only at h
   split at h
   · rename_i L hL
-    have hI : CInv (nextP step yT yF yL vS vF) (Std.HashSet.ofList (entries off F L0 yT yF rmin vF))
+    have hI : CInv (nextP step yT yF yL So vS vF) (Std.HashSet.ofList (entries off F L0 yT yF rmin vF))
         (Std.HashSet.ofList (entries off F L0 yT yF rmin vF)).toList (Std.HashSet.ofList (entries off F L0 yT yF rmin vF)).toList :=
       ⟨fun q => Std.HashSet.mem_toList.symm, fun q hq => hq, fun q hq => Or.inl hq⟩
     obtain ⟨r1, r2⟩ := closeR_spec fuel _ _ _ L hI hL
@@ -326,7 +331,7 @@ theorem aa_sim {yT : Nat} {a b : VS} (h : SimF a b) : aa yT a = aa yT b := by
   rw [e1, e6]
 
 /-- `inc` does not see the jump force nor, standing or falling, the origin -/
-theorem inc_sim {yT yF : Nat} {vS vF : Int} {a b : VS} (h : SimF a b) : inc yT yF vS vF a = inc yT yF vS vF b := by
+theorem inc_sim {yT yF : Nat} {So : List Nat} {vS vF : Int} {a b : VS} (h : SimF a b) : inc yT yF So vS vF a = inc yT yF So vS vF b := by
   obtain ⟨_, _, _, _, _, e6, _, e8⟩ := h
   unfold inc
   by_cases h1 : a.st = 1
@@ -335,8 +340,8 @@ theorem inc_sim {yT yF : Nat} {vS vF : Int} {a b : VS} (h : SimF a b) : inc yT y
   · have h1' : ¬b.st = 1 := by rw [← e6]; exact h1
     rw [if_neg (fun h => h1 h.1), if_neg (fun h => h1' h.1)]
 
-theorem cnt_sim {yT yF : Nat} {vS vF : Int} {c : Ctr} {s s' a b : VS} (hs : SimF s s') (h : SimF a b) :
-    cnt yT yF vS vF c s a = cnt yT yF vS vF c s' b := by
+theorem cnt_sim {yT yF : Nat} {So : List Nat} {vS vF : Int} {c : Ctr} {s s' a b : VS} (hs : SimF s s') (h : SimF a b) :
+    cnt yT yF So vS vF c s a = cnt yT yF So vS vF c s' b := by
   unfold cnt
   rw [aa_sim h, h.2.2.2.2.2.1, inc_sim hs]
 
@@ -363,10 +368,10 @@ theorem aa_of {yT : Nat} {s : VS} (h : s.st ≠ 0 ∧ s.y.toNat < yT) : aa yT s 
   exact h
 
 /-- the counters of the real frames from first control `C`: at `C` `cstart`; after a stand from its height; in the air `cnt` -/
-def cntAt (yT yF : Nat) (vS vF : Int) (vs : Nat → VS) (C : Nat) : Nat → Ctr
+def cntAt (yT yF : Nat) (So : List Nat) (vS vF : Int) (vs : Nat → VS) (C : Nat) : Nat → Ctr
   | 0 => cstart
   | d + 1 => if (vs (C + d)).st = 0 then c0y yT (vs (C + d)).y.toNat vF (vs (C + d + 1))
-    else cnt yT yF vS vF (cntAt yT yF vS vF vs C d) (vs (C + d)) (vs (C + d + 1))
+    else cnt yT yF So vS vF (cntAt yT yF So vS vF vs C d) (vs (C + d)) (vs (C + d + 1))
 
 /-- what the counters say of the frame `n`: a stand at `yT` and every frame after it above (`f`); a frame `T` before, left of `PB`, with `n` at most `D` right of
 it (`b`) -/
@@ -379,11 +384,12 @@ theorem sem_zero {yT : Nat} {vs : Nat → VS} {P : Nat → Int} {C : Nat} {PB : 
 
 /-- **What the counters of the real frames say**, from the bound of the low frames (`hlow`), of the first frame (`hP1`), and of each frame's move: at most `vS`
 in a jump from a height other than `yF` and `yT` (`hslow`), at most `vF` else (`hmove`) -/
-theorem sem_run {yT yF : Nat} {vS vF : Int} {vs : Nat → VS} {P : Nat → Int} {C t0 : Nat} {PB P1 : Int}
+theorem sem_run {yT yF : Nat} {So : List Nat} {vS vF : Int} {vs : Nat → VS} {P : Nat → Int} {C t0 : Nat} {PB P1 : Int}
     (hlow : ∀ n, C ≤ n → n < t0 → Low yT (vs n) → P n < PB) (hP1 : P C ≤ P1) (h1 : P1 < PB)
     (hmove : ∀ n, C ≤ n → n < t0 → P (n + 1) ≤ P n + vF)
-    (hslow : ∀ n, C ≤ n → n + 1 < t0 → (vs n).st = 1 → (vs n).origin.toNat ≠ yF → (vs n).origin.toNat ≠ yT → P (n + 1) ≤ P n + vS) :
-    ∀ d, C + d < t0 → Sem yT vs P C PB (C + d) (cntAt yT yF vS vF vs C d)
+    (hslow : ∀ n, C ≤ n → n + 1 < t0 → (vs n).st = 1 → (vs n).origin.toNat ≠ yF → (vs n).origin.toNat ≠ yT →
+      (vs n).origin.toNat ∈ So → P (n + 1) ≤ P n + vS) :
+    ∀ d, C + d < t0 → Sem yT vs P C PB (C + d) (cntAt yT yF So vS vF vs C d)
   | 0, _ => by
     refine ⟨fun h => by simp [cntAt, cstart] at h, fun D h => ?_⟩
     simp only [cntAt, cstart, Option.some.injEq] at h
@@ -396,7 +402,7 @@ theorem sem_run {yT yF : Nat} {vS vF : Int} {vs : Nat → VS} {P : Nat → Int} 
     rw [e] at hd ⊢
     show Sem yT vs P C PB (C + d + 1)
       (if (vs (C + d)).st = 0 then c0y yT (vs (C + d)).y.toNat vF (vs (C + d + 1))
-        else cnt yT yF vS vF (cntAt yT yF vS vF vs C d) (vs (C + d)) (vs (C + d + 1)))
+        else cnt yT yF So vS vF (cntAt yT yF So vS vF vs C d) (vs (C + d)) (vs (C + d + 1)))
     -- a frame in the air that is not above is low, left of `PB`
     have lowAir : (vs (C + d + 1)).st ≠ 0 → aa yT (vs (C + d + 1)) = false → P (C + d + 1) < PB := fun h0 ha =>
       hlow (C + d + 1) (by omega) hd ⟨aa_false ha, fun h => h0 h.1⟩
@@ -435,11 +441,11 @@ theorem sem_run {yT yF : Nat} {vS vF : Int} {vs : Nat → VS} {P : Nat → Int} 
         · rw [if_pos ha]
           have hA := aa_true ha
           -- this frame's move
-          have hinc : P (C + d + 1) ≤ P (C + d) + inc yT yF vS vF (vs (C + d)) := by
+          have hinc : P (C + d + 1) ≤ P (C + d) + inc yT yF So vS vF (vs (C + d)) := by
             unfold inc
             split
             · rename_i hc
-              exact hslow (C + d) (by omega) hd hc.1 hc.2.1 hc.2.2
+              exact hslow (C + d) (by omega) hd hc.1 hc.2.1 hc.2.2.1 hc.2.2.2
             · exact hmove (C + d) (by omega) (by omega)
           refine ⟨fun hf => ?_, fun D hD => ?_⟩
           · obtain ⟨T, t1, t2, t3, t4, t5⟩ := ihf hf
@@ -449,7 +455,7 @@ theorem sem_run {yT yF : Nat} {vS vF : Int} {vs : Nat → VS} {P : Nat → Int} 
             · rw [show j = C + d + 1 by omega]
               exact hA
           · simp only at hD
-            cases hb' : (cntAt yT yF vS vF vs C d).b with
+            cases hb' : (cntAt yT yF So vS vF vs C d).b with
             | none =>
               rw [hb'] at hD
               cases hD
@@ -479,8 +485,8 @@ theorem row_of {y : UInt8} (h : y &&& 0x0F = 0) : 16 * (y.toNat / 16) = y.toNat 
 /-- **The condition of the old field `offTop` from the facts of single frames and the check**: a stand at `yT` before `t0`, and every frame after it before `t0`
 in the air above `yT`. `hlow` is what the fields (b) and (c) give (`low_of_steps`), `hfl` the field (d), `hslow` the field (f) -/
 theorem offTop_of_runs {step : VS → Bool → VS} {pg : VS → Bool → Bool} {off : UInt8 → UInt8 → VS} {F : List UInt8} {L0 : List VS} {yT yF yL yC rmin : Nat}
-    {PB goal vS vF : Int} {fuel : Nat}
-    (hck : airRunB step pg off F L0 yT yF yL yC rmin PB goal vS vF fuel = true)
+    {PB goal : Int} {So : List Nat} {vS vF : Int} {fuel : Nat}
+    (hck : airRunB step pg off F L0 yT yF yL yC rmin PB goal So vS vF fuel = true)
     (hsim : ∀ a b p, SimF a b → a.st ≠ 0 → SimF (step a p) (step b p))
     {vs : Nat → VS} {P : Nat → Int} {C t0 : Nat} {P1 : Int}
     (hCt : C < t0) (hC0 : vs C ∈ L0)
@@ -492,12 +498,13 @@ theorem offTop_of_runs {step : VS → Bool → VS} {pg : VS → Bool → Bool} {
     (hfl : ∀ n, C ≤ n → n < t0 → (vs n).y.toNat ≤ yF)
     (hlow : ∀ n, C ≤ n → n < t0 → Low yT (vs n) → P n < PB)
     (hmove : ∀ n, C ≤ n → n < t0 → P (n + 1) ≤ P n + vF)
-    (hslow : ∀ n, C ≤ n → n + 1 < t0 → (vs n).st = 1 → (vs n).origin.toNat ≠ yF → (vs n).origin.toNat ≠ yT → P (n + 1) ≤ P n + vS)
+    (hslow : ∀ n, C ≤ n → n + 1 < t0 → (vs n).st = 1 → (vs n).origin.toNat ≠ yF → (vs n).origin.toNat ≠ yT →
+      (vs n).origin.toNat ∈ So → P (n + 1) ≤ P n + vS)
     (hpast : goal ≤ P t0) (hP1 : P C ≤ P1) (h1 : P1 < PB) (hPB : PB + vF ≤ goal) :
     ∃ T, C ≤ T ∧ T < t0 ∧ (vs T).st = 0 ∧ (vs T).y.toNat = yT ∧ ∀ j, T < j → j < t0 → (vs j).st ≠ 0 ∧ (vs j).y.toNat < yT := by
   obtain ⟨L, hE, hO, hN⟩ := airRun_spec hck
   -- every frame in the air is a pair of `L` up to `SimF`, with its counters
-  have inv : ∀ d, C + d < t0 → (vs (C + d)).st ≠ 0 → ∃ q ∈ L, SimF (vs (C + d)) q.1 ∧ q.2 = cntAt yT yF vS vF vs C d := by
+  have inv : ∀ d, C + d < t0 → (vs (C + d)).st ≠ 0 → ∃ q ∈ L, SimF (vs (C + d)) q.1 ∧ q.2 = cntAt yT yF So vS vF vs C d := by
     intro d
     induction d with
     | zero =>
@@ -511,7 +518,7 @@ theorem offTop_of_runs {step : VS → Bool → VS} {pg : VS → Bool → Bool} {
       rw [e] at hst ⊢
       show ∃ q ∈ L, SimF (vs (C + d + 1)) q.1 ∧ q.2 =
         (if (vs (C + d)).st = 0 then c0y yT (vs (C + d)).y.toNat vF (vs (C + d + 1))
-          else cnt yT yF vS vF (cntAt yT yF vS vF vs C d) (vs (C + d)) (vs (C + d + 1)))
+          else cnt yT yF So vS vF (cntAt yT yF So vS vF vs C d) (vs (C + d)) (vs (C + d + 1)))
       by_cases hs : (vs (C + d)).st = 0
       · rw [if_pos hs]
         obtain ⟨k1, k2, k3, k4⟩ := hok (C + d) (by omega) (by omega) hs
@@ -567,13 +574,13 @@ theorem offTop_of_runs {step : VS → Bool → VS} {pg : VS → Bool → Bool} {
         have hy : (step q.1 a).y.toNat ≤ yF := by
           rw [← hs'.1]
           exact hfl (C + d + 1) (by omega) (by omega)
-        have hmem : (step q.1 a, cnt yT yF vS vF q.2 q.1 (step q.1 a)) ∈ nextP step yT yF yL vS vF q := by
+        have hmem : (step q.1 a, cnt yT yF So vS vF q.2 q.1 (step q.1 a)) ∈ nextP step yT yF yL So vS vF q := by
           unfold nextP
           refine List.mem_map.2 ⟨a, ?_, rfl⟩
           rw [List.mem_filter]
           refine ⟨by cases a <;> simp, by simp [hwin', hy]⟩
         refine ⟨_, hN q hq _ hmem, hs', ?_⟩
-        show cnt yT yF vS vF q.2 q.1 (step q.1 a) = cnt yT yF vS vF (cntAt yT yF vS vF vs C d) (vs (C + d)) (vs (C + d + 1))
+        show cnt yT yF So vS vF q.2 q.1 (step q.1 a) = cnt yT yF So vS vF (cntAt yT yF So vS vF vs C d) (vs (C + d)) (vs (C + d + 1))
         rw [hcq]
         exact (cnt_sim hsq hs').symm
   have hsem := sem_run hlow hP1 h1 hmove hslow
@@ -600,7 +607,7 @@ theorem offTop_of_runs {step : VS → Bool → VS} {pg : VS → Bool → Bool} {
       exact ⟨T, t1, by omega, t3, t4, fun j hj1 hj2 => t5 j hj1 (by omega)⟩
     · exfalso
       revert hb Sb
-      cases (cntAt yT yF vS vF vs C (t0 - 1 - C)).b with
+      cases (cntAt yT yF So vS vF vs C (t0 - 1 - C)).b with
       | none => intro _ hb; simp at hb
       | some D =>
         intro Sb hb
@@ -620,8 +627,8 @@ that stays in the air ends at most at `yF` (`floorOKP`: the step ends at most at
 height of the step. A stand stays or lands lower and keeps the page (`hstand`); a frame from a stand is an entry (a takeoff, with the page of `pj`, or a fall off it,
 keeping the page). Until round 45 the step past `yF` that stays in the air was the field `floorLand` (`hfloor`) -/
 theorem floor_of_runs {step : VS → Bool → VS} {pg : VS → Bool → Bool} {off : UInt8 → UInt8 → VS} {F : List UInt8} {L0 : List VS} {yT yF yL yC rmin : Nat}
-    {PB goal vS vF : Int} {fuel : Nat}
-    (hck : airRunB step pg off F L0 yT yF yL yC rmin PB goal vS vF fuel = true)
+    {PB goal : Int} {So : List Nat} {vS vF : Int} {fuel : Nat}
+    (hck : airRunB step pg off F L0 yT yF yL yC rmin PB goal So vS vF fuel = true)
     (hsim : ∀ a b p, SimF a b → a.st ≠ 0 → SimF (step a p) (step b p))
     (hpsim : ∀ a b p, SimF a b → a.st ≠ 0 → pg a p = pg b p)
     {pj : UInt8 → UInt8 → Bool} (hpj : jumpPageOK pj yF rmin = true)
@@ -749,7 +756,7 @@ theorem floor_of_runs {step : VS → Bool → VS} {pg : VS → Bool → Bool} {o
                 exact absurd this (by decide)
               · omega
           rw [← ha] at hs2
-          have hmem : (step q.1 a, cnt yT yF vS vF q.2 q.1 (step q.1 a)) ∈ nextP step yT yF yL vS vF q := by
+          have hmem : (step q.1 a, cnt yT yF So vS vF q.2 q.1 (step q.1 a)) ∈ nextP step yT yF yL So vS vF q := by
             unfold nextP
             refine List.mem_map.2 ⟨a, ?_, rfl⟩
             rw [List.mem_filter]

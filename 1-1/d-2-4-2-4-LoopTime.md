@@ -108,6 +108,8 @@ Round 44 ([The frame counter's low bits across a chain](d-2-4-2-16-ChainColour.m
 
 Round 46 ([The end of a chain's third frame](d-2-4-2-17-ChainEnd.md)): walk (viii) ends in a class too (`walk8E`): with the control at 0 in a pattern of `L` (its ends' patterns join `L`), or with the control at 6, or with another routine; its search keeps the first free bytes of the patterns of `L₆`, `M₆`, `N₆` apart too. `roomLateU` and `roomReads` are asked only on the frames `U4`: the room's first frame, a chain's fourth frame and later ones, and the frame after a chain of four or more.
 
+Round 47 ([The room's first frame in a class of the records](d-2-4-2-18-FirstClass.md)): every state with control in the rows of the time of the first change knows the control at 0 and a pattern of `L` (`FirstClass.firstCheck`), so the walk (ii) takes the room's first frame. `roomLateU` and `roomReads` are asked only on the frames `U5`: a chain's fourth frame and later ones, and the frame after a chain of four or more (`FirstClass.loop_sites_first`).
+
 ## Reproduce
 
 ```
