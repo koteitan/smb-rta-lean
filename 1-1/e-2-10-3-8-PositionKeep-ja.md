@@ -74,4 +74,6 @@ hcr : ∀ k n, n₀ ≤ k ≤ n,  pc(trace k) = PlayerSubs,  0 < v(trace k),  v(
 
 `surface-frames-check` は、読む clean なフレームのどれでも `posW` と `clampR` を確かめ（`movesScan`）、狭くなった形の `collide` も確かめます。乱数の走り 200 回で、そのようなフレームは 215,433、失敗は 0 でした。`collide-real` は呼び出しの条件なしで `CollideS.P` を確かめます。
 
+**第 49 ラウンド.** `keep_frame` が `ClampR` を求めるのは、スクロールの処理のあとの最初の補正の入口だけになりました: `Q` から `n` までのどの命令も補正の入口にない命令 `n` です。片の鎖が届く補正の入口はそういうものだけです（`reached_first`）: それより前の補正の入口は、片の始めなら `n` の前に戻った補正で、補正が戻ったあとに補正は来ません（`PositionOrder.clamp_once`）。押し戻しの片の内側なら、どの補正もどの押し戻しより前に来るので起きません（`PositionOrder.clamp_before_push`）。ふつうの片は 1 命令です。`pCheck` はもう 1 つ求めます: スクロールの処理の呼び出しは押し戻しの入口ではない（`pCheck_ne`）。
+
 **ファイル:** `Theorems/PositionKeep.lean`。変えたもの: `Theorems/PositionWriters.lean`（`FrameW.two`、`FrameW.ends`、`subs_frame`）、`Theorems/SurfaceFrames.lean`。

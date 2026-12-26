@@ -48,6 +48,8 @@ ResidU(M,i,k) := ResidH(M,i,k) ∧
 
 ここで `pc` と `Y` は `tr k` のもの、`st` は更新の書き込み、`vSt` はつるの書き込みです。なので `ResidU(M,i,k) ∧ pc(tr k) = eSt ∧ InvS(M) ∧ noCtl(k) → RowB(tr k)`。
 
+49 回目のラウンド（[1-1-f-6-17-32](f-6-17-32-PoleEToBGRead-ja.md)）: `ResidU` はもう項 `pc = eSt ∧ Y = rowB` をもたず、`asked_e` は残るところなしに成り立ちます（`PoleEToBGRead.not_asked`）。このラウンドの `ResidU` は 49 回目の `PoleEToBGRead.ResidU48` です。
+
 **3. 46 回目のものより多くは求めない**（`PoleEToBG.residU_le`、`PoleUpd.residU_46`）。検査は `eSt ≠ st` と `eSt ≠ vSt` を示します（`PoleUpd.dCheck_e`）。`eSt` の外では新しい `ResidU` は古いものと同じで、`eSt` では古いものはどこでも成り立っていました。
 
 `PoleUpdRun.bNoW_at` は `PoleUpd.upd_frames` を通して主張 1 を使います: `PoleHead.ResidH` のところで `ResidU` が成り立たないなら、そこは `InvU` のある更新の書き込みか、つるの書き込みか、`Y ≠ rowB` の `eSt` です（`PoleUpd.of_not_residU`）。`PoleUpd.dCheck` はいま、`eSt` が更新の書き込み、つるの書き込み、頭の 2 つの書き込み、パーサーの列の書き込みのどれでもないことも求めます（`dCheck_e`）。

@@ -102,6 +102,6 @@ These programs count `fastTake` and `slowJump` in their old forms (every origin 
 
 ## What remains (not proved)
 
-* `fastTake`: a takeoff from 112 px or 144 px that reads a stored speed from `A` on. No measured frame meets this premise. At the end of a stand the stored speed is `|v|`, or the speed is 0 (`absOr0`). In the first case he stands next to a side with `|v| ≥ A`; in the second the takeoff begins with the speed 0 and a stale stored speed. A proof needs a walk of the takeoff frame from the speed 0 with any stored speed. (By a reading of the code, not checked: the frame stores a new stored speed before a side stops him.)
+* `fastTake`: a takeoff from 112 px or 144 px that reads a stored speed from `A` on. No measured frame meets this premise. At the end of a stand the stored speed is `|v|`, or the speed is 0 (`absOr0`). In the first case he stands next to a side with `|v| ≥ A`; in the second the takeoff begins with the speed 0 and a stale stored speed. A proof needs a walk of the takeoff frame from the speed 0 with any stored speed. (By a reading of the code, not checked: the frame stores a new stored speed before a side stops him.) Round 49 ([c-7-8-15](c-7-8-15-TakeZero.md)) proves the second case by that walk and asks the first case only, with the conclusion `SlowZ`.
 * `sideStep`, `topStep`: a walk of the collision routine on frames with the page 1 that knows the block's cells.
 * `standLow` before `C + 67`, `highLand`, `farNear`: unchanged.

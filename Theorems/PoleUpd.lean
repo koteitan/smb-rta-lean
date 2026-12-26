@@ -26,6 +26,12 @@ routine, the mode or the task by its address (`upd_frame`), a frame with no such
 starts with it when the machine at control has it (`invU_frames`, `invU_all`; at control: `PoleUpdCtl.invU₀`). `KeepU` is not proved: the walk of one frame
 does not know the index of the stores into the screen's buffers and the enemies' tables in the same page of RAM, which come from bytes that live across frames.
 
+Round 49 (`1-1/f-6-17-32-PoleEToBGRead.md`): a second walk (`rCheck`, part of `dCheck`) with the split `spR`: at the read of `BlockBufferCollision`
+through the pointer (`UP.rd`) where `Y` is the row of `B`, it takes `B` below 32 (`refB`, by the one-state premise `RdB`) and splits the pointer's low byte
+(`piecesP`); the split covers every machine with `RdB` (`cov_spR`). Its key keeps the row byte and the piece apart near `HandleEToBGCollision` (`keyR`,
+`inRg`), and it asks only `PoleNear.missT` of `B` at that store (`okR`). So with `RdB` up to the frame's first store of the routine, the mode or the task,
+that store does not write `B` at every row (`e_frame`, `e_framesR`, by `ok_prefixR`), and `ResidU` no longer holds there.
+
 The search that makes the table is no part of the proof (`searchD`); the check is `dCheck`. There is no game data in this file: the places are symbols and
 operands read from the code. Page: `1-1/f-6-17-26-PoleUpd.md`.
 -/
@@ -77,7 +83,20 @@ structure UP where
   eLd : UInt16
   eZ : Nat
   rowB : Nat
+  /-- round 49: the read of the block buffer's routine through the pointer (its first `LDA (zp),Y` after `HP.bbAdc`: the metatile that
+  `HandleEToBGCollision` compares with the blank one), the low byte of the second block buffer, and the first instruction of the region of the table's
+  key (`inRg`): the call before `HandleEToBGCollision` whose next instruction branches to it -/
+  rd : UInt16
+  bLo : Nat
+  rgLo : UInt16
+  /-- round 49: the RAM index of the block buffer's column `B` (`PoleBcol.Bc.bI`) -/
+  bI : Nat
   deriving Inhabited
+
+/-- round 49: the first `JSR` from `a` on, within `n` bytes, whose next instruction is a `BNE` to `t` -/
+def callBr (m : Machine) (a t : UInt16) : Nat → UInt16
+  | 0 => a
+  | n + 1 => if romByte m a == 0x20 && romByte m (a + 3) == 0xD0 && a + 5 + (romByte m (a + 4)).toUInt16 == t then a else callBr m (a + 1) t n
 
 def upOf (sy : Syms) (m0 : Machine) : UP :=
   let H := PoleHead.hpOf sy m0
@@ -92,7 +111,9 @@ def upOf (sy : Syms) (m0 : Machine) : UP :=
     vCp := PipeEntryRule.findOp m0 sy.KillVine 0xC0 64, vSt := PipeEntryRule.findOp m0 sy.KillVine 0x91 64,
     eSt := PipeEntryRule.findOp m0 sy.HandleEToBGCollision 0x91 64, eLd := PipeEntryRule.findOp m0 sy.HandleEToBGCollision 0x91 64 - 2,
     eZ := (romByte m0 (PipeEntryRule.findOp m0 sy.HandleEToBGCollision 0x91 64 + 1)).toNat,
-    rowB := (sy.BlockBufferColumnPos - sy.Block_Buffer_2).toNat }
+    rowB := (sy.BlockBufferColumnPos - sy.Block_Buffer_2).toNat,
+    rd := PipeEntryRule.findOp m0 H.bbAdc 0xB1 16, bLo := (sy.Block_Buffer_2 &&& 0xFF).toNat,
+    rgLo := callBr m0 (sy.HandleEToBGCollision - 16) sy.HandleEToBGCollision 16, bI := (PoleBcol.bcOf sy m0).bI }
 
 /-- the head's two saves -/
 def saves (U : UP) : List UInt16 := [U.sY, U.sL]
@@ -139,22 +160,61 @@ def spU (sy : Syms) (U : UP) (E : Env) (A : AS) : List AS :=
       PoleHead.splitB { A with x := AB.known v } i (piecesU (setOf U i))
   else PoleHead.spH sy U.H PoleHead.szH E A
 
+/-- round 49: the pieces of the pointer's low byte at the read of the block buffer's routine (`UP.rd`): the low byte of the second block buffer, and the
+blocks of known bits below it and above it -/
+def piecesP (U : UP) (b : AB) : List AB := PoleHead.piecesY [0, U.bLo, U.bLo + 1, 256] b
+
+/-- round 49: `B`'s byte with its top three bits known to be 0 (`B` below 32, by `RdB`) -/
+def refB (U : UP) (A : AS) : AS := A.setK U.bI ⟨0, 0xE0⟩
+
 /-- round 48: **the split of this walk**: at the instruction before `HandleEToBGCollision`'s store (`UP.eLd`), `Y` (the row of the store) into its values
 (when at most 4 of its bits are not known), so that the store has a known row; elsewhere `spU` (the walk of `PoleEnemy` keeps `spU`) -/
 def spE (sy : Syms) (U : UP) (E : Env) (A : AS) : List AS :=
   if A.pc == U.eLd && !A.y.isK && decide (SideRange.nUnk A.y ≤ 4) then (SideRange.valsIn A.y 0 255).map fun v => { A with y := AB.known v }
   else spU sy U E A
 
+/-- round 49: **the split of the second walk** (`rCheck`): at the read of the block buffer's routine through the pointer (`UP.rd`) where `Y` is known to be
+the row of `B` in the second block buffer, `B`'s byte below 32 (`refB`, by `RdB`) and the pointer's low byte into `piecesP`, so that the piece whose target
+is `B` reads a byte below 32, which is not the blank metatile; elsewhere `spE` -/
+def spR (sy : Syms) (U : UP) (E : Env) (A : AS) : List AS :=
+  if A.pc == U.rd && A.y.isK && A.y.v.toNat == U.rowB then
+    PoleHead.splitB (refB U A) (SideRange.zop E A).toNat (piecesP U ((refB U A).getK (SideRange.zop E A).toNat))
+  else spE sy U E A
+
 /-- round 48: what the state knows of bit 7 of the zero page byte `z`: 0 (not known), 2 (known 0) or 3 (known 1) -/
 def bit7 (A : AS) (z : Nat) : Nat :=
   let b := A.getK z
   if b.k &&& 0x80 != 0 then (if b.v &&& 0x80 != 0 then 3 else 2) else 0
+
+/-- round 49: the region of the table's key: from `UP.rgLo` to `HandleEToBGCollision`'s store, by the pc or by a return address on the stack (no part of
+the proof) -/
+def inRg (U : UP) (A : AS) : Bool :=
+  (decide (U.rgLo ≤ A.pc) && decide (A.pc ≤ U.eSt)) ||
+    (List.range 31).any fun d =>
+      let l := A.getK (0x100 + (A.s + 1 + d.toUInt8).toNat)
+      let h := A.getK (0x100 + (A.s + 2 + d.toUInt8).toNat)
+      l.isK && h.isK && (let r := l.v.toUInt16 + h.v.toUInt16 * 256; decide (U.rgLo ≤ r) && decide (r ≤ U.eSt))
+
+/-- round 49: the block of `piecesP` that holds every value of `b`, as its index (100 if none; no part of the proof) -/
+def pieceOf (U : UP) (b : AB) : Nat :=
+  let ps := PoleHead.allBlocks [0, U.bLo, U.bLo + 1, 256]
+  ((List.range ps.length).find? fun j => let p := ps.getD j ⟨0, 0⟩; (p.k &&& ~~~b.k) == 0 && ((b.v ^^^ p.v) &&& p.k) == 0).getD 100
 
 /-- round 48: **the table's key of this walk**: that of `PoleHead` (`PoleHead.keyH`), and what the state knows of bit 7 of the pointer's low byte of
 `HandleEToBGCollision`'s store (`UP.eZ`): so the walk does not join a pointer into the first block buffer with one into the second (no part of the proof's
 meaning) -/
 def keyU (sy : Syms) (se : UInt16) (U : UP) (S : FrameKeep.Spot) (G : Guard) (A : AS) : Nat :=
   PoleHead.keyH sy se U.H PoleHead.szH S G A * 4 + bit7 A U.eZ
+
+/-- round 49: **the table's key of the second walk**: `keyU`, and in the region `inRg` also what the state knows of the row's byte and, where that byte may
+be the row of `B`, the block of `piecesP` that holds the pointer's low byte: so the walk keeps the row and the piece from the read (`UP.rd`) to the store (no
+part of the proof's meaning) -/
+def keyR (sy : Syms) (se : UInt16) (U : UP) (S : FrameKeep.Spot) (G : Guard) (A : AS) : Nat :=
+  let k := keyU sy se U S G A
+  if inRg U A then
+    let b2 := A.getK U.H.rowI
+    ((k * 65536 + SideLoop.numB b2) * 101 + (if (b2.v ^^^ U.rowB.toUInt8) &&& b2.k == 0 then pieceOf U (A.getK U.eZ) else 100)) * 2 + 1
+  else k * 2
 
 /-! ## The tests -/
 
@@ -188,7 +248,8 @@ def okW (S : FrameKeep.Spot) (G : Guard) (E : Env) (ops : Array (AM Unit)) (U : 
 vine's store -/
 def residU (U : UP) (pc : UInt16) (op : UInt8) : Bool := PoleHead.residH U.H [] pc op && pc != U.st && pc != U.vSt && pc != U.eSt
 
-/-- round 48: at `HandleEToBGCollision`'s store, the state knows that `Y` is the row of `B` in the second block buffer (the place where `bKeep` stays asked) -/
+/-- round 48: at `HandleEToBGCollision`'s store, the state knows that `Y` is the row of `B` in the second block buffer (the place that this walk leaves to the
+second walk, `okR`) -/
 def rowOn (U : UP) (A : AS) : Bool := A.pc == U.eSt && A.y.isK && A.y.v.toNat == U.rowB
 
 /-- **What the walk asks at a state**: as `PoleHead.okH` (nothing at the area parser's store of a column, elsewhere `PoleNear.missT` of `B` or a place of
@@ -196,6 +257,9 @@ def rowOn (U : UP) (A : AS) : Bool := A.pc == U.eSt && A.y.isK && A.y.v.toNat ==
 def okU (S : FrameKeep.Spot) (G : Guard) (E : Env) (ops : Array (AM Unit)) (U : UP) (A : AS) : Bool :=
   (A.pc == U.H.near.store || PoleNear.missT U.H.near.bI E A || residU U A.pc (SideRange.opA E A) || (A.pc == U.st && outB U A) || rowOn U A) &&
     okW S G E ops U A
+
+/-- round 49: **what the second walk asks at a state**: at `HandleEToBGCollision`'s store, `PoleNear.missT` of `B`; nothing elsewhere -/
+def okR (E : Env) (U : UP) (A : AS) : Bool := A.pc != U.eSt || PoleNear.missT U.H.near.bI E A
 
 /-! ## The search and the table: no part of the proof -/
 
@@ -225,8 +289,38 @@ def cfgD (sy : Syms) (m0 : Machine) : SideRange.CfgR :=
   { E, ops := (aRows E).toArray, S, G, t := q.1, kl := q.1.map knownOf, idx := q.2.1, cut := q.2.2, key, W := SideRange.wLim,
     sp := spE sy U E, ok }
 
+/-- round 49: the search of the second walk, as `searchD` with the split `spR`, the key `keyR` and the test `okR` (no part of the proof) -/
+def searchR (sy : Syms) (m0 : Machine) (cap : Nat) : SideAcross.St × Bool :=
+  let S := FrameKeep.spotOf sy m0
+  let G := PoleOffset.guardO sy m0
+  let E := PipeEntryRule.envOf m0
+  let U := upOf sy m0
+  let P := U.H
+  let key := keyR sy (PoleNear.shufE sy m0) U S G
+  let keep := SideRange.zKeep ++ [P.psI, P.csI]
+  let X := [PoleOffset.startO sy m0 false, PoleOffset.startO sy m0 true].foldl (SideRange.routeB S G keep key) {}
+  SideAcross.searchI S G E key (aRows E).toArray (spR sy U E) (okR E U) (FrameKeep.ctlI sy) keep SideRange.zKeep [(PoleOffset.sI sy m0, 0xFE)]
+    SideRange.wLim cap { P := { X } }
+
+/-- round 49: **the second walk's table and configuration** -/
+def cfgR (sy : Syms) (m0 : Machine) : SideRange.CfgR :=
+  let S := FrameKeep.spotOf sy m0
+  let G := PoleOffset.guardO sy m0
+  let E := PipeEntryRule.envOf m0
+  let U := upOf sy m0
+  let key := keyR sy (PoleNear.shufE sy m0) U S G
+  let q := FrameKeep.tableOfKW key (searchR sy m0 1000000000).1.P.X
+  { E, ops := (aRows E).toArray, S, G, t := q.1, kl := q.1.map knownOf, idx := q.2.1, cut := q.2.2, key, W := SideRange.wLim,
+    sp := spR sy U E, ok := okR E U }
+
+/-- round 49: **the check of the second walk**: its table, and the walk from the two states of a frame's start -/
+def rCheck (sy : Syms) (m0 : Machine) : Bool :=
+  let C := cfgR sy m0
+  SideAcross.tableOKP C (FrameKeep.ctlI sy) FrameKeep.fuelK && SideAcross.walkP C (FrameKeep.ctlI sy) FrameKeep.fuelK (PoleOffset.startO sy m0 false) &&
+    SideAcross.walkP C (FrameKeep.ctlI sy) FrameKeep.fuelK (PoleOffset.startO sy m0 true)
+
 /-- **The check on the ROM**: the walk up to the first store of the routine, the mode or the task by its address (`SideAcross.walkP` with the cut of
-`FrameKeep`) from every piece of every state of the table and from the two states of a frame's start -/
+`FrameKeep`) from every piece of every state of the table and from the two states of a frame's start; round 49: and the second walk (`rCheck`) -/
 def dCheck (sy : Syms) (m0 : Machine) : Bool :=
   let C := cfgD sy m0
   let U := upOf sy m0
@@ -234,7 +328,8 @@ def dCheck (sy : Syms) (m0 : Machine) : Bool :=
   SideAcross.tableOKP C (FrameKeep.ctlI sy) FrameKeep.fuelK && SideAcross.walkP C (FrameKeep.ctlI sy) FrameKeep.fuelK (PoleOffset.startO sy m0 false) &&
     SideAcross.walkP C (FrameKeep.ctlI sy) FrameKeep.fuelK (PoleOffset.startO sy m0 true) &&
     ((uI U).all fun i => (PoleBcol.bcOf sy m0).sv.contains i) &&
-    (U.eSt != U.st && U.eSt != U.vSt && U.eSt != U.H.hSt && U.eSt != U.H.tSt && U.eSt != (PoleBcol.bcOf sy m0).store)
+    (U.eSt != U.st && U.eSt != U.vSt && U.eSt != U.H.hSt && U.eSt != U.H.tSt && U.eSt != (PoleBcol.bcOf sy m0).store) &&
+    rCheck sy m0
 
 /-- the search's failures and the table's size, for a program (no part of the proof) -/
 def dFails (sy : Syms) (m0 : Machine) : Nat × List (Nat × Nat) × Nat :=
@@ -258,6 +353,22 @@ theorem cov_spU (sy : Syms) (U : UP) (hy : U.H.yI < 2048) (hr : U.H.rowI < 2048)
     exact ⟨B, List.mem_flatMap.2 ⟨m.x, hx, h1⟩, h2, h3⟩
   · exact PoleHead.cov_spH sy U.H hy hr PoleHead.szH A m hs
 
+/-- round 49: **`B` is below 32 at the read of the block buffer's routine through the pointer where `Y` is the row of `B` in the second block buffer**
+(one state, for the places `U`) -/
+def RdBU (U : UP) (m : Machine) : Prop := m.pc = U.rd → m.y.toNat = U.rowB → (m.ram.get! U.bI).toNat < 32
+
+/-- round 49: **`RdBU` on the ROM** (a new field, `PoleJoin.Run.rdB`): at the read of `BlockBufferCollision` through the pointer (`LDA (zp),Y`, `UP.rd`), where
+`Y` is the row of `B` in the second block buffer, `B` (`BlockBufferColumnPos`) is below 32, as `PoleBcol.BInv` says at a frame's start -/
+def RdB (sy : Syms) (m0 : Machine) (m : Machine) : Prop := RdBU (upOf sy m0) m
+
+theorem mem_lo32 {x : UInt8} (h : x.toNat < 32) : (⟨0, 0xE0⟩ : AB).mem x := by
+  have hn : ∀ n, n < 32 → n &&& 224 = 0 := by decide
+  show x &&& 0xE0 = 0 &&& 0xE0
+  apply UInt8.toNat_inj.1
+  rw [UInt8.toNat_and, UInt8.toNat_and]
+  show x.toNat &&& 224 = 0 &&& 224
+  rw [hn _ h]; rfl
+
 /-- round 48: **the split of this walk covers every machine** -/
 theorem cov_spE (sy : Syms) (U : UP) (hy : U.H.yI < 2048) (hr : U.H.rowI < 2048) {E : Env} {F : Nat × UInt8} : Cov E F (spE sy U E) := by
   intro A m hs
@@ -265,6 +376,20 @@ theorem cov_spE (sy : Syms) (U : UP) (hy : U.H.yI < 2048) (hr : U.H.rowI < 2048)
   split
   · exact ⟨{ A with y := AB.known m.y }, List.mem_map.2 ⟨m.y, SideRange.mem_valsAll hs.y, rfl⟩, { hs with y := TaintRun.mem_known_self _ }, rfl⟩
   · exact cov_spU sy U hy hr A m hs
+
+/-- round 49: **the split of the second walk covers every machine with `RdBU`** -/
+theorem cov_spR (sy : Syms) (U : UP) (hy : U.H.yI < 2048) (hr : U.H.rowI < 2048) {E : Env} {F : Nat × UInt8} :
+    SideAcross.CovH E F (RdBU U) (spR sy U E) := by
+  intro A m hH hs
+  unfold spR
+  split
+  · rename_i hc
+    simp only [Bool.and_eq_true, beq_iff_eq] at hc
+    obtain ⟨⟨h1, h2⟩, h3⟩ := hc
+    have hb : (m.ram.get! U.bI).toNat < 32 := hH (by rw [hs.pc]; exact h1) (by rw [TaintRun.isK_eq h2 hs.y]; exact h3)
+    have hs' : Sim E F (refB U A) m := PipeEntryRule.sim_setK' hs (mem_lo32 hb)
+    exact PoleHead.cov_splitB hs' (Nat.lt_of_lt_of_le (UInt8.toNat_lt _) (by decide)) _
+  · exact cov_spE sy U hy hr A m hs
 
 /-- round 48: **`rowOn` says that the machine's `Y` is the row of `B`** -/
 theorem y_of_rowOn {E : Env} {F : Nat × UInt8} {U : UP} {A : AS} {m : Machine} (hs : Sim E F A m) (h : rowOn U A = true) :
@@ -398,7 +523,7 @@ variable {C : SideRange.CfgR} {l : List Nat} {Fu : Nat} {F : Nat × UInt8}
 /-- **The walk carries a property of machines that each step from a covered state with `ok` keeps**, at each instruction that meets `K`: up to the first
 store of a byte of `l` by its address, each instruction of the frame has `Inv` and is covered by a live state of the walk, or the frame has ended (as the
 induction of `PoleStair.ok_prefixH`) -/
-theorem inv_prefix {Inv K : Machine → Prop} (hsp : SideAcross.CovH C.E F (fun _ => True) C.sp) (ht : SideAcross.tableOKP C l Fu = true)
+theorem inv_prefix {H Inv K : Machine → Prop} (hsp : SideAcross.CovH C.E F H C.sp) (hKH : ∀ m', K m' → H m') (ht : SideAcross.tableOKP C l Fu = true)
     (hkl : C.kl = C.t.map knownOf) (hops : C.ops = (aRows C.E).toArray) {m : Machine} {i : UInt8} {Fu' : Nat} {A : AS}
     (hw : SideAcross.walkP C l Fu' A = true) (hs : Sim C.E F A (trace m i 0))
     (hcl : ∀ j, (trace m i j).frame = m.frame → CleanK C.G C.S.store (trace m i j)) (hI0 : Inv (trace m i 0))
@@ -418,7 +543,7 @@ theorem inv_prefix {Inv K : Machine → Prop} (hsp : SideAcross.CovH C.E F (fun 
         show nxt (m.frame + 1) (trace m i d) = _
         simp only [nxt, if_neg hn]
       rw [e]
-      have hst := SideAcross.live_stepP hsp ht hkl hops h1 (hcl d h2) trivial (hx d (by omega))
+      have hst := SideAcross.live_stepP hsp ht hkl hops h1 (hcl d h2) (hKH _ (hK d (by omega))) (hx d (by omega))
       refine ⟨hstep A _ h1.1 hst.1 (hcl d h2) (hK d (by omega)) hId, ?_⟩
       rcases hst.2 with ⟨A', a1, _, a3, _⟩ | a1
       · exact Or.inl ⟨A', a1, by rw [a3, h2]⟩
@@ -430,6 +555,43 @@ theorem inv_prefix {Inv K : Machine → Prop} (hsp : SideAcross.CovH C.E F (fun 
       rw [e]
       exact ⟨hId, Or.inr h1⟩
 
+/-- round 49: **`PoleStair.ok_prefixH` with `H` asked only up to the first store of a byte of `l` by its address**: up to such a store, each instruction of
+the frame is covered by a state that `C.ok` accepts -/
+theorem ok_prefixR {H : Machine → Prop} (hsp : SideAcross.CovH C.E F H C.sp) (ht : SideAcross.tableOKP C l Fu = true) (hkl : C.kl = C.t.map knownOf)
+    (hops : C.ops = (aRows C.E).toArray) {m : Machine} {i : UInt8} {Fu' : Nat} {A : AS} (hw : SideAcross.walkP C l Fu' A = true)
+    (hs : Sim C.E F A (trace m i 0)) (hcl : ∀ j, (trace m i j).frame = m.frame → CleanK C.G C.S.store (trace m i j))
+    (hH : ∀ j, (∀ j', j' < j → storesTo l (trace m i j').prg (trace m i j').prgMask (trace m i j').pc = false) → H (trace m i j)) :
+    ∀ k, (∀ j, j ≤ k → storesTo l (trace m i j).prg (trace m i j).prgMask (trace m i j).pc = false) → (trace m i k).frame = m.frame →
+      ∃ B, Sim C.E F B (trace m i k) ∧ C.ok B = true := by
+  have key : ∀ d, (∀ j, j < d → storesTo l (trace m i j).prg (trace m i j).prgMask (trace m i j).pc = false) →
+      (∃ A, SideAcross.LiveP C l F A (trace m i d) ∧ (trace m i d).frame = m.frame) ∨ (trace m i d).frame = m.frame + 1 := by
+    intro d
+    induction d with
+    | zero => exact fun _ => Or.inl ⟨A, ⟨hs, Fu', hw⟩, rfl⟩
+    | succ d ih =>
+      intro hx
+      rcases ih (fun j hj => hx j (by omega)) with ⟨A, h1, h2⟩ | h1
+      · have hh := h1.1.halted
+        have hn : ¬ (((trace m i d).frame ≥ m.frame + 1 || (trace m i d).halted) = true) := by simp [h2, hh]
+        have e : trace m i (d + 1) = (go step (trace m i d)).2 := by
+          show nxt (m.frame + 1) (trace m i d) = _
+          simp only [nxt, if_neg hn]
+        rw [e]
+        rcases (SideAcross.live_stepP hsp ht hkl hops h1 (hcl d h2) (hH d fun j' hj' => hx j' (by omega)) (hx d (by omega))).2 with
+          ⟨A', a1, _, a3, _⟩ | a1
+        · exact Or.inl ⟨A', a1, by rw [a3, h2]⟩
+        · exact Or.inr (by rw [a1, h2])
+      · have hst : ((trace m i d).frame ≥ m.frame + 1 || (trace m i d).halted) = true := by simp [h1]
+        have e : trace m i (d + 1) = trace m i d := by
+          show nxt (m.frame + 1) (trace m i d) = _
+          simp only [nxt, if_pos hst]
+        rw [e]
+        exact Or.inr h1
+  intro k hx hf
+  rcases key k (fun j hj => hx j (by omega)) with ⟨A, h1, h2⟩ | h1
+  · exact ⟨A, h1.1, (SideAcross.live_stepP hsp ht hkl hops h1 (hcl k h2) (hH k fun j' hj' => hx j' (by omega)) (hx k (Nat.le_refl _))).1⟩
+  · omega
+
 end
 
 /-! ## On the ROM: one frame, and the frames up to the touch's frame -/
@@ -438,23 +600,22 @@ end
 `PoleHead.ResidH`, and the updater's store on a frame that does not start with `PoleOffset.InvS`, or after the frame's first store of the routine, the mode or
 the task by its address, or where the machine does not have `InvU`; round 46: and the vine's store (from `KillVine`'s code) on a frame that does not start
 with `InvS`, or after the frame's first such store; round 48: and `HandleEToBGCollision`'s store on a frame that does not start with `InvS`, or after the
-frame's first such store, or where `Y` is the row of `B` in the second block buffer -/
+frame's first such store (round 48 also kept it where `Y` is the row of `B` in the second block buffer; round 49 does not) -/
 def ResidU (sy : Syms) (m0 : Machine) (M : Machine) (i : UInt8) (k : Nat) : Prop :=
   PoleHead.ResidH sy m0 M i k ∧
     (((trace M i k).pc ≠ (upOf sy m0).st ∧ (trace M i k).pc ≠ (upOf sy m0).vSt ∧ (trace M i k).pc ≠ (upOf sy m0).eSt) ∨ ¬ PoleOffset.InvS sy m0 M ∨
       ((trace M i k).pc ≠ (upOf sy m0).vSt ∧ (trace M i k).pc ≠ (upOf sy m0).eSt ∧ ¬ InvU sy m0 (trace M i k)) ∨
-      ((trace M i k).pc = (upOf sy m0).eSt ∧ (trace M i k).y.toNat = (upOf sy m0).rowB) ∨ ∃ j, j < k ∧ FrameKeep.CtlStore sy (trace M i j) = true)
+      ∃ j, j < k ∧ FrameKeep.CtlStore sy (trace M i j) = true)
 
 theorem residU_old {m0 M : Machine} {i : UInt8} {k : Nat} (h : ResidU sy m0 M i k) : PoleHead.ResidH sy m0 M i k := h.1
 
-/-- at a place of `PoleHead.ResidH` away from `ResidU`: the updater's store with `InvU`, the vine's store or (round 48) `HandleEToBGCollision`'s store with `Y`
-not the row of `B`, on a frame that starts with `InvS`, before the frame's first store of the routine, the mode or the task by its address -/
+/-- at a place of `PoleHead.ResidH` away from `ResidU`: the updater's store with `InvU`, the vine's store or (round 48) `HandleEToBGCollision`'s store (round
+49: at every row), on a frame that starts with `InvS`, before the frame's first store of the routine, the mode or the task by its address -/
 theorem of_not_residU {m0 M : Machine} {i : UInt8} {k : Nat} (hh : PoleHead.ResidH sy m0 M i k) (hr : ¬ ResidU sy m0 M i k) :
     ((trace M i k).pc = (upOf sy m0).st ∨ (trace M i k).pc = (upOf sy m0).vSt ∨ (trace M i k).pc = (upOf sy m0).eSt) ∧ PoleOffset.InvS sy m0 M ∧
       ((trace M i k).pc = (upOf sy m0).vSt ∨ (trace M i k).pc = (upOf sy m0).eSt ∨ InvU sy m0 (trace M i k)) ∧
-      ((trace M i k).pc = (upOf sy m0).eSt → (trace M i k).y.toNat ≠ (upOf sy m0).rowB) ∧
       ∀ j, j < k → FrameKeep.CtlStore sy (trace M i j) = false := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · cases Classical.em ((trace M i k).pc = (upOf sy m0).st) with
     | inl h => exact Or.inl h
     | inr h =>
@@ -476,41 +637,36 @@ theorem of_not_residU {m0 M : Machine} {i : UInt8} {k : Nat} (hh : PoleHead.Resi
         cases Classical.em (InvU sy m0 (trace M i k)) with
         | inl h'' => exact Or.inr (Or.inr h'')
         | inr h'' => exact absurd ⟨hh, Or.inr (Or.inr (Or.inl ⟨h, h', h''⟩))⟩ hr
-  · intro h1 h2
-    exact hr ⟨hh, Or.inr (Or.inr (Or.inr (Or.inl ⟨h1, h2⟩)))⟩
   · intro j hj
     cases e : FrameKeep.CtlStore sy (trace M i j) with
     | false => rfl
-    | true => exact absurd ⟨hh, Or.inr (Or.inr (Or.inr (Or.inr ⟨j, hj, e⟩)))⟩ hr
+    | true => exact absurd ⟨hh, Or.inr (Or.inr (Or.inr ⟨j, hj, e⟩))⟩ hr
 
 /-- round 45: **at a place of `ResidU` that is the updater's store on a frame that starts with `PoleOffset.InvS`, before the frame's first store of the routine,
 the mode or the task by its address, the machine does not have `InvU`** (round 48: with `HandleEToBGCollision`'s store not the updater's, `hne`) -/
-theorem notInv_of_residU {m0 M : Machine} {i : UInt8} {k : Nat} (hne : (upOf sy m0).eSt ≠ (upOf sy m0).st) (h : ResidU sy m0 M i k)
+theorem notInv_of_residU {m0 M : Machine} {i : UInt8} {k : Nat} (_hne : (upOf sy m0).eSt ≠ (upOf sy m0).st) (h : ResidU sy m0 M i k)
     (h1 : (trace M i k).pc = (upOf sy m0).st) (h2 : PoleOffset.InvS sy m0 M) (h3 : ∀ j, j < k → FrameKeep.CtlStore sy (trace M i j) = false) :
     ¬ InvU sy m0 (trace M i k) := by
   intro hI
-  rcases h.2 with e | e | e | e | ⟨j, hj, e⟩
+  rcases h.2 with e | e | e | ⟨j, hj, e⟩
   · exact e.1 h1
   · exact e h2
   · exact e.2.2 hI
-  · exact hne (e.1.symm.trans h1)
   · rw [h3 j hj] at e
     cases e
 
 /-- round 48: **`ResidU` asks no more than round 46's**: away from `HandleEToBGCollision`'s store it is the same; at that store (none of the updater's
 and the vine's, `dCheck_e`) round 46's asked it everywhere -/
-theorem residU_46 {m0 M : Machine} {i : UInt8} {k : Nat} (hne1 : (upOf sy m0).eSt ≠ (upOf sy m0).st) (hne2 : (upOf sy m0).eSt ≠ (upOf sy m0).vSt)
+theorem residU_46 {m0 M : Machine} {i : UInt8} {k : Nat} (_hne1 : (upOf sy m0).eSt ≠ (upOf sy m0).st) (_hne2 : (upOf sy m0).eSt ≠ (upOf sy m0).vSt)
     (h : ResidU sy m0 M i k) :
     PoleHead.ResidH sy m0 M i k ∧
       (((trace M i k).pc ≠ (upOf sy m0).st ∧ (trace M i k).pc ≠ (upOf sy m0).vSt) ∨ ¬ PoleOffset.InvS sy m0 M ∨
         ((trace M i k).pc ≠ (upOf sy m0).vSt ∧ ¬ InvU sy m0 (trace M i k)) ∨ ∃ j, j < k ∧ FrameKeep.CtlStore sy (trace M i j) = true) := by
   refine ⟨h.1, ?_⟩
-  rcases h.2 with e | e | e | e | e
+  rcases h.2 with e | e | e | e
   · exact Or.inl ⟨e.1, e.2.1⟩
   · exact Or.inr (Or.inl e)
   · exact Or.inr (Or.inr (Or.inl ⟨e.1, e.2.2⟩))
-  · rw [e.1]
-    exact Or.inl ⟨hne1, hne2⟩
   · exact Or.inr (Or.inr (Or.inr e))
 
 section Frames
@@ -525,12 +681,18 @@ theorem cov_spET : SideAcross.CovH (PipeEntryRule.envOf m0) F (fun _ => True) (s
   fun A m _ hs => cov_spE sy (upOf sy m0) (show (PoleHead.hpOf sy m0).yI < 2048 from PipeTransitionAll.mask_lt _)
     (show (PoleHead.hpOf sy m0).rowI < 2048 from Nat.lt_of_lt_of_le (UInt8.toNat_lt _) (by decide)) A m hs
 
+/-- round 49: the split of the second walk (`spR`) covers every machine with `RdB` -/
+theorem cov_spRT : SideAcross.CovH (PipeEntryRule.envOf m0) F (RdB sy m0) (spR sy (upOf sy m0) (PipeEntryRule.envOf m0)) :=
+  cov_spR sy (upOf sy m0) (show (PoleHead.hpOf sy m0).yI < 2048 from PipeTransitionAll.mask_lt _)
+    (show (PoleHead.hpOf sy m0).rowI < 2048 from Nat.lt_of_lt_of_le (UInt8.toNat_lt _) (by decide))
+
 /-- the parts of the check -/
 theorem dCheck_parts (hc : dCheck sy m0 = true) :
     ((uI (upOf sy m0)).all fun i => decide (512 ≤ i)) = true ∧ (upOf sy m0).st ≠ (upOf sy m0).H.hSt ∧ (upOf sy m0).st ≠ (upOf sy m0).H.tSt ∧
     SideAcross.tableOKP (cfgD sy m0) (FrameKeep.ctlI sy) FrameKeep.fuelK = true ∧
       ∀ b, SideAcross.walkP (cfgD sy m0) (FrameKeep.ctlI sy) FrameKeep.fuelK (PoleOffset.startO sy m0 b) = true := by
   simp only [dCheck, Bool.and_eq_true, bne_iff_ne, ne_eq] at hc
+  replace hc := hc.1
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hu, h1⟩, h2⟩, _⟩, _⟩, _⟩, ht⟩, hw0⟩, hw1⟩, _⟩, _⟩ := hc
   refine ⟨hu, h1, h2, ht, fun b => ?_⟩
   cases b with
@@ -541,6 +703,7 @@ theorem dCheck_parts (hc : dCheck sy m0 = true) :
 theorem dCheck_v (hc : dCheck sy m0 = true) :
     (upOf sy m0).vSt ≠ (upOf sy m0).st ∧ (upOf sy m0).vSt ≠ (upOf sy m0).H.hSt ∧ (upOf sy m0).vSt ≠ (upOf sy m0).H.tSt := by
   simp only [dCheck, Bool.and_eq_true, bne_iff_ne, ne_eq] at hc
+  replace hc := hc.1
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, h3⟩, h4⟩, h5⟩, _⟩, _⟩, _⟩, _⟩, _⟩ := hc
   exact ⟨h3, h4, h5⟩
 
@@ -550,14 +713,30 @@ theorem dCheck_e (hc : dCheck sy m0 = true) :
     (upOf sy m0).eSt ≠ (upOf sy m0).st ∧ (upOf sy m0).eSt ≠ (upOf sy m0).vSt ∧ (upOf sy m0).eSt ≠ (upOf sy m0).H.hSt ∧
       (upOf sy m0).eSt ≠ (upOf sy m0).H.tSt ∧ (upOf sy m0).eSt ≠ (PoleBcol.bcOf sy m0).store := by
   simp only [dCheck, Bool.and_eq_true, bne_iff_ne, ne_eq] at hc
+  replace hc := hc.1
   obtain ⟨_, ⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, e5⟩ := hc
   exact ⟨e1, e2, e3, e4, e5⟩
 
 /-- round 44: **the saved bytes are among those that the walk of `PoleBcol` tests at the parser's store** (`PoleBcol.Bc.sv`), from the check -/
 theorem dCheck_sv (hc : dCheck sy m0 = true) : ∀ i ∈ uI (upOf sy m0), i ∈ (PoleBcol.bcOf sy m0).sv := by
   simp only [dCheck, Bool.and_eq_true] at hc
+  replace hc := hc.1
   intro i hi
   exact List.contains_iff_mem.1 (List.all_eq_true.1 hc.1.2 i hi)
+
+/-- round 49: the parts of the second walk's check -/
+theorem dCheck_r (hc : dCheck sy m0 = true) :
+    SideAcross.tableOKP (cfgR sy m0) (FrameKeep.ctlI sy) FrameKeep.fuelK = true ∧
+      ∀ b, SideAcross.walkP (cfgR sy m0) (FrameKeep.ctlI sy) FrameKeep.fuelK (PoleOffset.startO sy m0 b) = true := by
+  have h : rCheck sy m0 = true := by
+    simp only [dCheck, Bool.and_eq_true] at hc
+    exact hc.2
+  simp only [rCheck, Bool.and_eq_true] at h
+  obtain ⟨⟨ht, hw0⟩, hw1⟩ := h
+  refine ⟨ht, fun b => ?_⟩
+  cases b with
+  | false => exact hw0
+  | true => exact hw1
 
 /-- **One frame that starts with `PoleOffset.InvS`**: (1) if it starts with `InvU`, each instruction up to its first store of the routine, the mode or the
 task by its address, whose instructions before meet `KeepV`, has `InvU`; (2) up to that store, each instruction but the parser's store of a column writes `B`
@@ -584,7 +763,8 @@ theorem upd_frame (hc : dCheck sy m0 = true) {m : Machine} {i : UInt8} (h0 : Fra
     have h2' : okU (FrameKeep.spotOf sy m0) (PoleOffset.guardO sy m0) (PipeEntryRule.envOf m0) (aRows (PipeEntryRule.envOf m0)).toArray (upOf sy m0) B = true := h2
     simp only [okU, Bool.and_eq_true] at h2'
     exact okW_spec rfl h1 h3 h2'.2 hu h4 h5
-  refine ⟨fun hU d hx hK => (inv_prefix (C := cfgD sy m0) (Inv := InvU sy m0) (K := KeepV sy m0) cov_spET ht rfl rfl (hw b) hs0 hcl' hU hstep d hx hK).1, ?_⟩
+  refine ⟨fun hU d hx hK => (inv_prefix (C := cfgD sy m0) (Inv := InvU sy m0) (K := KeepV sy m0) cov_spET (fun _ _ => trivial) ht rfl rfl (hw b) hs0 hcl' hU hstep d hx
+    hK).1, ?_⟩
   intro k hx hf hpc hr hu' he'
   cases hk : FrameKeep.CtlStore sy (trace m i k) with
   | true => exact PoleNear.noW_of_storesTo hk _
@@ -671,6 +851,49 @@ theorem invU_all {Sr : FrameKeep.RealRun} {a g : Nat} {seq : Nat → Machine} (h
     ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) → InvU sy m0 (trace (Fr.all n) (Fr.inp n) k) :=
   fun n hn k hx => (upd_frames hcK hc Fr hs0 h0 hkb n hn (hS n hn)).1
     (invU_frames hcK hc Fr hs0 h0 hkb hS (fun n' hn' => hK n' (Nat.lt_of_succ_lt hn')) hU0 n hn) k hx (fun j _ => hK n hn j)
+
+/-- round 49: **one frame that starts with `PoleOffset.InvS`, by the second walk** (`rCheck`): up to the frame's first store of the routine, the mode or
+the task by its address, `HandleEToBGCollision`'s store does not write `B`, at every row, if the instructions up to there have `RdB` (`hrd`) -/
+theorem e_frame (hc : dCheck sy m0 = true) {m : Machine} {i : UInt8} (h0 : FrameKeep.StartK sy m0 m) (hS : PoleOffset.InvS sy m0 m)
+    (hcl : ∀ j, (trace m i j).frame = m.frame → CleanK (FrameKeep.guardE sy m0) (FrameKeep.spotOf sy m0).store (trace m i j))
+    (hkb : ∀ j, (trace m i j).frame = m.frame → PoleTileKeep.KeepB sy m0 (trace m i j))
+    (hrd : ∀ j, (∀ j', j' < j → FrameKeep.CtlStore sy (trace m i j') = false) → RdB sy m0 (trace m i j)) :
+    ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace m i j) = false) → (trace m i k).frame = m.frame → (trace m i k).pc = (upOf sy m0).eSt →
+      NoW (PoleBcol.bcOf sy m0).bI (trace m i k) := by
+  obtain ⟨ht, hw⟩ := dCheck_r hc
+  obtain ⟨b, hs⟩ := PoleOffset.sim_startO h0 hS
+  have hs0 : Sim (PipeEntryRule.envOf m0) (m.frame, 2) (PoleOffset.startO sy m0 b) (trace m i 0) := { hs with pad := TaintRun.mem_top _ }
+  have hcl' : ∀ j, (trace m i j).frame = m.frame → CleanK (cfgR sy m0).G (cfgR sy m0).S.store (trace m i j) :=
+    fun j hj => PoleOffset.cleanK_O (hcl j hj) (PoleOffset.noW_of_keepB (hkb j hj))
+  intro k hx hf he
+  cases hk : FrameKeep.CtlStore sy (trace m i k) with
+  | true => exact PoleNear.noW_of_storesTo hk _
+  | false =>
+    have hx' : ∀ j, j ≤ k → storesTo (FrameKeep.ctlI sy) (trace m i j).prg (trace m i j).prgMask (trace m i j).pc = false := by
+      intro j hj
+      rcases Nat.lt_or_ge j k with h | h
+      · exact hx j h
+      · rw [show j = k by omega]; exact hk
+    obtain ⟨B, hsB0, hok⟩ := ok_prefixR (C := cfgR sy m0) cov_spRT ht rfl rfl (hw b) hs0 hcl' hrd k hx' hf
+    have hsB : Sim (PipeEntryRule.envOf m0) (m.frame, 2) B (trace m i k) := hsB0
+    have hok' : okR (PipeEntryRule.envOf m0) (upOf sy m0) B = true := hok
+    simp only [okR, Bool.or_eq_true, bne_iff_ne, ne_eq] at hok'
+    rcases hok' with h | h
+    · exact absurd (by rw [← hsB.pc]; exact he) h
+    · exact PoleNear.noW_of_missT hsB h
+
+/-- round 49: **on every frame up to the touch's frame that starts with `PoleOffset.InvS`**: `e_frame`, with `RdB` (the field `rdB`, `hrB`) -/
+theorem e_framesR {Sr : FrameKeep.RealRun} {a g : Nat} {seq : Nat → Machine} (hcK : FrameKeep.keepCheckOf sy m0 = true) (hc : dCheck sy m0 = true)
+    (Fr : FrameKeep.Frames sy m0 Sr a g seq) (hs0 : FrameKeep.StartK sy m0 (seq 0)) (h0 : FrameKeep.Watched (FrameKeep.watchOf sy) (seq 0))
+    (hkb : ∀ n, n < Fr.ix g → ∀ k, PoleTileKeep.KeepB sy m0 (trace (Fr.all n) (Fr.inp n) k))
+    (hrB : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
+      RdB sy m0 (trace (Fr.all n) (Fr.inp n) k)) :
+    ∀ n, n < Fr.ix g → PoleOffset.InvS sy m0 (Fr.all n) → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
+      (trace (Fr.all n) (Fr.inp n) k).frame = (Fr.all n).frame → (trace (Fr.all n) (Fr.inp n) k).pc = (upOf sy m0).eSt →
+      NoW (PoleBcol.bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) k) := by
+  intro n hn hS
+  obtain ⟨a1, _⟩ := Fr.all_start hcK hs0 h0 n hn
+  exact e_frame (m := Fr.all n) (i := Fr.inp n) hc a1 hS (fun j _ => Fr.cleanE n hn j) (fun j _ => hkb n hn j) (hrB n hn)
 
 end Frames
 

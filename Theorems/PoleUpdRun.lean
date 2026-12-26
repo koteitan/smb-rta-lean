@@ -32,6 +32,9 @@ the vine's table) and the new one-state field `slots` (`PoleEnemy.SlotsOK`); on 
 (`joint_frameF`). So the field `keepA` is asked only where `AskA` holds: on a frame that does not start with `PoleOffset.InvS` and `InvC`, or at a store of
 `resAt`.
 
+Round 49 (`1-1/f-6-17-32-PoleEToBGRead.md`): at `HandleEToBGCollision`'s store on a frame that starts with `InvS`, before the frame's first such store,
+`bNoW_at` uses the second walk of `PoleUpd` (`PoleUpd.e_framesR`) at every row, with the field `rdB` (`hrB`), so `PoleUpd.ResidU` no longer has that store.
+
 There is no game data in this file. Page: `1-1/f-6-17-29-PoleUpdRun.md`.
 -/
 
@@ -73,6 +76,8 @@ on a frame that starts with the coin's map; the fields `coinBuf` and `readC` as 
 theorem bNoW_at (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (Fr : FrameKeep.Frames sy m0 Sr a g seq)
     (hs0 : FrameKeep.StartK sy m0 (seq 0)) (h0 : FrameKeep.Watched (FrameKeep.watchOf sy) (seq 0))
     (hkb : ∀ n, n < Fr.ix g → ∀ k, PoleTileKeep.KeepB sy m0 (trace (Fr.all n) (Fr.inp n) k))
+    (hrB : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
+      PoleUpd.RdB sy m0 (trace (Fr.all n) (Fr.inp n) k))
     (hcb : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
       PoleTileWalk.BufAt (PoleCoin.coinOf sy m0).Q (trace (Fr.all n) (Fr.inp n) k))
     (hrd : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
@@ -90,19 +95,18 @@ theorem bNoW_at (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nChec
       · obtain ⟨h1, h2, h3⟩ := PoleErase.of_not_asked ha
         exact absurd h2 (PoleErase.frames_erase_pre hcK (PoleNear.nCheck_e hcN) Fr hs0 h0 hn (hcb n hn) (hrd n hn) h3 k h1 hf)
     · by_cases hh : PoleHead.ResidH sy m0 (Fr.all n) (Fr.inp n) k
-      · obtain ⟨h1, h2, h3, h5, h4⟩ := PoleUpd.of_not_residU hh hu
+      · obtain ⟨h1, h2, h3, h4⟩ := PoleUpd.of_not_residU hh hu
         obtain ⟨hv1, _, _⟩ := PoleUpd.dCheck_v (PoleNear.nCheck_d hcN)
         obtain ⟨he1, _, _, _, _⟩ := PoleUpd.dCheck_e (PoleNear.nCheck_d hcN)
+        by_cases he : (trace (Fr.all n) (Fr.inp n) k).pc = (PoleUpd.upOf sy m0).eSt
+        · exact PoleUpd.e_framesR hcK (PoleNear.nCheck_d hcN) Fr hs0 h0 hkb hrB n hn h2 k h4 hf he
         have hr' : PoleUpd.residU (PoleUpd.upOf sy m0) (trace (Fr.all n) (Fr.inp n) k).pc (PipeWrites.opAt (trace (Fr.all n) (Fr.inp n) k)) = false := by
           rcases h1 with h1 | h1 | h1 <;> rw [h1] <;> simp [PoleUpd.residU]
-        refine (hU n hn h2).2 k h4 hf hpc hr' ?_ ?_
-        · rcases h3 with h3 | h3 | h3
-          · exact Or.inl (by rw [h3]; exact hv1)
-          · exact Or.inl (by rw [h3]; exact he1)
-          · exact Or.inr h3
-        · by_cases he : (trace (Fr.all n) (Fr.inp n) k).pc = (PoleUpd.upOf sy m0).eSt
-          · exact Or.inr (h5 he)
-          · exact Or.inl he
+        refine (hU n hn h2).2 k h4 hf hpc hr' ?_ (Or.inl he)
+        rcases h3 with h3 | h3 | h3
+        · exact Or.inl (by rw [h3]; exact hv1)
+        · exact Or.inl (by rw [h3]; exact he1)
+        · exact Or.inr h3
       · obtain ⟨h1, h2, h3⟩ := PoleHead.of_not_residH hr hh
         obtain ⟨_, hne1, hne2, _⟩ := PoleUpd.dCheck_parts (PoleNear.nCheck_d hcN)
         obtain ⟨_, _, hne3, hne4, _⟩ := PoleUpd.dCheck_e (PoleNear.nCheck_d hcN)
@@ -138,6 +142,8 @@ the mode or the task by its address** (`hb3`), where at that store the machine h
 theorem bNoW_I (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (Fr : FrameKeep.Frames sy m0 Sr a g seq)
     (hs0 : FrameKeep.StartK sy m0 (seq 0)) (h0 : FrameKeep.Watched (FrameKeep.watchOf sy) (seq 0))
     (hkb : ∀ n, n < Fr.ix g → ∀ k, PoleTileKeep.KeepB sy m0 (trace (Fr.all n) (Fr.inp n) k))
+    (hrB : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
+      PoleUpd.RdB sy m0 (trace (Fr.all n) (Fr.inp n) k))
     (hcb : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
       PoleTileWalk.BufAt (PoleCoin.coinOf sy m0).Q (trace (Fr.all n) (Fr.inp n) k))
     (hrd : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
@@ -151,7 +157,7 @@ theorem bNoW_I (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck
     (hI : (trace (Fr.all n) (Fr.inp n) k).pc = (PoleUpd.upOf sy m0).st → (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
       InvU sy m0 (trace (Fr.all n) (Fr.inp n) k)) :
     NoW (PoleBcol.bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) k) := by
-  refine bNoW_at hcK hcN Fr hs0 h0 hkb hcb hrd hn k (fun hu ha => ?_) hf hpc
+  refine bNoW_at hcK hcN Fr hs0 h0 hkb hrB hcb hrd hn k (fun hu ha => ?_) hf hpc
   by_cases hq : (trace (Fr.all n) (Fr.inp n) k).pc = (PoleUpd.upOf sy m0).st ∧ PoleOffset.InvS sy m0 (Fr.all n) ∧
       ∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false
   · exact absurd (hI hq.1 hq.2.2) (PoleUpd.notInv_of_residU (PoleUpd.dCheck_e (PoleNear.nCheck_d hcN)).1 hu hq.1 hq.2.1 hq.2.2)
@@ -267,6 +273,8 @@ theorem joint_frameF (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.
 theorem jointN (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (Fr : FrameKeep.Frames sy m0 Sr a g seq)
     (hs0 : FrameKeep.StartK sy m0 (seq 0)) (h0 : FrameKeep.Watched (FrameKeep.watchOf sy) (seq 0))
     (hkb : ∀ n, n < Fr.ix g → ∀ k, PoleTileKeep.KeepB sy m0 (trace (Fr.all n) (Fr.inp n) k))
+    (hrB : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
+      PoleUpd.RdB sy m0 (trace (Fr.all n) (Fr.inp n) k))
     (hcb : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
       PoleTileWalk.BufAt (PoleCoin.coinOf sy m0).Q (trace (Fr.all n) (Fr.inp n) k))
     (hrd : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
@@ -280,7 +288,7 @@ theorem jointN (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck
       ((trace (Fr.all n) (Fr.inp n) k).pc = (PoleUpd.upOf sy m0).st → (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
         InvU sy m0 (trace (Fr.all n) (Fr.inp n) k)) →
       NoW (PoleBcol.bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) k) :=
-  fun k hf hpc hI => bNoW_I hcK hcN Fr hs0 h0 hkb hcb hrd hb3 hn k hf hpc hI
+  fun k hf hpc hI => bNoW_I hcK hcN Fr hs0 h0 hkb hrB hcb hrd hb3 hn k hf hpc hI
 
 /-! ## The frames up to the touch's frame -/
 
@@ -291,6 +299,8 @@ from the updater's store on frames that start with `InvS`, before that store (`h
 theorem joint_frames (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (Fr : FrameKeep.Frames sy m0 Sr a g seq)
     (hs0 : FrameKeep.StartK sy m0 (seq 0)) (h0 : FrameKeep.Watched (FrameKeep.watchOf sy) (seq 0))
     (hkb : ∀ n, n < Fr.ix g → ∀ k, PoleTileKeep.KeepB sy m0 (trace (Fr.all n) (Fr.inp n) k))
+    (hrB : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
+      PoleUpd.RdB sy m0 (trace (Fr.all n) (Fr.inp n) k))
     (hcb : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
       PoleTileWalk.BufAt (PoleCoin.coinOf sy m0).Q (trace (Fr.all n) (Fr.inp n) k))
     (hrd : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
@@ -315,7 +325,7 @@ theorem joint_frames (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.
     have hn' : n < Fr.ix g := by omega
     obtain ⟨hU, hB⟩ := ih hn'
     have hx : ∀ d, ∀ j, j < d → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false := fun _ j _ => Fr.noStore n hn j
-    have J := joint_frameF hcK hcN Fr hs0 h0 hkb hn' (hS n hn') hU hB (hA n hn') (hSl n hn') (jointN hcK hcN Fr hs0 h0 hkb hcb hrd hb3 hn')
+    have J := joint_frameF hcK hcN Fr hs0 h0 hkb hn' (hS n hn') hU hB (hA n hn') (hSl n hn') (jointN hcK hcN Fr hs0 h0 hkb hrB hcb hrd hb3 hn')
     have hall : ∀ j, (trace (Fr.all n) (Fr.inp n) j).frame = (Fr.all n).frame → (trace (Fr.all n) (Fr.inp n) j).pc ≠ (PoleBcol.bcOf sy m0).store →
         NoW (PoleBcol.bcOf sy m0).bI (trace (Fr.all n) (Fr.inp n) j) :=
       fun j hf hpc => (J (j + 1) (hx (j + 1))).2 j (Nat.lt_succ_self j) hf hpc
@@ -329,6 +339,8 @@ theorem joint_frames (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.
 theorem invU_run (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (Fr : FrameKeep.Frames sy m0 Sr a g seq)
     (hs0 : FrameKeep.StartK sy m0 (seq 0)) (h0 : FrameKeep.Watched (FrameKeep.watchOf sy) (seq 0))
     (hkb : ∀ n, n < Fr.ix g → ∀ k, PoleTileKeep.KeepB sy m0 (trace (Fr.all n) (Fr.inp n) k))
+    (hrB : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
+      PoleUpd.RdB sy m0 (trace (Fr.all n) (Fr.inp n) k))
     (hcb : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
       PoleTileWalk.BufAt (PoleCoin.coinOf sy m0).Q (trace (Fr.all n) (Fr.inp n) k))
     (hrd : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
@@ -345,8 +357,8 @@ theorem invU_run (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nChe
     (hU0 : InvU sy m0 (seq 0)) (hI0 : BInv (PoleBcol.bcOf sy m0) (seq 0)) :
     ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) → InvU sy m0 (trace (Fr.all n) (Fr.inp n) k) := by
   intro n hn k hx
-  have H := joint_frames hcK hcN Fr hs0 h0 hkb hcb hrd hb3 hS hA hSl hU0 hI0 n hn
-  exact (joint_frameF hcK hcN Fr hs0 h0 hkb hn (hS n hn) H.1 H.2 (hA n hn) (hSl n hn) (jointN hcK hcN Fr hs0 h0 hkb hcb hrd hb3 hn) k hx).1
+  have H := joint_frames hcK hcN Fr hs0 h0 hkb hrB hcb hrd hb3 hS hA hSl hU0 hI0 n hn
+  exact (joint_frameF hcK hcN Fr hs0 h0 hkb hn (hS n hn) H.1 H.2 (hA n hn) (hSl n hn) (jointN hcK hcN Fr hs0 h0 hkb hrB hcb hrd hb3 hn) k hx).1
 
 /-- **On every frame up to the touch's frame `AskedU` does not hold at the updater's store**, on a frame that starts with `InvS`, before the frame's first store
 of the routine, the mode or the task by its address: every frame starts with `InvU` and `BInv` (`joint_frames`). So with the field `bKeep` away from those
@@ -354,6 +366,8 @@ places (`hb3`), `KeepA` (`hA`) and `InvU` and `BInv` at control, the field asks 
 theorem askedU_none (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (Fr : FrameKeep.Frames sy m0 Sr a g seq)
     (hs0 : FrameKeep.StartK sy m0 (seq 0)) (h0 : FrameKeep.Watched (FrameKeep.watchOf sy) (seq 0))
     (hkb : ∀ n, n < Fr.ix g → ∀ k, PoleTileKeep.KeepB sy m0 (trace (Fr.all n) (Fr.inp n) k))
+    (hrB : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
+      PoleUpd.RdB sy m0 (trace (Fr.all n) (Fr.inp n) k))
     (hcb : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
       PoleTileWalk.BufAt (PoleCoin.coinOf sy m0).Q (trace (Fr.all n) (Fr.inp n) k))
     (hrd : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
@@ -370,7 +384,7 @@ theorem askedU_none (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.n
     (hU0 : InvU sy m0 (seq 0)) (hI0 : BInv (PoleBcol.bcOf sy m0) (seq 0)) :
     ∀ n, n < Fr.ix g → ∀ k, (trace (Fr.all n) (Fr.inp n) k).pc = (PoleUpd.upOf sy m0).st →
       (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) → ¬ AskedU sy m0 (Fr.all n) (Fr.inp n) k :=
-  fun n hn _ h1 h3 hA' => hA' h1 (hS n hn) h3 (joint_frames hcK hcN Fr hs0 h0 hkb hcb hrd hb3 hS hA hSl hU0 hI0 n hn)
+  fun n hn _ h1 h3 hA' => hA' h1 (hS n hn) h3 (joint_frames hcK hcN Fr hs0 h0 hkb hrB hcb hrd hb3 hS hA hSl hU0 hI0 n hn)
 
 /-! ## `PoleJoin.Run.bNoW` from the narrowed field -/
 
@@ -381,6 +395,8 @@ theorem askedU_none (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.n
 theorem bNoW_of (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nCheck sy m0 = true) (Fr : FrameKeep.Frames sy m0 Sr a g seq)
     (hs0 : FrameKeep.StartK sy m0 (seq 0)) (h0 : FrameKeep.Watched (FrameKeep.watchOf sy) (seq 0))
     (hkb : ∀ n, n < Fr.ix g → ∀ k, PoleTileKeep.KeepB sy m0 (trace (Fr.all n) (Fr.inp n) k))
+    (hrB : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
+      PoleUpd.RdB sy m0 (trace (Fr.all n) (Fr.inp n) k))
     (hcb : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
       PoleTileWalk.BufAt (PoleCoin.coinOf sy m0).Q (trace (Fr.all n) (Fr.inp n) k))
     (hrd : ∀ n, n < Fr.ix g → ∀ k, (∀ j, j < k → FrameKeep.CtlStore sy (trace (Fr.all n) (Fr.inp n) j) = false) →
@@ -401,8 +417,8 @@ theorem bNoW_of (hcK : FrameKeep.keepCheckOf sy m0 = true) (hcN : PoleNear.nChec
   intro n hn k hf hpc
   by_cases hq : PoleOffset.InvS sy m0 (Fr.all n) ∧ InvU sy m0 (Fr.all n) ∧ BInv (PoleBcol.bcOf sy m0) (Fr.all n)
   · obtain ⟨hS, hU, hB⟩ := hq
-    have hN := jointN hcK hcN Fr hs0 h0 hkb hcb hrd hb3 hn
+    have hN := jointN hcK hcN Fr hs0 h0 hkb hrB hcb hrd hb3 hn
     exact hN k hf hpc (fun _ hx => (joint_frameF hcK hcN Fr hs0 h0 hkb hn hS hU hB (hA n hn) (hSl n hn) hN k hx).1)
-  · refine bNoW_at hcK hcN Fr hs0 h0 hkb hcb hrd hn k (fun hu ha => hbU n hn k hu (fun _ h2 _ h45 => hq ⟨h2, h45.1, h45.2⟩) ha) hf hpc
+  · refine bNoW_at hcK hcN Fr hs0 h0 hkb hrB hcb hrd hn k (fun hu ha => hbU n hn k hu (fun _ h2 _ h45 => hq ⟨h2, h45.1, h45.2⟩) ha) hf hpc
 
 end Smbrta.PoleUpdRun

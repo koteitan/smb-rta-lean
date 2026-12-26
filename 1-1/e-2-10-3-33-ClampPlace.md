@@ -78,4 +78,12 @@ Axioms of the new theorems: `propext`, `Classical.choice`, `Quot.sound`. No game
 
 **Round 45.** `Moves.stop` takes `PlatformOff.UndoF`, which is this page's case of `UndoP` alone: the platforms' case is gone with the new one-instruction field `platNo` ([Without the platforms' routines, a push that moved him is the last push of its frame](e-2-10-3-35-PlatformOff.md)). And the field `moves` is asked only after frames that all follow `hstep`, so the bound on his place on the screen that would remove this case is needed only over frames without a push; that page gives a potential for it and the pieces a proof needs.
 
+**Round 49: at the screen's left edge the clamp keeps his position** (`edge_frame`). On a frame in control where at the scroll handler's call `Q` the scroll is not allowed and his pixel is the left edge's, the routine of the offscreen bits sees the right edge 255 px right of him, and on this ROM it then chooses the left clamp (`selCheck` asks one more thing: `selD(255) = some 0`, `selCheck_255`). The left clamp's amount is 0 and the edge is his pixel, so at the first clamp's entry `n` after `Q` the clamp's target is his position:
+
+```
+¬Allows(Q) ∧ pixel16(Q) = left16(Q) ∧ no clamp's entry from Q up to n ∧ pc(n) = the clamp's entry  →  target(trace n) = P(trace n)
+```
+
+The proof follows the case of a clamp in `far_frame`: the left edge at the routine's start `Q₂` is that of the instruction after the call (through the clamp and its return), which `ScrollRule.scroll_call` gives as that of `Q` when the scroll is not allowed; the routine comes to the clamp's entry with `Y = 0` at its end (`ClampSide.chk_run`), no instruction before it is at the clamp's entry, so it is `n`. The frame's part is `SurfaceFrames.OnFrames.clampEdge`. Files: `Theorems/ClampPlace.lean` (`selCheckE`, `selCheck_255`, `edge_frame`).
+
 **Files:** new `Theorems/ClampPlace.lean`. `Theorems/ClampSide.lean` (`AvoidN`, `InFrameA`, `stopA`, `pieceSY` and `pieceYA` with the stop at the clamp's entry; `side_run`, `fin_run`, `loop_run`, `chk_run` give `InFrameA`). `Theorems/RightEdge.lean` (`Places.cl`, `pieceOKA`, `piece0A`, `scroll_relA`; `scroll_rel` keeps its statement). `Theorems/SurfaceFrames.lean` (`Moves.stop`, `clampR`, `OnFrames.clampFarAt`, `keepAt`, `collideAt`, `readE`, `numbersCheck` with `selCheck` and `stackCheck`, `Numbers.selC`, `stkC`, `AreaRun.cp`, `cs`; the scan: `clampFarB`, `MovesScan.clampRight`, `clampFar`, `caseAUndoP`). `Main.lean`: three counts of `surface-frames-check`.

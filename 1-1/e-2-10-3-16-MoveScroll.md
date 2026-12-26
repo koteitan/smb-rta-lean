@@ -42,4 +42,12 @@ Proof of `nearX_of_a`: Allows(Q) asks side(Q) = 0, lock(Q) = 0, thr ≤ pfs(Q) a
 
 **What is not proved.** `nearA`. It needs the frame before: the drawing there writes his place on the screen as (pixel − left) mod 256, the clamp keeps him on the screen, and a push sets the side timer to 16. It also needs the timer part of this frame, which decrements the side timer by a store through an index. Round 29: the timer part is proved, and `nearA` is a theorem from `NearM` at the frame's start; what stays is the frame step, the field `nearStep` ([The scroll's bytes from the frame's start to the player's routine](e-2-10-3-17-SideTimer.md)).
 
+**Round 49: moving right, his pixel does not go left** (`move_right`). At the scroll handler's call `Q` of a frame read by `SurfaceRead.ReadH` (from the arrival `n₀` at the player's routine):
+
+```
+0 < v(Q)  →  pixel16(n₀) ≤ pixel16(Q)
+```
+
+The move adds `16·v(Q)` to the position modulo 2²⁴ (`FrameModel.tail_spec`, with the speed at `Q` that of the move), and `Far` keeps the position 2048 away from both ends of its range, so the sum does not wrap. `SurfaceFrames.OnFrames.clampEdge` uses it.
+
 **File:** `Theorems/MoveScroll.lean` (`lows`, `xsDigits`, `xsTailOK`, `xsCheck`, `xs_tail`, `pix_of_xs`, `move_xs`, `NearA`, `nearX_of_a`). Used by `Theorems/SurfaceFrames.lean` (`OnFrames.nearAt`).

@@ -48,6 +48,8 @@ ResidU(M,i,k) := ResidH(M,i,k) ∧
 
 Here `pc` and `Y` are those of `tr k`, `st` is the updater's store and `vSt` the vine's store. So `ResidU(M,i,k) ∧ pc(tr k) = eSt ∧ InvS(M) ∧ noCtl(k) → RowB(tr k)`.
 
+Round 49 ([1-1-f-6-17-32](f-6-17-32-PoleEToBGRead.md)): `ResidU` no longer has the disjunct `pc = eSt ∧ Y = rowB`, and `asked_e` holds with no place left (`PoleEToBGRead.not_asked`); this round's `ResidU` is round 49's `PoleEToBGRead.ResidU48`.
+
 **3. It asks no more than round 46's** (`PoleEToBG.residU_le`, `PoleUpd.residU_46`). The check shows `eSt ≠ st` and `eSt ≠ vSt` (`PoleUpd.dCheck_e`). Away from `eSt` the new `ResidU` is the old one, and at `eSt` the old one held everywhere.
 
 `PoleUpdRun.bNoW_at` uses claim 1 through `PoleUpd.upd_frames`: at a place of `PoleHead.ResidH` where `ResidU` does not hold, the place is the updater's store with `InvU`, the vine's store, or `eSt` with `Y ≠ rowB` (`PoleUpd.of_not_residU`). `PoleUpd.dCheck` now also asks that `eSt` is none of the updater's store, the vine's store, the head's two stores and the parser's store of a column (`dCheck_e`).

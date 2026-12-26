@@ -35,15 +35,19 @@ variable {sy : Syms}
 /-! ## The choice of the clamp, on the ROM -/
 
 /-- **The check of the choice**: for every difference `d` of the right edge and his pixel the routine chooses no clamp, or `d` is below the right clamp's amount,
-or at least 255; and the scroll handler's return instruction is not the clamp's entry -/
+or at least 255; and the scroll handler's return instruction is not the clamp's entry. Round 49: and for the difference 255 (his pixel at the left edge) the
+routine chooses the left clamp -/
 def selCheckE (E : Rom) (P : ClampSide.Places) : Bool :=
-  P.ret != P.entry && (List.range 65536).all fun d => (ClampSide.selD E P d).isNone || decide (d < ClampSide.amt E P 1) || decide (255 ≤ d)
+  P.ret != P.entry && (List.range 65536).all (fun d => (ClampSide.selD E P d).isNone || decide (d < ClampSide.amt E P 1) || decide (255 ≤ d)) &&
+    ClampSide.selD E P 255 == some 0
 
 def selCheck (sy : Syms) (m0 : Machine) : Bool := selCheckE (Rom.of m0) (ClampSide.places sy m0)
 
 theorem selCheck_parts {E : Rom} {P : ClampSide.Places} (h : selCheckE E P = true) :
     P.ret ≠ P.entry ∧ ∀ d, d < 65536 → (ClampSide.selD E P d).isSome → d < ClampSide.amt E P 1 ∨ 255 ≤ d := by
-  simp only [selCheckE, Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true, List.mem_range, Bool.or_eq_true, decide_eq_true_eq] at h
+  unfold selCheckE at h
+  obtain ⟨h, _⟩ := Bool.and_eq_true_iff.1 h
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true, List.mem_range, Bool.or_eq_true, decide_eq_true_eq] at h
   refine ⟨h.1, fun d hd hs => ?_⟩
   rcases h.2 d hd with (h1 | h1) | h1
   · rw [Option.isNone_iff_eq_none] at h1
@@ -51,6 +55,12 @@ theorem selCheck_parts {E : Rom} {P : ClampSide.Places} (h : selCheckE E P = tru
     cases hs
   · exact Or.inl h1
   · exact Or.inr h1
+
+/-- round 49: at the difference 255 the choice is the left clamp -/
+theorem selCheck_255 {E : Rom} {P : ClampSide.Places} (h : selCheckE E P = true) : ClampSide.selD E P 255 = some 0 := by
+  unfold selCheckE at h
+  obtain ⟨_, h⟩ := Bool.and_eq_true_iff.1 h
+  simpa only [beq_iff_eq] using h
 
 /-- **The bound from the choice**: with the right edge 255 px right of the left edge (modulo 2¹⁶) and him right of the left edge, a choice of a clamp puts him at
 least `256 − amt₁` px right of the left edge -/
@@ -374,6 +384,184 @@ theorem far_frame (hc : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hpk : Posi
     have hb := far_of_sel hsel hR2 hs hlo
     rw [← left_eq, pq2] at hb
     omega
+
+
+/-- round 49: **At the screen's left edge the clamp keeps his position**: on a frame in control (the hypotheses of `far_frame`, without `NearX`, the platforms'
+force and the clamp's existence), when at the scroll handler's call `k` the scroll is not allowed (`ScrollRule.Allows`) and his pixel is the left edge's, at the
+first clamp's entry `n` after `k` the clamp's target is his position. The proof: the left edge at the routine of the offscreen bits `Q₂` is that of `k` (as in
+`far_frame`: through the clamp and the return to the instruction after the call, where it is that of the frame's end, which `ScrollRule.scroll_call` gives
+without the scroll); the right edge is 255 px right of him, and on this ROM the routine then chooses the left clamp (`selCheck_255`), which comes to the clamp's
+entry with `Y = 0` at the end of `ClampSide.chk_run`; no instruction before is at the clamp's entry, so this is `n`; the left clamp's amount is 0, and the edge
+is his pixel. -/
+theorem edge_frame (hc : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hpk : PositionKeep.pCheck sy m0 v = true) (her : EdgeStep.rCheck sy m0 v = true)
+    (hrc : RightEdge.check sy m0 = true) (hcs : ClampSide.checkAll sy m0 = true) (hsr : ScrollRule.check sy m0 = true)
+    (hsel : selCheck sy m0 = true) {m : Machine} {i : UInt8} (h0 : FrameKeep.StartK sy m0 m)
+    (hcl : ∀ n, FrameKeep.CleanK (FrameKeep.guardE sy m0) (FrameKeep.spotOf sy m0).store (trace m i n))
+    (hx : ∀ n, FrameKeep.CtlStore sy (trace m i n) = false) (hv : CtrlKeep.AreaOK sy v m) {n₀ : Nat}
+    (harr : (trace m i n₀).pc = sy.PlayerCtrlRoutine) (hf0 : (trace m i n₀).frame = m.frame) (hfirst : ∀ j, j < n₀ → (trace m i j).pc ≠ sy.PlayerCtrlRoutine)
+    (time : ∀ j, (trace m i j).pc ≠ sy.EndlessLoop → (trace m i j).fdot ≤ dotsPerFrame - 64)
+    {k : Nat} (hk : n₀ ≤ k) (hpc : (trace m i k).pc = sy.PlayerSubs) (hfk : (trace m i k).frame = m.frame)
+    (hone : ∀ j, n₀ ≤ j → (trace m i j).pc = sy.PlayerSubs → j = k) (hgQ : FrameModel.Good (Rom.of m0) (trace m i k))
+    (hpos : ∀ n, k ≤ n → (trace m i n).frame = m.frame → EdgeStep.cutPos sy m0 (trace m i n).pc = false)
+    (hrel : RightEdge.Rel (ClampSide.places sy m0) (trace m i k)) (hna : ¬ ScrollRule.Allows (ScrollRule.places sy m0) (trace m i k))
+    (hl : EdgeStep.pixel16 sy (trace m i k) = ScrollRule.left16 (ScrollRule.places sy m0) (trace m i k))
+    {n : Nat} (hkn : k ≤ n) (hpn : (trace m i n).pc = (ScreenClamp.places sy m0).entry)
+    (hfe : ∀ n', k ≤ n' → n' < n → (trace m i n').pc ≠ (ScreenClamp.places sy m0).entry) :
+    ScreenClamp.target (Rom.of m0) (ScreenClamp.places sy m0) (trace m i n) (trace m i n).y = posP sy (trace m i n) := by
+  obtain ⟨hw0, _, hscc, _, hidle⟩ := PositionKeep.pCheck_parts hpk
+  have hclF : ∀ n, FrameKeep.CleanK (FrameKeep.guardF sy m0) (FrameKeep.spotOf sy m0).store (trace m i n) := fun n => FrameKeep.cleanK_of_E (hcl n)
+  have hH : ∀ x ∈ EdgeStep.eI sy m0, ∀ n, FrameKeep.CleanK (AfterKeep.guardH sy m0 x) (FrameKeep.spotOf sy m0).store (trace m i n) :=
+    fun x hx n => EdgeStep.cleanH_of_E hx (hcl n)
+  -- the edge's bytes from the instruction after the scroll handler's call to the frame's end
+  obtain ⟨kq, hkq, hqq, _, _, HR⟩ := EdgeStep.keep_r hc her h0 hclF hH hx hv harr hf0 hfirst
+  have ekq : kq = k := hone kq (Nat.le_of_lt hkq) hqq
+  rw [ekq] at HR
+  have HR' := HR hpos
+  have F := facts_all hcs
+  have FC := ScreenClamp.facts_of_check hscc
+  -- the scroll's part, up to the routine of the offscreen bits `Q₂`
+  obtain ⟨k2, g2, pc2, s2, hi2, lo2, pw2, _, C2, rel2⟩ := RightEdge.scroll_relA hrc hgQ hpc
+  have hR2 := rel2 hrel
+  -- the routine of the offscreen bits, up to the clamp's entry or the return
+  obtain ⟨k4, _, E4, W4, C4⟩ := ClampSide.chk_run F g2 pc2
+  have C24 : FrameModel.InFrameN (Rom.of m0) (trace m i k) (k2 + k4) := FrameModel.InFrameN.add' C2.1 rfl C4.1
+  have tr4 := FrameModel.trace_inFrame hidle hfk C24 time (k2 + k4) (Nat.le_refl _)
+  rw [FrameModel.stepN_add] at tr4
+  -- the clamp's entry `n` comes at the end of `chk_run` or later
+  have hn4 : k + (k2 + k4) ≤ n := by
+    rcases Nat.lt_or_ge n (k + (k2 + k4)) with h | h
+    · exfalso
+      rcases Nat.lt_or_ge n (k + k2) with h' | h'
+      · have t := FrameModel.trace_inFrame hidle hfk C2.1 time (n - k) (by omega)
+        rw [show k + (n - k) = n by omega] at t
+        exact C2.2 (n - k) (by omega) (by rw [← t.1]; exact hpn)
+      · have t := FrameModel.trace_inFrame hidle hfk C24 time (n - k) (by omega)
+        rw [show k + (n - k) = n by omega, show n - k = k2 + (n - k - k2) by omega, FrameModel.stepN_add] at t
+        exact C4.2 (n - k - k2) (by omega) (by rw [← t.1]; exact hpn)
+    · exact h
+  have m1 : (ClampSide.places sy m0).x = (ScrollRule.places sy m0).x := rfl
+  have m2 : (ClampSide.places sy m0).page = (ScrollRule.places sy m0).page := rfl
+  have pq2 : ClampSide.pix16 (ClampSide.places sy m0) (FrameModel.stepN k2 (trace m i k)) = ClampSide.pix16 (ClampSide.places sy m0) (trace m i k) := by
+    unfold ClampSide.pix16
+    rw [m1, m2, pw2 _ (by simp [ScrollRule.posW]), pw2 _ (by simp [ScrollRule.posW])]
+  -- the left edge at `Q₂`: through the clamp and the return to the instruction after the call, where it is that of the frame's end
+  obtain ⟨k3, g3, pc3, s3, we3, _, up3, _, _, C3⟩ := ClampSide.clamp_end hcs hscc g2 pc2
+  have hq1 : 0x8000 ≤ (FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k))).pc := by rw [pc3]; exact FC.ret.1
+  have hq2 : FrameModel.lookupOp ((Rom.of m0).b (FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k))).pc) FrameModel.insList = some .rts := by
+    rw [pc3]; exact FC.ret.2.1
+  have hq3 : FrameModel.idleAt (Rom.of m0) (FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k))).pc = false := by rw [pc3]; exact FC.ret.2.2
+  obtain ⟨rp3, _, rm3, _⟩ := FrameModel.step_rts g3 hq1 hq2 hq3
+  have lo3 : (FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k))).ram.get! (FrameModel.stkI ((FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k))).s + 1)) =
+      (sy.PlayerSubs + 2).toUInt8 := by
+    rw [s3, up3 _ (by simp), s2, ScrollRule.sub2_add1]
+    exact lo2
+  have hi3 : (FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k))).ram.get! (FrameModel.stkI ((FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k))).s + 1 + 1)) =
+      ((sy.PlayerSubs + 2) >>> 8).toUInt8 := by
+    rw [s3, up3 _ (by simp), s2, ScrollRule.sub2_add2]
+    exact hi2
+  have pc6 : (FrameModel.stepN 1 (FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k)))).pc = EdgeStep.rPc sy := by
+    rw [FrameModel.stepN_one, rp3, lo3, hi3, RightEdge.bytes16, UInt16.add_assoc]
+    rfl
+  have C6 : FrameModel.InFrameN (Rom.of m0) (trace m i k) (k2 + k3 + 1) := by
+    refine FrameModel.InFrameN.add' (FrameModel.InFrameN.add' C2.1 rfl C3) (FrameModel.stepN_add k2 k3 (trace m i k)) (fun j hj => ?_)
+    have e : j = 0 := by omega
+    subst e
+    exact FrameModel.inFrame_rts g3 hq1 hq2 hq3
+  have tr6 := FrameModel.trace_inFrame hidle hfk C6 time (k2 + k3 + 1) (Nat.le_refl _)
+  rw [FrameModel.stepN_add, FrameModel.stepN_add] at tr6
+  have eR6 := (HR' (k + (k2 + k3 + 1)) (by omega) (by rw [tr6.1]; exact pc6)).1
+  -- the whole call, for the edge
+  obtain ⟨k', _, pc', _, hl', C'⟩ := ScrollRule.scroll_call hsr hgQ hpc
+  have tr' := FrameModel.trace_inFrame hidle hfk C' time k' (Nat.le_refl _)
+  have hk' : 0 < k' := by
+    rcases Nat.eq_zero_or_pos k' with e | e
+    · exfalso
+      subst e
+      have e2 : sy.PlayerSubs = sy.PlayerSubs + 3 := hpc.symm.trans pc'
+      have e3 := congrArg UInt16.toNat e2
+      rw [UInt16.toNat_add] at e3
+      have h3 : (3 : UInt16).toNat = 3 := rfl
+      rw [h3] at e3
+      have := sy.PlayerSubs.toNat_lt
+      omega
+    · exact e
+  have eR' := (HR' (k + k') (by omega) (by rw [tr'.1]; exact pc')).1
+  have L3 : ClampSide.edge16 (ClampSide.places sy m0) 0 (FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k))) =
+      ClampSide.edge16 (ClampSide.places sy m0) 0 (FrameModel.stepN k2 (trace m i k)) := by
+    unfold ClampSide.edge16
+    rw [we3 _ (by simp [ClampSide.EW]), we3 _ (by simp [ClampSide.EW])]
+  have L6 : ScrollRule.left16 (ScrollRule.places sy m0) (FrameModel.stepN 1 (FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k)))) =
+      ScrollRule.left16 (ScrollRule.places sy m0) (FrameModel.stepN k3 (FrameModel.stepN k2 (trace m i k))) := by
+    unfold ScrollRule.left16
+    rw [FrameModel.stepN_one, rm3]
+  have eL2 : ScrollRule.left16 (ScrollRule.places sy m0) (FrameModel.stepN k2 (trace m i k)) =
+      ScrollRule.left16 (ScrollRule.places sy m0) (FrameModel.stepN k' (trace m i k)) := by
+    rw [left_eq (FrameModel.stepN k2 (trace m i k)), ← L3, ← left_eq, ← L6, ← tr6.1, ← tr'.1]
+    exact (left_of_eI eR6).symm.trans (left_of_eI eR')
+  -- without the scroll the left edge at `Q₂` is that of `k`, so it is his pixel
+  have eL : ScrollRule.left16 (ScrollRule.places sy m0) (FrameModel.stepN k2 (trace m i k)) = ScrollRule.left16 (ScrollRule.places sy m0) (trace m i k) := by
+    rw [eL2]
+    rcases hl' with h | ⟨ha, _⟩
+    · exact h
+    · exact absurd ha hna
+  have ePix : EdgeStep.pixel16 sy (trace m i k) = ClampSide.pix16 (ClampSide.places sy m0) (trace m i k) := rfl
+  have hlo : ClampSide.edge16 (ClampSide.places sy m0) 0 (FrameModel.stepN k2 (trace m i k)) =
+      ClampSide.pix16 (ClampSide.places sy m0) (FrameModel.stepN k2 (trace m i k)) := by
+    rw [← left_eq, eL, pq2, ← ePix, hl]
+  -- the choice is the left clamp
+  have hs0 : ClampSide.selM (Rom.of m0) (ClampSide.places sy m0) (FrameModel.stepN k2 (trace m i k)) = some 0 := by
+    rw [ClampSide.selM_rel _ hR2]
+    have b1 := ClampSide.edge16_lt (ClampSide.places sy m0) 1 (FrameModel.stepN k2 (trace m i k))
+    have b0 := ClampSide.edge16_lt (ClampSide.places sy m0) 0 (FrameModel.stepN k2 (trace m i k))
+    have e : (ClampSide.edge16 (ClampSide.places sy m0) 1 (FrameModel.stepN k2 (trace m i k)) + 65536 -
+        ClampSide.pix16 (ClampSide.places sy m0) (FrameModel.stepN k2 (trace m i k))) % 65536 = 255 := by
+      have hR2' : ClampSide.edge16 (ClampSide.places sy m0) 1 (FrameModel.stepN k2 (trace m i k)) % 65536 =
+          (ClampSide.edge16 (ClampSide.places sy m0) 0 (FrameModel.stepN k2 (trace m i k)) + 255) % 65536 := hR2
+      omega
+    rw [e]
+    exact selCheck_255 hsel
+  rw [hs0] at E4
+  obtain ⟨_, pc4, y4⟩ := E4
+  -- `n` is that entry
+  have en : n = k + (k2 + k4) := by
+    rcases Nat.eq_or_lt_of_le hn4 with e | e
+    · exact e.symm
+    · exact absurd (by rw [tr4.1]; exact pc4) (hfe _ (by omega) e)
+  subst en
+  rw [tr4.1, y4]
+  -- the left clamp's target is the left edge, his pixel
+  have w1 : ∀ x ∈ ClampSide.W0 (ClampSide.places sy m0), (FrameModel.stepN k4 (FrameModel.stepN k2 (trace m i k))).ram.get! x =
+      (FrameModel.stepN k2 (trace m i k)).ram.get! x := fun x hx => W4 x (List.mem_append_left _ hx)
+  have hE : ClampSide.edge16 (ClampSide.places sy m0) 0 (FrameModel.stepN k4 (FrameModel.stepN k2 (trace m i k))) =
+      ClampSide.pix16 (ClampSide.places sy m0) (FrameModel.stepN k4 (FrameModel.stepN k2 (trace m i k))) := by
+    unfold ClampSide.edge16 ClampSide.pix16
+    rw [w1 _ (by simp [ClampSide.W0]), w1 _ (by simp [ClampSide.W0]), w1 _ (by simp [ClampSide.W0]), w1 _ (by simp [ClampSide.W0])]
+    exact hlo
+  have ha0 := (PositionWriters.wCheck_facts hw0).2.1
+  generalize FrameModel.stepN k4 (FrameModel.stepN k2 (trace m i k)) = R at hE
+  unfold ScreenClamp.target
+  rw [ha0, FrameModel.posP_eq]
+  unfold ClampSide.edge16 ClampSide.pix16 at hE
+  have z : ((0 : UInt8).toNat : Int) = 0 := rfl
+  rw [z]
+  have p1 : (ClampSide.places sy m0).page = FrameModel.I sy.Player_PageLoc := rfl
+  have p2 : (ClampSide.places sy m0).x = FrameModel.I sy.Player_X_Position := rfl
+  rw [p1, p2, ClampSide.eP_zero, ClampSide.eX_zero] at hE
+  have q1 : (ClampSide.places sy m0).edgeP = (ScreenClamp.places sy m0).edgeP := rfl
+  have q2 : (ClampSide.places sy m0).edgeX = (ScreenClamp.places sy m0).edgeX := rfl
+  rw [q1, q2] at hE
+  have f1 : R.ram.get! (ScreenClamp.places sy m0).frac = peek R sy.SprObject_X_MoveForce := rfl
+  have g1 : peek R ((ScreenClamp.places sy m0).edgeP + (0 : UInt8).toUInt16) = R.ram.get! (FrameModel.I (ScreenClamp.places sy m0).edgeP) := by
+    show R.ram.get! (FrameModel.I ((ScreenClamp.places sy m0).edgeP + (0 : UInt8).toUInt16)) = _
+    simp
+  have g2 : peek R ((ScreenClamp.places sy m0).edgeX + (0 : UInt8).toUInt16) = R.ram.get! (FrameModel.I (ScreenClamp.places sy m0).edgeX) := by
+    show R.ram.get! (FrameModel.I ((ScreenClamp.places sy m0).edgeX + (0 : UInt8).toUInt16)) = _
+    simp
+  have g3 : peek R sy.Player_PageLoc = R.ram.get! (FrameModel.I sy.Player_PageLoc) := rfl
+  have g4 : peek R sy.Player_X_Position = R.ram.get! (FrameModel.I sy.Player_X_Position) := rfl
+  rw [f1, g1, g2, g3, g4]
+  unfold FrameModel.posOf
+  omega
 
 end Frame
 

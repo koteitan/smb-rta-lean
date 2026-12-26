@@ -111,6 +111,8 @@ The required checks of part c (`room-top-end FM2 300`, `room-top-probe FM2 400`,
 
 **Rounds 47 and 48** (item 1-1-c-7-8-14, [Before `t0`: the takeoff field only at the takeoffs from 112 and 144 px, the two step fields only on the vertical page 1](c-7-8-14-TakeRows.md)): `fastTake` is asked only at a takeoff whose origin is 112 px or 144 px (`org(vE(n + 1)) ∈ slowOf`): the check `topRun` takes only the jumps from these heights as slow, and `slowJump_of` is asked only for them. The text below is that of round 43.
 
+**Round 49** (item 1-1-c-7-8-15, [Before `t0`: a takeoff from the speed 0 ends slow or with the speed 0, and the two step fields only near the block's left column](c-7-8-15-TakeZero.md)): `fastTake` is asked only when the stand before the takeoff ends with `|v| ≥ A`, and it asks `SlowZ(fe(n + 1))` (`SlowAt`, or the speed 0) in place of `SlowAt`. A stand that ends with the speed 0 and a stale `s ≥ A` is proved by a walk of the takeoff frame (`RoomRun.air_frameZ`, the new ROM check `fricZeroCheck`). By the same walks, with neither Left nor Right such a takeoff ends with `v = 0` and the stale `s ≥ A`, so the old conclusion `SlowAt` would be false there; no real run with such a takeoff is known. The text below is that of round 43.
+
 ## What remains (not proved)
 
 * Six fields, each asked only on the frames before `W`: `sideStep`, `topStep`, `floorEnd`, `standLow`, `fastTake`, `farNear`.

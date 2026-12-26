@@ -82,7 +82,7 @@ theorem Run.factsK {b : Machine} {vs : List Jump.VS} {B : PoleJoin.Box} {T J Nc 
     ∀ n, n < R.keep.toFrames.ix R.g → FactsAt sy (R.keep.toFrames.all n) (R.keep.toFrames.inp n) := by
   have e : R.keep.toFrames.ix R.g = FrameKeep.ixOf sy m0 Sr ar R.keep.top R.g := rfl
   exact factsAt_frames R.keep.toFrames hk hcB (PoleTileKeep.keepY_of_Z hc) hc0.start (R.watched₀ st hq hc0.castle) hIB hwb hmap
-    (R.bNoW hk hcN hc0.start (R.watched₀ st hq hc0.castle)) (fun n hn k => PoleKeepFar.keepB_of_R (R.keepB n (by omega) k))
+    (R.bNoW hk hcN hc0.start (R.watched₀ st hq hc0.castle) (PoleTileKeep.keepY_of_Z hc) hwb hmap) (fun n hn k => PoleKeepFar.keepB_of_R (R.keepB n (by omega) k))
     (fun n hn k => PoleRing.bufAt_of_VR (R.bufAll n (by omega) k)) he1 he2
 
 /-- `Run.factsK` with the box written `⟨M, dx, dy, rows⟩`, as `PoleJoin.touch_castle` writes it, so that the private proof's facts on its machine `M` match

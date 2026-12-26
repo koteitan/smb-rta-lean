@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>smb-rta-lean 1-1: progress</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+  --done: #257de0; --open: #f47230; --added: #00b894; --unused: #c4c4c4; --names: #8a8a8a;
+  --track: #cce3fd; --good: #006c10;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+    --done: #338ced; --open: #e76624; --added: #00a888; --unused: #4d4d4d; --names: #7d7d7d;
+    --track: #0e3d7e; --good: #53c556;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+  --done: #338ced; --open: #e76624; --added: #00a888; --unused: #4d4d4d; --names: #7d7d7d;
+  --track: #0e3d7e; --good: #53c556;
+}
+body { margin: 0; background: var(--page); color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.buttons { display: flex; gap: 8px; flex-shrink: 0; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 0 0 2px; }
+.sub { color: var(--ink2); font-size: 13px; margin: 0; line-height: 1.5; }
+button { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.kpis { display: grid; grid-template-columns: minmax(260px, 1.4fr) repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 20px 0 16px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 12px 14px; }
+.tile .label { color: var(--ink2); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+.key.line { width: 14px; height: 3px; border-radius: 2px; }
+.tile .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
+.tile.hero .value { font-size: 48px; line-height: 1.1; }
+.tile .detail { color: var(--ink2); font-size: 12px; margin-top: 2px; }
+.tile .detail.good { color: var(--good); }
+.meter { height: 8px; border-radius: 4px; background: var(--track); margin-top: 10px; overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--done); border-radius: 4px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 16px 8px; margin-bottom: 16px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; }
+.pair .card { margin-bottom: 16px; }
+.chart { width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; color: var(--ink2); font-size: 12px; margin: 10px 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.parts { margin-top: 8px; }
+.prow { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(160px, 3fr) 64px; gap: 6px 16px; align-items: center;
+  padding: 9px 0; border-bottom: 1px solid var(--grid); }
+.prow:last-child { border-bottom: none; }
+.pname { font-size: 14px; }
+.pname .pdesc { display: block; color: var(--ink2); font-size: 12px; margin-top: 1px; }
+.pname .pcount { display: block; color: var(--ink2); font-size: 12px; margin-top: 1px; font-variant-numeric: tabular-nums; }
+.pbar { display: flex; gap: 2px; height: 8px; outline-offset: 3px; }
+.pbar span { border-radius: 4px; min-width: 3px; }
+.pfig { text-align: right; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .prow { grid-template-columns: 1fr 56px; }
+  .pname { grid-column: 1 / -1; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .tile.hero { grid-column: 1 / -1; }
+  .pair { grid-template-columns: 1fr; }
+}
+.notes { color: var(--ink2); font-size: 13px; line-height: 1.6; }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--ink); font-size: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 8px; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+th { color: var(--ink2); font-weight: 500; position: sticky; top: 0; background: var(--surface); }
+.tablewrap { max-height: 480px; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1 data-t="title"></h1>
+    <p class="sub" data-t="sub"></p>
+  </div>
+  <div class="buttons">
+    <button id="lang" type="button"></button>
+    <button id="theme" type="button"></button>
+  </div>
+</header>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="card">
+  <h2 data-t="c1"></h2>
+  <p class="sub" data-t="c1sub"></p>
+  <div class="chart" id="tree"></div>
+</section>
+
+<div class="pair">
+  <section class="card">
+    <h2 data-t="c2"></h2>
+    <p class="sub" data-t="c2sub"></p>
+    <div class="chart" id="down"></div>
+  </section>
+  <section class="card">
+    <h2 data-t="c3"></h2>
+    <p class="sub" data-t="c3sub"></p>
+    <div class="chart" id="weeks"></div>
+  </section>
+</div>
+
+<section class="card">
+  <h2 data-t="c4"></h2>
+  <p class="sub" data-t="c4sub"></p>
+  <div class="legend" id="partsLegend"></div>
+  <div class="parts" id="parts"></div>
+</section>
+
+<section class="notes">
+  <p data-t="notes"></p>
+  <details>
+    <summary data-t="table"></summary>
+    <div class="tablewrap"><table id="table"></table></div>
+  </details>
+  <details>
+    <summary data-t="weekTable"></summary>
+    <div class="tablewrap"><table id="weekTable"></table></div>
+  </details>
+  <details id="unusedbox">
+    <summary data-t="unusedSum"></summary>
+    <p data-t="unusedRule"></p>
+    <div class="tablewrap"><table id="unused"></table></div>
+  </details>
+</section>
+</main>
+
+<script src="vendor/plotly/plotly-basic.min.js"></script>
+<script>
+const DATA = [{"date": "2026-11-07T21:57:21+09:00", "commit": "0dd3499", "subject": "Join the route into one theorem, shrink its assumptions and split the README by stage", "scope": 120, "done": 27, "open": 93, "names": null, "scopeN": 102, "doneN": 16, "openN": 86, "namesN": null, "unused": 18}, {"date": "2026-11-08T01:31:16+09:00", "commit": "1b5d3b9", "subject": "Prove the area changes and the flag's frames from single frames", "scope": 131, "done": 33, "open": 98, "names": null, "scopeN": 104, "doneN": 19, "openN": 85, "namesN": null, "unused": 27}, {"date": "2026-11-08T12:08:06+09:00", "commit": "cba769f", "subject": "Prove more of the route from single frames and single states", "scope": 147, "done": 46, "open": 101, "names": null, "scopeN": 117, "doneN": 31, "openN": 86, "namesN": null, "unused": 30}, {"date": "2026-11-08T14:27:47+09:00", "commit": "b115d5e", "subject": "Close easy assumptions of each part of 1-1", "scope": 159, "done": 52, "open": 107, "names": null, "scopeN": 129, "doneN": 37, "openN": 92, "namesN": null, "unused": 30}, {"date": "2026-11-08T19:19:16+09:00", "commit": "b028c8e", "subject": "Close the next easy assumptions of each part of 1-1", "scope": 172, "done": 60, "open": 112, "names": null, "scopeN": 142, "doneN": 44, "openN": 98, "namesN": null, "unused": 30}, {"date": "2026-11-10T09:51:25+09:00", "commit": "2782fec", "subject": "Close a third round of easy assumptions of each part of 1-1", "scope": 185, "done": 66, "open": 119, "names": null, "scopeN": 155, "doneN": 49, "openN": 106, "namesN": null, "unused": 30}, {"date": "2026-11-11T01:22:31+09:00", "commit": "15681b4", "subject": "Close a fourth round of easy assumptions of each part of 1-1", "scope": 194, "done": 75, "open": 119, "names": null, "scopeN": 164, "doneN": 57, "openN": 107, "namesN": null, "unused": 30}, {"date": "2026-11-12T07:44:58+09:00", "commit": "db16eae", "subject": "Close a fifth round of easy assumptions of each part of 1-1", "scope": 201, "done": 81, "open": 120, "names": null, "scopeN": 171, "doneN": 62, "openN": 109, "namesN": null, "unused": 30}, {"date": "2026-11-12T09:42:49+09:00", "commit": "944c577", "subject": "Join the parts of 1-1 on one sequence of machines", "scope": 201, "done": 83, "open": 118, "names": null, "scopeN": 171, "doneN": 64, "openN": 107, "namesN": null, "unused": 30}, {"date": "2026-11-13T08:37:54+09:00", "commit": "ffb572b", "subject": "Close a seventh round of easy assumptions of each part of 1-1", "scope": 210, "done": 91, "open": 119, "names": null, "scopeN": 180, "doneN": 72, "openN": 108, "namesN": null, "unused": 30}, {"date": "2026-11-13T23:32:52+09:00", "commit": "e536e7f", "subject": "Close an eighth round of easy assumptions of each part of 1-1", "scope": 219, "done": 100, "open": 119, "names": null, "scopeN": 189, "doneN": 81, "openN": 108, "namesN": null, "unused": 30}, {"date": "2026-11-14T06:40:48+09:00", "commit": "4af6996", "subject": "Close a ninth round of easy assumptions of each part of 1-1", "scope": 233, "done": 110, "open": 123, "names": null, "scopeN": 203, "doneN": 91, "openN": 112, "namesN": null, "unused": 30}, {"date": "2026-11-14T08:51:25+09:00", "commit": "4d7daba", "subject": "Close a tenth round of easy assumptions of each part of 1-1", "scope": 241, "done": 120, "open": 121, "names": null, "scopeN": 211, "doneN": 101, "openN": 110, "namesN": null, "unused": 30}, {"date": "2026-11-14T22:10:49+09:00", "commit": "249a0df", "subject": "Close an eleventh round of easy assumptions of each part of 1-1", "scope": 251, "done": 129, "open": 122, "names": null, "scopeN": 220, "doneN": 109, "openN": 111, "namesN": null, "unused": 31}, {"date": "2026-11-15T01:08:19+09:00", "commit": "cbb159c", "subject": "Close a twelfth round of easy assumptions of each part of 1-1", "scope": 260, "done": 138, "open": 122, "names": null, "scopeN": 228, "doneN": 118, "openN": 110, "namesN": null, "unused": 32}, {"date": "2026-11-15T11:48:51+09:00", "commit": "8d156d9", "subject": "Close a thirteenth round of easy assumptions of each part of 1-1", "scope": 267, "done": 146, "open": 121, "names": null, "scopeN": 235, "doneN": 125, "openN": 110, "namesN": null, "unused": 32}, {"date": "2026-11-15T20:13:46+09:00", "commit": "ecb4ebd", "subject": "Close a fourteenth round of easy assumptions of each part of 1-1", "scope": 274, "done": 154, "open": 120, "names": null, "scopeN": 242, "doneN": 131, "openN": 111, "namesN": null, "unused": 32}, {"date": "2026-11-16T01:20:46+09:00", "commit": "bcc354c", "subject": "Close a fifteenth round of easy assumptions of each part of 1-1", "scope": 287, "done": 165, "open": 122, "names": null, "scopeN": 255, "doneN": 142, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-16T15:48:13+09:00", "commit": "d1d7d86", "subject": "Prove the condition after the press for frame 31, an earlier Start and the window after the first demo", "scope": 290, "done": 168, "open": 122, "names": null, "scopeN": 258, "doneN": 145, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-16T15:48:30+09:00", "commit": "443a8ea", "subject": "Take the first square channel's effect queue out of the condition at the vertical pipe's entry", "scope": 291, "done": 169, "open": 122, "names": null, "scopeN": 259, "doneN": 146, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-17T23:10:12+09:00", "commit": "7e5cfae", "subject": "Prove the pole jump's takeoff and air steps from the machines under a one-frame condition", "scope": 291, "done": 169, "open": 122, "names": null, "scopeN": 259, "doneN": 146, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-17T23:10:18+09:00", "commit": "f31fea0", "subject": "Prove that the room's column routine makes the block buffer's pointer for every selector", "scope": 292, "done": 170, "open": 122, "names": null, "scopeN": 260, "doneN": 147, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-17T23:10:23+09:00", "commit": "f0f60de", "subject": "Prove the vertical force after the collision routine and the facing and subspeed but in the zero case on the opening's frames", "scope": 292, "done": 170, "open": 122, "names": null, "scopeN": 260, "doneN": 147, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-18T09:08:10+09:00", "commit": "58a94e9", "subject": "Prove the collision push and the screen edge's clamp from the call to the return on real machines", "scope": 294, "done": 172, "open": 122, "names": null, "scopeN": 262, "doneN": 149, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-18T09:08:17+09:00", "commit": "4778d19", "subject": "Prove that the player's collision routine reads the tile of its entry position and returns to its caller", "scope": 295, "done": 173, "open": 122, "names": null, "scopeN": 263, "doneN": 150, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-18T09:08:22+09:00", "commit": "47238bb", "subject": "Prove that the room's map bytes stay at every instruction of its frames and that a real collision call returns them", "scope": 296, "done": 174, "open": 122, "names": null, "scopeN": 264, "doneN": 151, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-18T09:57:14+09:00", "commit": "f17e80d", "subject": "Prove without `land_at` that the state before the room's landing is in the fall's layer", "scope": 297, "done": 175, "open": 122, "names": null, "scopeN": 265, "doneN": 152, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-18T09:57:22+09:00", "commit": "07922b6", "subject": "Prove that a collision read near the side pipe's mouth returns no coin and that a head read's map byte is in the head class", "scope": 298, "done": 176, "open": 122, "names": null, "scopeN": 266, "doneN": 153, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-19T13:03:42+09:00", "commit": "5980468", "subject": "Prove under a local instruction check that a foot call of the room enters with the cut's coordinates and returns that cell's map byte", "scope": 299, "done": 177, "open": 122, "names": null, "scopeN": 267, "doneN": 154, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-19T13:03:42+09:00", "commit": "3b25ee4", "subject": "Prove that a big player's side read of the pipe at 192 px makes the head read at the same position break `SiteOK`", "scope": 300, "done": 178, "open": 122, "names": null, "scopeN": 268, "doneN": 155, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-19T13:03:42+09:00", "commit": "874e655", "subject": "Prove that a frame-start condition on the pole's tiles survives checked writes and gives `TileRead` at actual loads", "scope": 301, "done": 179, "open": 122, "names": null, "scopeN": 269, "doneN": 156, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-19T13:03:42+09:00", "commit": "8ac0787", "subject": "Prove that the exact effects of ordinary pieces, pushes and edge clamps add up on given cuts of a frame", "scope": 302, "done": 180, "open": 122, "names": null, "scopeN": 270, "doneN": 157, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-20T09:41:55+09:00", "commit": "f0c5191", "subject": "Prove that a small foot cut read from the end of the move passes the foot checks on a reference set, and that the room walk knows the control bytes there", "scope": 303, "done": 181, "open": 122, "names": null, "scopeN": 271, "doneN": 158, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-20T09:41:55+09:00", "commit": "465a9fe", "subject": "Prove that local entry conditions at the reached cuts split a frame's trace after the scroll handler into ordinary steps, pushes and clamps whose effects add up", "scope": 304, "done": 182, "open": 122, "names": null, "scopeN": 272, "doneN": 159, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-20T12:01:33+09:00", "commit": "89342dc", "subject": "Replace the field `land_at` by four bytes at the end of the landing frame's move, and prove the landing from them", "scope": 305, "done": 183, "open": 122, "names": null, "scopeN": 273, "doneN": 160, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-20T12:01:46+09:00", "commit": "a7d30d2", "subject": "Prove the page and the horizontal coordinate at the end of the landing frame's move, so that `landQ` asks only the collision-disable flag and the vertical page", "scope": 305, "done": 183, "open": 122, "names": null, "scopeN": 273, "doneN": 160, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-20T17:47:46+09:00", "commit": "7e0a641", "subject": "Prove the collision-disable flag and the vertical page at the end of the landing frame's move, and remove the field `landQ`", "scope": 306, "done": 184, "open": 122, "names": null, "scopeN": 274, "doneN": 161, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-20T19:34:39+09:00", "commit": "85e4a99", "subject": "Prove the floor frames after the fall, and remove the field `vfloor`", "scope": 307, "done": 185, "open": 122, "names": null, "scopeN": 275, "doneN": 162, "openN": 113, "namesN": null, "unused": 32}, {"date": "2026-11-21T07:18:09+09:00", "commit": "8421c14", "subject": "Close a twenty-first round of assumptions of parts c, d, e and f of 1-1", "scope": 311, "done": 189, "open": 122, "names": null, "scopeN": 278, "doneN": 165, "openN": 113, "namesN": null, "unused": 33}, {"date": "2026-11-21T11:49:12+09:00", "commit": "0f4f83b", "subject": "Close a twenty-second round of assumptions of parts c, d, e and f of 1-1", "scope": 316, "done": 194, "open": 122, "names": null, "scopeN": 282, "doneN": 169, "openN": 113, "namesN": null, "unused": 34}, {"date": "2026-11-21T16:08:12+09:00", "commit": "d89e410", "subject": "Close a twenty-third round of assumptions of parts c, d, e and f of 1-1", "scope": 320, "done": 197, "open": 123, "names": null, "scopeN": 285, "doneN": 171, "openN": 114, "namesN": null, "unused": 35}, {"date": "2026-11-21T20:28:41+09:00", "commit": "907f1ec", "subject": "Close a twenty-fourth round of assumptions of parts c, d, e and f of 1-1", "scope": 323, "done": 200, "open": 123, "names": null, "scopeN": 287, "doneN": 173, "openN": 114, "namesN": null, "unused": 36}, {"date": "2026-11-21T23:44:03+09:00", "commit": "1dd9769", "subject": "Close a twenty-fifth round of assumptions of parts c, d, e and f of 1-1", "scope": 328, "done": 205, "open": 123, "names": null, "scopeN": 292, "doneN": 178, "openN": 114, "namesN": null, "unused": 36}, {"date": "2026-11-22T02:55:54+09:00", "commit": "7385a1b", "subject": "Close a twenty-sixth round of assumptions of parts c, d, e and f of 1-1", "scope": 333, "done": 210, "open": 123, "names": null, "scopeN": 297, "doneN": 183, "openN": 114, "namesN": null, "unused": 36}, {"date": "2026-11-22T06:47:17+09:00", "commit": "172e548", "subject": "Close a twenty-seventh round of assumptions of parts c, d, e and f of 1-1", "scope": 339, "done": 216, "open": 123, "names": null, "scopeN": 303, "doneN": 189, "openN": 114, "namesN": null, "unused": 36}, {"date": "2026-11-22T10:20:31+09:00", "commit": "9c5395f", "subject": "Close a twenty-eighth round of assumptions of parts c, d, e and f of 1-1", "scope": 344, "done": 221, "open": 123, "names": null, "scopeN": 307, "doneN": 193, "openN": 114, "namesN": null, "unused": 37}, {"date": "2026-11-22T13:50:54+09:00", "commit": "7e26ff4", "subject": "Close a twenty-ninth round of assumptions of parts c, d, e and f of 1-1", "scope": 350, "done": 227, "open": 123, "names": null, "scopeN": 312, "doneN": 198, "openN": 114, "namesN": null, "unused": 38}, {"date": "2026-11-22T17:50:14+09:00", "commit": "a5f3558", "subject": "Close a thirtieth round of assumptions of parts c, d, e and f of 1-1", "scope": 355, "done": 232, "open": 123, "names": null, "scopeN": 316, "doneN": 202, "openN": 114, "namesN": null, "unused": 39}, {"date": "2026-11-22T20:59:16+09:00", "commit": "a2d4110", "subject": "Close a thirty-first round of assumptions of parts c, d, e and f of 1-1", "scope": 359, "done": 236, "open": 123, "names": null, "scopeN": 319, "doneN": 205, "openN": 114, "namesN": null, "unused": 40}, {"date": "2026-11-23T03:25:15+09:00", "commit": "6708471", "subject": "Close a thirty-second round of assumptions of parts c, d, e and f of 1-1", "scope": 366, "done": 243, "open": 123, "names": null, "scopeN": 325, "doneN": 211, "openN": 114, "namesN": null, "unused": 41}, {"date": "2026-11-23T07:39:09+09:00", "commit": "65c3954", "subject": "Close a thirty-third round of assumptions of parts c, d, e and f of 1-1", "scope": 372, "done": 249, "open": 123, "names": null, "scopeN": 331, "doneN": 217, "openN": 114, "namesN": null, "unused": 41}, {"date": "2026-11-23T12:43:28+09:00", "commit": "fef8925", "subject": "Close a thirty-fourth round of assumptions of parts c, d, e and f of 1-1", "scope": 378, "done": 255, "open": 123, "names": null, "scopeN": 336, "doneN": 222, "openN": 114, "namesN": null, "unused": 42}, {"date": "2026-11-23T18:05:05+09:00", "commit": "e4c09f8", "subject": "Close a thirty-fifth round of assumptions of parts c, d, e and f of 1-1", "scope": 385, "done": 262, "open": 123, "names": null, "scopeN": 342, "doneN": 228, "openN": 114, "namesN": null, "unused": 43}, {"date": "2026-11-23T21:55:17+09:00", "commit": "90d35bf", "subject": "Close a thirty-sixth round of assumptions of parts c, e and f of 1-1", "scope": 388, "done": 265, "open": 123, "names": null, "scopeN": 344, "doneN": 230, "openN": 114, "namesN": null, "unused": 44}, {"date": "2026-11-24T12:34:11+09:00", "commit": "b869cf8", "subject": "Close a thirty-seventh round of assumptions of parts c, e and f of 1-1", "scope": 391, "done": 268, "open": 123, "names": null, "scopeN": 347, "doneN": 233, "openN": 114, "namesN": null, "unused": 44}, {"date": "2026-11-24T23:44:12+09:00", "commit": "47b76c0", "subject": "State each item of the progress tree as the proposition to be proved", "scope": 391, "done": 268, "open": 123, "names": 88, "scopeN": 347, "doneN": 233, "openN": 114, "namesN": 85, "unused": 44}, {"date": "2026-11-25T04:24:21+09:00", "commit": "7311887", "subject": "Close a thirty-eighth round of assumptions of parts c and f of 1-1", "scope": 394, "done": 271, "open": 123, "names": 89, "scopeN": 350, "doneN": 236, "openN": 114, "namesN": 86, "unused": 44}, {"date": "2026-11-25T07:14:19+09:00", "commit": "ee6dbc7", "subject": "Close a thirty-eighth round of assumptions of parts d and e of 1-1", "scope": 396, "done": 273, "open": 123, "names": 88, "scopeN": 352, "doneN": 238, "openN": 114, "namesN": 85, "unused": 44}, {"date": "2026-11-25T09:54:33+09:00", "commit": "7771646", "subject": "Close a thirty-ninth round of assumptions of parts c and f of 1-1", "scope": 398, "done": 275, "open": 123, "names": 86, "scopeN": 354, "doneN": 240, "openN": 114, "namesN": 83, "unused": 44}, {"date": "2026-11-25T12:54:08+09:00", "commit": "2840e33", "subject": "Close round 39 of parts d and e and round 40 of part c of 1-1", "scope": 401, "done": 278, "open": 123, "names": 86, "scopeN": 356, "doneN": 242, "openN": 114, "namesN": 83, "unused": 45}, {"date": "2026-11-27T19:55:39+09:00", "commit": "97e3c85", "subject": "Close round 41 of part f of 1-1", "scope": 402, "done": 279, "open": 123, "names": 85, "scopeN": 357, "doneN": 243, "openN": 114, "namesN": 82, "unused": 45}, {"date": "2026-11-28T15:15:46+09:00", "commit": "2f7ddee", "subject": "Close round 41 of part e of 1-1", "scope": 403, "done": 280, "open": 123, "names": 85, "scopeN": 358, "doneN": 244, "openN": 114, "namesN": 82, "unused": 45}, {"date": "2026-11-28T18:46:13+09:00", "commit": "7f1a172", "subject": "Close round 42 of parts e and f of 1-1", "scope": 405, "done": 282, "open": 123, "names": 85, "scopeN": 360, "doneN": 246, "openN": 114, "namesN": 82, "unused": 45}, {"date": "2026-11-28T21:11:33+09:00", "commit": "6adbf74", "subject": "Close round 42 of part c of 1-1", "scope": 406, "done": 283, "open": 123, "names": 89, "scopeN": 361, "doneN": 247, "openN": 114, "namesN": 86, "unused": 45}, {"date": "2026-11-29T02:49:07+09:00", "commit": "7a3d58e", "subject": "Close round 42 of part d and round 43 of parts e and f of 1-1", "scope": 409, "done": 286, "open": 123, "names": 89, "scopeN": 363, "doneN": 249, "openN": 114, "namesN": 86, "unused": 46}, {"date": "2026-11-29T05:14:50+09:00", "commit": "9d87df9", "subject": "Close round 43 of part c of 1-1", "scope": 410, "done": 287, "open": 123, "names": 90, "scopeN": 364, "doneN": 250, "openN": 114, "namesN": 87, "unused": 46}, {"date": "2026-11-29T15:45:59+09:00", "commit": "a1e4ce3", "subject": "Close round 44 of parts e and f of 1-1", "scope": 414, "done": 290, "open": 124, "names": 92, "scopeN": 367, "doneN": 252, "openN": 115, "namesN": 89, "unused": 47}, {"date": "2026-11-29T18:16:39+09:00", "commit": "c1a8402", "subject": "Close round 44 of part c and round 45 of part f of 1-1", "scope": 416, "done": 290, "open": 126, "names": 93, "scopeN": 369, "doneN": 252, "openN": 117, "namesN": 90, "unused": 47}, {"date": "2026-11-29T20:53:35+09:00", "commit": "7ad13b2", "subject": "Close round 44 of part d and round 45 of part e of 1-1", "scope": 419, "done": 293, "open": 126, "names": 94, "scopeN": 371, "doneN": 254, "openN": 117, "namesN": 91, "unused": 48}, {"date": "2026-12-02T09:38:55+09:00", "commit": "a32987d", "subject": "Close round 46 of parts c, d, e and f of 1-1", "scope": 424, "done": 297, "open": 127, "names": 94, "scopeN": 375, "doneN": 257, "openN": 118, "namesN": 91, "unused": 49}, {"date": "2026-12-05T09:40:56+09:00", "commit": "3a232fb", "subject": "Close rounds 47 and 48 of parts c, d, e and f of 1-1", "scope": 429, "done": 301, "open": 128, "names": 94, "scopeN": 380, "doneN": 261, "openN": 119, "namesN": 91, "unused": 49}, {"date": "2026-12-13T12:24:53+09:00", "commit": null, "subject": null, "scope": 432, "done": 303, "open": 129, "names": 96, "scopeN": 383, "doneN": 263, "openN": 120, "namesN": 93, "unused": 49}];
+const PARTS = [{"key": "1-1-0", "done": 16, "open": 17, "unused": 1}, {"key": "1-1-a", "done": 21, "open": 18, "unused": 8}, {"key": "1-1-b", "done": 15, "open": 10, "unused": 7}, {"key": "1-1-c", "done": 70, "open": 12, "unused": 3}, {"key": "1-1-d", "done": 36, "open": 8, "unused": 14}, {"key": "1-1-e", "done": 65, "open": 17, "unused": 5}, {"key": "1-1-f", "done": 33, "open": 25, "unused": 10}, {"key": "1-1-g", "done": 5, "open": 6, "unused": 0}, {"key": "0-0", "done": 2, "open": 7, "unused": 1}];
+const UNUSED = {"generated": "2026-12-26 19:54 +0900", "roots": ["route_1_1", "hurry_1_1"], "items": [{"label": "0-0-0-2", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.Reach is used"}, {"label": "1-1-0-5-2-1-1", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PhaseFrame is used"}, {"label": "1-1-a-1", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.FastAccel is used"}, {"label": "1-1-a-2", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.TasFastAccel is used"}, {"label": "1-1-a-4", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PipeEntry is used"}, {"label": "1-1-a-5-1", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PipeEntryRule is used"}, {"label": "1-1-a-5-2", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PipeWrites is used"}, {"label": "1-1-a-5-2-1", "mark": "✅", "kind": "unused", "why": "under 1-1-a-5-2"}, {"label": "1-1-a-5-2-2", "mark": "✅", "kind": "unused", "why": "under 1-1-a-5-2"}, {"label": "1-1-a-5-7-2", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.OpenAir is used"}, {"label": "1-1-b-1", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PipeTransition is used"}, {"label": "1-1-b-2-1", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PipeTransitionAll is used"}, {"label": "1-1-b-2-2", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PipeChangeBound is used"}, {"label": "1-1-b-4", "mark": "🚨", "kind": "unused", "why": "off the route: exactly 91 frames; route_1_1 takes part b from 1-1-b-3 (at least 91 counted frames)"}, {"label": "1-1-b-4-1", "mark": "🚨", "kind": "unused", "why": "off the route: exactly 91 frames; route_1_1 takes part b from 1-1-b-3 (at least 91 counted frames)"}, {"label": "1-1-b-4-2", "mark": "🚨", "kind": "unused", "why": "off the route: exactly 91 frames; route_1_1 takes part b from 1-1-b-3 (at least 91 counted frames)"}, {"label": "1-1-b-4-3", "mark": "🚨", "kind": "unused", "why": "off the route: exactly 91 frames; route_1_1 takes part b from 1-1-b-3 (at least 91 counted frames)"}, {"label": "1-1-c-3", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.FastTakeoff is used"}, {"label": "1-1-c-4", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.SidePipe is used"}, {"label": "1-1-c-7-3", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.SideEntryRule is used"}, {"label": "1-1-c-7-5-7", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.RoomAddress is used; its row says that something is still to be joined"}, {"label": "1-1-c-7-5-9", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.RoomLanding is used; its row says that something is still to be joined"}, {"label": "1-1-c-7-5-10", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.RoomFootPrefix is used; its row says that something is still to be joined"}, {"label": "1-1-c-7-5-11", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.RoomFootCut is used; its row says that something is still to be joined"}, {"label": "1-1-c-7-12-2", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.RoomCollisionMap is used; its row says that something is still to be joined"}, {"label": "1-1-d-1", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.SideTransition is used"}, {"label": "1-1-d-2-1", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.SideTransitionAll is used"}, {"label": "1-1-d-2-3", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.SideChangeEnd is used"}, {"label": "1-1-d-2-4-2-2", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.BufferRecords is used"}, {"label": "1-1-d-2-4-2-3", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.RoomLate is used"}, {"label": "1-1-d-2-4-2-5", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.EraseSplit is used"}, {"label": "1-1-d-2-4-2-6", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.EraseRow is used"}, {"label": "1-1-d-2-4-2-13", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.SoundTime is used"}, {"label": "1-1-d-2-4-2-15", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.ChainTimer is used"}, {"label": "1-1-d-2-4-2-19", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.HeadUse is used; its row says that something is still to be joined"}, {"label": "1-1-d-2-5-4-1", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.EntryCollisionNear is used; its row says that something is still to be joined"}, {"label": "1-1-d-2-5-4-2", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.EntryHeadHeight is used; its row says that something is still to be joined"}, {"label": "1-1-d-4", "mark": "🚨", "kind": "unused", "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"}, {"label": "1-1-d-4-1", "mark": "🚨", "kind": "unused", "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"}, {"label": "1-1-d-4-2", "mark": "🚨", "kind": "unused", "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"}, {"label": "1-1-d-4-3", "mark": "🚨", "kind": "unused", "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"}, {"label": "1-1-d-4-4", "mark": "🚨", "kind": "unused", "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"}, {"label": "1-1-e-2-10-3-6", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.PositionDispatch is used; its row says that something is still to be joined"}, {"label": "1-1-e-2-10-3-9", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.PositionOrder is used; its row says that something is still to be joined"}, {"label": "1-1-e-2-10-3-24", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.SideRange is used"}, {"label": "1-1-e-2-10-3-25", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.SideLoop is used"}, {"label": "1-1-e-2-10-3-32", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PushCancel is used"}, {"label": "1-1-e-2-10-3-34", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PushPlatform is used"}, {"label": "1-1-e-2-10-3-37", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.EnemyKinds is used"}, {"label": "1-1-f-3", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.FastHop is used"}, {"label": "1-1-f-6-1", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PoleEntryRule is used"}, {"label": "1-1-f-6-2", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.ControlStart is used"}, {"label": "1-1-f-6-16", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PoleFrame is used"}, {"label": "1-1-f-6-17-1", "mark": "✅", "kind": "not joined yet", "why": "no top theorem of Theorems.PoleTiles is used; its row says that something is still to be joined"}, {"label": "1-1-f-6-17-2", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PoleTileWalk is used"}, {"label": "1-1-f-6-17-3", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PoleTileRead is used"}, {"label": "1-1-f-6-17-4", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PoleTileHeight is used"}, {"label": "1-1-f-6-17-5", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PoleTileFar is used"}, {"label": "1-1-f-6-17-11", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PoleWrap is used"}, {"label": "1-1-f-6-17-19", "mark": "✅", "kind": "unused", "why": "no top theorem of Theorems.PoleNear is used"}]};
+const GENERATED = '2026-12-26 19:54 +0900';
+const NOW = 1798282457242;  // when the page was generated (ms)
+
+const TEXT = {
+  en: {
+    title: '1-1 proof: progress',
+    sub: `The items of the progress tree in README.md, at every commit that changed README.md. An item is a proposition to prove. Generated ${GENERATED}.`,
+    share: 'Proved, of the items the main theorems use', shareOf: (d, u) => `${d} of ${u} items`,
+    done: 'Proved ✅', open: 'Not proved yet 🚨', unused: 'Not used by the main theorems', names: 'Assumed names', tree: 'Whole tree',
+    added: 'Added to the tree', proved: 'Marked ✅',
+    unusedOf: (d, o) => `✅ ${d} · 🚨 ${o}; not in the other counts`,
+    delta: (d, date) => `${d} since ${date}`,
+    c1: 'The tree, day by day',
+    c1sub: 'The state at the end of each day. From the bottom: the proved items and the open items that the main theorems use, then the items they do not use. The height of a bar is the whole tree.',
+    c2: 'Burn-down: what is not proved yet',
+    c2sub: 'The 🚨 items that the main theorems use, at every commit; and the distinct names in the tree’s “(assumed: …)”, listed from 11/24.',
+    c3: 'Items per week',
+    c3sub: 'The change in a week (Monday to Sunday) of the items the main theorems use. When the two bars are equal, the open count stays where it was.',
+    c4: 'By part',
+    c4sub: 'Each part’s items now. The figure is the share proved of the items the main theorems use.',
+    itemsOf: n => `${n} items`, commits: n => n === 1 ? '1 commit' : `${n} commits`, noCommit: 'no commit',
+    partCount: (d, o, u) => `✅ ${d} · 🚨 ${o}` + (u ? ` · not used ${u}` : ''),
+    parts: {
+      '1-1-0': 'Part 0: the whole stage',
+      '1-1-a': 'Part a: frames 0 → 368, from the start to the vertical pipe',
+      '1-1-b': 'Part b: frames 368 → 459, the vertical pipe to the bonus room',
+      '1-1-c': 'Part c: frames 459 → 570, the bonus room to the side pipe',
+      '1-1-d': 'Part d: frames 570 → 852, the side pipe to control above ground',
+      '1-1-e': 'Part e: frames 852 → 1085, running to the flag',
+      '1-1-f': 'Part f: frames 1085 → 1218, the pole and the castle',
+      '1-1-g': 'Part g: frames 1218 → 1748, the castle to the start of 1-2',
+      '0-0': 'What several stages share',
+    },
+    week: (a, b, part) => `${a}–${b}` + (part ? ' (so far)' : ''),
+    notes: 'How it counts: in the “## Progress” section of README.md, a line that begins with “- ✅” or “- 🚨” is one item (folded lines too). '
+      + 'Items are added when a proposition is split into smaller ones or when a new proposition is found to be needed. '
+      + 'The same items count as “not used by the main theorems” at every commit: the list at the bottom, decided on the last commit. '
+      + 'A point marked “working tree” is the README.md at the time the page was generated, before it was in a commit.',
+    table: 'Every commit, as a table',
+    head: ['Date', 'Commit', '✅', '🚨', 'Not used', 'Whole tree', 'Assumed names', 'Message'],
+    weekTable: 'Every week, as a table',
+    weekHead: ['Week', 'Added to the tree', 'Marked ✅', '🚨 at the end'],
+    unusedSum: 'The items left out, and the items not joined yet',
+    unusedRule: 'An item is “not used” when the proofs of the main theorems route_1_1 and hurry_1_1 do not use it: for a ✅ item with its own theorem file, no top theorem of that file (one that no other declaration of the file uses) is used by them, directly or through other theorems; '
+      + 'the items under 1-1-b-4 and 1-1-d-4 are off the route, because route_1_1 takes parts b and d from 1-1-b-3 and 1-1-d-3; an item under an unused item is not used either. '
+      + 'A ✅ item whose table row says that something is still to be joined is “not joined yet” and is still counted. The unused items are of four sorts: facts about the listed start states that the general theorem does not need, old versions that later items replaced, the stronger claims off the route, and a few steps toward an open item.  🚨 items are counted except off the route. Items that these rules do not decide are counted. Made by tools/unused_items.py on ',
+    unusedHead: ['Item', '', 'Kind', 'Why'],
+    kinds: { 'unused': 'not used by the main theorems (left out)', 'not joined yet': 'not joined yet (counted)' },
+    worktree: 'working tree', worktreeMsg: 'README.md before its commit',
+    themes: { auto: 'Theme: auto', light: 'Theme: light', dark: 'Theme: dark' },
+    other: '日本語',
+  },
+  ja: {
+    title: '1-1 の証明: 進み具合',
+    sub: `README.md の進捗の木の項目を、README.md を変えたコミットごとに数えたもの。項目は証明するべき命題です。生成 ${GENERATED}`,
+    share: '主定理が使う項目のうち、証明済み', shareOf: (d, u) => `${u} 項目のうち ${d}`,
+    done: '証明済み ✅', open: 'まだ証明していない 🚨', unused: '主定理が使わない', names: '仮定の名前', tree: '木の全体',
+    added: '木に足された項目', proved: '✅ になった項目',
+    unusedOf: (d, o) => `✅ ${d} · 🚨 ${o}。ほかの数には入れない`,
+    delta: (d, date) => `${date} から ${d}`,
+    c1: '日ごとの木',
+    c1sub: '各日の終わりの状態。下から、主定理が使う項目のうち証明済みのものと、まだのもの、その上に主定理が使わない項目。棒の高さが木の全体です。',
+    c2: 'バーンダウン: まだ証明していないもの',
+    c2sub: '主定理が使う 🚨 の項目の数（コミットごと）と、木の「(assumed: …)」に出てくる仮定の名前の数（その書き方が始まった 11/24 から）。',
+    c3: '週ごとの項目',
+    c3sub: '主定理が使う項目の、1 週間（月曜から日曜）の増減。2 本の棒が同じ高さなら、🚨 の数は変わりません。',
+    c4: 'パートごと',
+    c4sub: '各パートの今の項目。右の数は、主定理が使う項目のうち証明済みの割合です。',
+    itemsOf: n => `${n} 項目`, commits: n => `コミット ${n} 件`, noCommit: 'コミットなし',
+    partCount: (d, o, u) => `✅ ${d} · 🚨 ${o}` + (u ? ` · 使わない ${u}` : ''),
+    parts: {
+      '1-1-0': 'パート 0: ステージ全体',
+      '1-1-a': 'パート a: フレーム 0 → 368、最初から縦の土管まで',
+      '1-1-b': 'パート b: フレーム 368 → 459、縦の土管から地下の部屋まで',
+      '1-1-c': 'パート c: フレーム 459 → 570、地下の部屋から横の土管まで',
+      '1-1-d': 'パート d: フレーム 570 → 852、横の土管から地上で操作できるまで',
+      '1-1-e': 'パート e: フレーム 852 → 1085、旗の近くまで走る',
+      '1-1-f': 'パート f: フレーム 1085 → 1218、旗と城',
+      '1-1-g': 'パート g: フレーム 1218 → 1748、城から 1-2 の始まりまで',
+      '0-0': '複数のステージで共有するもの',
+    },
+    week: (a, b, part) => `${a}–${b}` + (part ? '（途中）' : ''),
+    notes: '数え方: README.md の「## Progress」の節で、「- ✅」か「- 🚨」で始まる行を 1 項目とします（折りたたまれた行も数えます）。'
+      + '項目が増えるのは、命題を細かく分けたときや、新しく必要な命題が見つかったときです。'
+      + '「主定理が使わない」項目は、どのコミットでも同じ項目です（いちばん下の一覧。最後のコミットで決めたもの）。'
+      + '「作業ツリー」の点は、このページを作った時点の、まだコミットしていない README.md です。',
+    table: 'コミットごとの表',
+    head: ['日時', 'コミット', '✅', '🚨', '使わない', '木の全体', '仮定の名前', 'メッセージ'],
+    weekTable: '週ごとの表',
+    weekHead: ['週', '木に足された項目', '✅ になった項目', '週の終わりの 🚨'],
+    unusedSum: '除いた項目と、まだつないでいない項目',
+    unusedRule: '「主定理が使わない」項目は、主定理 route_1_1 と hurry_1_1 の証明が使わない項目です。自分の定理ファイルを持つ ✅ 項目では、そのファイルの頂点の定理（同じファイルのほかの宣言が使わない定理）を、主定理が直接にもほかの定理を通しても使わないものです。'
+      + '1-1-b-4 と 1-1-d-4 の下の項目は、route_1_1 がパート b と d を 1-1-b-3 と 1-1-d-3 から取るので、筋の外です。主定理が使わない項目の下の項目も、使わないものとします。'
+      + '表の行に「まだつなぐものが残る」と書かれた ✅ 項目は「まだつないでいない」として、数に入れます。🚨 の項目は、筋の外のもの以外は数に入れます。この規則で決まらない項目も数に入れます。主定理が使わない項目には 4 種類あります。一覧に挙げた始まりの状態についての事実で一般の定理には要らないもの、後の項目に置き換えられた古い版、筋の外のより強い主張、まだ開いている項目へ向けた途中の一歩です。tools/unused_items.py が作成: ',
+    unusedHead: ['項目', '', '種類', '理由'],
+    kinds: { 'unused': '主定理が使わない（除く）', 'not joined yet': 'まだつないでいない（数に入れる）' },
+    worktree: '作業ツリー', worktreeMsg: 'コミットする前の README.md',
+    themes: { auto: '表示: 自動', light: '表示: 明るい', dark: '表示: 暗い' },
+    other: 'English',
+  },
+};
+
+let lang = 'en';
+const T = () => TEXT[lang];
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const pad = n => String(n).padStart(2, '0');
+const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
+const fmtDate = s => { const d = new Date(s); return `${md(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const dayKey = s => { const d = new Date(s); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const commitOf = p => p.commit == null ? T().worktree : p.commit;
+const subjectOf = p => p.subject == null ? T().worktreeMsg : p.subject;
+const signed = d => `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}`;
+const last = DATA[DATA.length - 1];
+
+// the latest point at or before `days` days before the last point
+function before(days) {
+  const t = new Date(last.date).getTime() - days * 86400e3;
+  let p = null;
+  for (const q of DATA) if (new Date(q.date).getTime() <= t) p = q;
+  return p;
+}
+
+// the state at the end of each calendar day, from the first point to the last; a day without a commit keeps the day before
+function days() {
+  const by = new Map(), n = new Map();
+  for (const p of DATA) { const k = dayKey(p.date); by.set(k, p); n.set(k, (n.get(k) || 0) + 1); }
+  const out = [];
+  const d = new Date(DATA[0].date); d.setHours(12, 0, 0, 0);
+  const end = new Date(last.date); end.setHours(12, 0, 0, 0);
+  let cur = null;
+  for (; d <= end; d.setDate(d.getDate() + 1)) {
+    const k = dayKey(d);
+    if (by.has(k)) cur = by.get(k);
+    out.push({ day: k, p: cur, n: n.get(k) || 0 });
+  }
+  return out;
+}
+
+// the weeks, Monday to Sunday: the change of the used items from the end of the week before (the first week: from the first point)
+function weeks() {
+  const monday = s => { const d = new Date(s); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; };
+  const by = new Map();
+  for (const p of DATA) by.set(monday(p.date).getTime(), p);
+  const out = [];
+  let prev = DATA[0], cur = DATA[0];
+  const end = monday(last.date).getTime();
+  for (const d = monday(DATA[0].date); d.getTime() <= end; d.setDate(d.getDate() + 7)) {
+    if (by.has(d.getTime())) cur = by.get(d.getTime());
+    const sun = new Date(d); sun.setDate(sun.getDate() + 6);
+    const part = NOW < new Date(sun.getFullYear(), sun.getMonth(), sun.getDate() + 1).getTime();
+    out.push({ label: T().week(md(d), md(sun), part), added: cur.scopeN - prev.scopeN, proved: cur.doneN - prev.doneN, open: cur.openN });
+    prev = cur;
+  }
+  return out;
+}
+
+function texts() {
+  document.documentElement.lang = lang;
+  document.title = 'smb-rta-lean 1-1: ' + (lang === 'ja' ? '進み具合' : 'progress');
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = T()[el.dataset.t];
+  document.getElementById('lang').textContent = T().other;
+  document.getElementById('unusedbox').hidden = !UNUSED;
+  if (UNUSED) document.querySelector('[data-t="unusedRule"]').textContent = T().unusedRule + UNUSED.generated + '.';
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function key(color, line) {
+  const k = el('span', line ? 'key line' : 'key');
+  k.style.background = `var(${color})`;
+  return k;
+}
+
+// the figures now: the share proved, then the counts with their change in 14 days
+function kpis() {
+  const box = document.getElementById('kpis');
+  box.innerHTML = '';
+  const used = last.doneN + last.openN;
+  const hero = el('div', 'tile hero');
+  hero.append(el('div', 'label', T().share), el('div', 'value', `${Math.round(100 * last.doneN / used)}%`),
+    el('div', 'detail', T().shareOf(last.doneN, used)));
+  const meter = el('div', 'meter');
+  const fill = el('span');
+  fill.style.width = `${100 * last.doneN / used}%`;
+  meter.append(fill);
+  meter.setAttribute('role', 'img');
+  meter.setAttribute('aria-label', `${T().share}: ${last.doneN} / ${used}`);
+  hero.append(meter);
+  box.append(hero);
+  const p = before(14);
+  // [field, label, color, whether a fall is good]
+  for (const [k, color, fallGood] of [['openN', '--open', true], ['doneN', '--done', false], ['namesN', '--names', true]]) {
+    const v = last[k];
+    const t = el('div', 'tile');
+    const label = el('div', 'label');
+    label.append(key(color, k === 'namesN'), el('span', '', T()[k.slice(0, -1)]));
+    t.append(label, el('div', 'value', v == null ? '—' : v));
+    if (p && p[k] != null && v != null) {
+      const d = v - p[k];
+      t.append(el('div', 'detail' + ((fallGood ? d < 0 : d > 0) ? ' good' : ''), T().delta(signed(d), fmtDate(p.date))));
+    }
+    box.append(t);
+  }
+  const u = el('div', 'tile');
+  const ul = el('div', 'label');
+  ul.append(key('--unused'), el('span', '', T().unused));
+  const ud = last.done - last.doneN, uo = last.open - last.openN;
+  u.append(ul, el('div', 'value', last.unused), el('div', 'detail', T().unusedOf(ud, uo)));
+  box.append(u);
+}
+
+function layout(height) {
+  const ink2 = css('--ink2');
+  const axis = {
+    gridcolor: css('--grid'), linecolor: css('--axis'), zerolinecolor: css('--axis'),
+    tickfont: { color: ink2, size: 12 },
+  };
+  return {
+    height, margin: { l: 44, r: 24, t: 36, b: 40 },
+    paper_bgcolor: css('--surface'), plot_bgcolor: css('--surface'),
+    font: { family: 'system-ui, -apple-system, "Segoe UI", sans-serif', color: ink2 },
+    hovermode: 'x unified',
+    hoverlabel: { bgcolor: css('--surface'), bordercolor: css('--axis'), font: { color: css('--ink'), size: 12 } },
+    legend: { orientation: 'h', x: 0, y: 1.02, yanchor: 'bottom', font: { color: ink2, size: 12 }, traceorder: 'normal' },
+    xaxis: { ...axis },
+    yaxis: { ...axis, rangemode: 'tozero', tickformat: ',d' },
+  };
+}
+
+const config = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d', 'autoScale2d'] };
+
+// the tree day by day: stacked bars, the used proved items at the bottom
+function treeChart() {
+  const D = days();
+  const x = D.map(r => r.day);
+  const gap = { color: css('--surface'), width: 2 };
+  const bar = (k, name, color) => ({
+    type: 'bar', name, x, y: D.map(r => r.p[k]), marker: { color: css(color), line: gap },
+    xperiod: 86400000, xperiodalignment: 'middle', hovertemplate: `${name}: %{y}<extra></extra>`,
+  });
+  const total = {
+    type: 'scatter', mode: 'markers', name: T().tree, x, y: D.map(r => r.p.scope), showlegend: false,
+    marker: { opacity: 0, size: 1 }, xperiod: 86400000, xperiodalignment: 'middle',
+    customdata: D.map(r => r.n ? T().commits(r.n) : T().noCommit),
+    hovertemplate: `${T().tree}: %{y} (%{customdata})<extra></extra>`,
+  };
+  const l = layout(380);
+  l.barmode = 'stack';
+  l.bargap = 0.3;
+  l.barcornerradius = 3;
+  l.xaxis = { ...l.xaxis, type: 'date', tickformat: '%m/%d', hoverformat: '%Y-%m-%d' };
+  l.annotations = [{
+    x: D[D.length - 1].day, y: last.scope, xref: 'x', yref: 'y', text: T().itemsOf(last.scope), showarrow: false,
+    yanchor: 'bottom', yshift: 4, xanchor: 'right', font: { color: css('--ink'), size: 12 },
+  }];
+  Plotly.react('tree', [bar('doneN', T().done, '--done'), bar('openN', T().open, '--open'), bar('unused', T().unused, '--unused'), total], l, config);
+}
+
+// the open items, and the assumed names, at every commit
+function downChart() {
+  const line = (k, color, withCommit) => ({
+    type: 'scatter', mode: 'lines', name: T()[k.slice(0, -1)], line: { color: css(color), width: 2, shape: 'hv' },
+    x: DATA.map(p => p.date), y: DATA.map(p => p[k]), connectgaps: false,
+    customdata: DATA.map(p => { const s = subjectOf(p); return [commitOf(p), s.length > 60 ? s.slice(0, 59) + '…' : s]; }),
+    hovertemplate: `${T()[k.slice(0, -1)]}: %{y}` + (withCommit ? '<br>%{customdata[0]} %{customdata[1]}' : '') + '<extra></extra>',
+  });
+  const l = layout(320);
+  l.margin.r = 56;
+  l.xaxis = { ...l.xaxis, type: 'date', tickformat: '%m/%d', hoverformat: '%m/%d %H:%M', range: [DATA[0].date, last.date] };
+  l.annotations = ['openN', 'namesN'].filter(k => last[k] != null).map(k => ({
+    x: last.date, y: last[k], xref: 'x', yref: 'y', text: String(last[k]), showarrow: false, xanchor: 'left', xshift: 6,
+    font: { color: css('--ink'), size: 12 },
+  }));
+  Plotly.react('down', [line('openN', '--open', true), line('namesN', '--names', false)], l, config);
+}
+
+// per week: the used items added to the tree, and the used items marked ✅
+function weekChart() {
+  const W = weeks();
+  const box = document.getElementById('weeks');
+  const unit = Math.max(200, (box.clientWidth || 500) - 68) / W.length;  // pixels per week
+  const width = Math.min(0.36, 24 / unit), g = 1 / unit;                  // bars to 24 px, 2 px apart
+  const bar = (k, name, color, offset) => ({
+    type: 'bar', name, x: W.map(w => w.label), y: W.map(w => w[k]), width, offset,
+    marker: { color: css(color) },
+    text: W.map(w => String(w[k])), textposition: 'outside', cliponaxis: false,
+    textfont: { color: css('--ink2'), size: 11 }, hovertemplate: `${name}: %{y}<extra></extra>`,
+  });
+  const l = layout(320);
+  l.barmode = 'overlay';
+  l.barcornerradius = 3;
+  l.xaxis = { ...l.xaxis, type: 'category', tickfont: { color: css('--ink2'), size: 11 } };
+  Plotly.react('weeks', [bar('added', T().added, '--added', -width - g), bar('proved', T().proved, '--done', g)], l, config);
+}
+
+// each part now: a thin bar of its items (proved, open, not used) and the share proved of the used ones
+function partList() {
+  const lg = document.getElementById('partsLegend');
+  lg.innerHTML = '';
+  for (const [k, color] of [['done', '--done'], ['open', '--open'], ['unused', '--unused']]) {
+    const s = el('span');
+    s.append(key(color), el('span', '', T()[k]));
+    lg.append(s);
+  }
+  const box = document.getElementById('parts');
+  box.innerHTML = '';
+  for (const r of PARTS) {
+    const used = r.done + r.open;
+    const row = el('div', 'prow');
+    const name = el('div', 'pname');
+    name.append(el('span', '', r.key), el('span', 'pdesc', T().parts[r.key] || ''), el('span', 'pcount', T().partCount(r.done, r.open, r.unused)));
+    const bar = el('div', 'pbar');
+    const pct = used ? Math.round(100 * r.done / used) : 0;
+    bar.tabIndex = 0;
+    bar.setAttribute('role', 'img');
+    bar.setAttribute('aria-label', `${r.key}: ${T().done} ${r.done}, ${T().open} ${r.open}, ${T().unused} ${r.unused}`);
+    for (const [k, color] of [['done', '--done'], ['open', '--open'], ['unused', '--unused']]) {
+      if (!r[k]) continue;
+      const s = el('span');
+      s.style.flex = `${r[k]} 1 0`;
+      s.style.background = `var(${color})`;
+      s.title = `${T()[k]}: ${r[k]}`;
+      bar.append(s);
+    }
+    row.append(name, bar, el('div', 'pfig', `${pct}%`));
+    box.append(row);
+  }
+}
+
+function tableOf(id, head, rows, numeric) {
+  const tbl = document.getElementById(id);
+  tbl.innerHTML = '';
+  const tr = (cells, tag) => {
+    const r = document.createElement('tr');
+    cells.forEach((c, i) => {
+      const e = el(tag, numeric(i) ? 'n' : '', c);
+      r.append(e);
+    });
+    tbl.append(r);
+  };
+  tr(head, 'th');
+  for (const r of rows) tr(r, 'td');
+}
+
+function tables() {
+  tableOf('table', T().head, [...DATA].reverse().map(p => [fmtDate(p.date), commitOf(p), p.doneN, p.openN, p.unused, p.scope,
+    p.namesN == null ? '—' : p.namesN, subjectOf(p)]), i => i >= 2 && i <= 6);
+  tableOf('weekTable', T().weekHead, weeks().reverse().map(w => [w.label, signed(w.added), signed(w.proved), w.open]), i => i >= 1);
+}
+
+// the items left out, and the items not joined yet
+function why(w) {
+  if (lang !== 'ja') return w;
+  return w.replace(/^no top theorem of (\S+) is used; its row says that something is still to be joined$/, '$1 の頂点の定理を主定理が使わない。表の行に、まだつなぐものが残ると書かれている')
+    .replace(/^no top theorem of (\S+) is used$/, '$1 の頂点の定理を主定理が使わない')
+    .replace(/^under (\S+)$/, '$1 の下')
+    .replace(/^off the route: exactly (\d+) frames; route_1_1 takes part (\w) from (\S+) \(at least \d+ counted frames\)$/, '筋の外: 「ちょうど $1 フレーム」。route_1_1 はパート $2 を $3（少なくとも $1 フレーム）から取る');
+}
+function unusedTable() {
+  if (!UNUSED) return;
+  tableOf('unused', T().unusedHead, UNUSED.items.map(r => [r.label, r.mark, T().kinds[r.kind] || r.kind, why(r.why)]), () => false);
+}
+
+function render() {
+  texts();
+  kpis();
+  treeChart();
+  downChart();
+  weekChart();
+  partList();
+  tables();
+  unusedTable();
+  document.getElementById('theme').textContent = T().themes[theme];
+}
+
+// the language: #ja or #en in the address, else the last choice, else navigator.language
+function pickLang() {
+  const h = location.hash.slice(1);
+  if (h in TEXT) return h;
+  const s = localStorage.getItem('smb-burnup-lang');
+  if (s in TEXT) return s;
+  return (navigator.language || '').startsWith('ja') ? 'ja' : 'en';
+}
+
+// the page follows the system's light or dark mode; the button can fix one
+const THEMES = ['auto', 'light', 'dark'];
+let theme = localStorage.getItem('smb-burnup-theme') || 'auto';
+function applyTheme() {
+  if (theme === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', theme);
+}
+
+document.getElementById('theme').addEventListener('click', () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  localStorage.setItem('smb-burnup-theme', theme);
+  applyTheme();
+  render();
+});
+document.getElementById('lang').addEventListener('click', () => {
+  lang = lang === 'ja' ? 'en' : 'ja';
+  localStorage.setItem('smb-burnup-lang', lang);
+  history.replaceState(null, '', '#' + lang);
+  render();
+});
+window.addEventListener('hashchange', () => { lang = pickLang(); render(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+let resizeTimer = null;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(weekChart, 150); });
+
+lang = pickLang();
+applyTheme();
+render();
+</script>
+</body>
+</html>

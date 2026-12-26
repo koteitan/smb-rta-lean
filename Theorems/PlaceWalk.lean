@@ -18,7 +18,9 @@ A walk of TaintRun's abstract machine from the scroll handler's call to the fram
 A claim stays over a step that writes none of its bytes (`kp1`: `StepWrites.keepOK`, or a store through an index or a pointer, whose target misses them by
 `MissP`). Seven instructions make claims: `LDA zp,X` of his pixel with `X` = 0 makes 2, `SEC` keeps 2 and 3, `SBC abs` of the left pixel with the carry 1
 makes 3 from 2, `STA abs,Y` to `Rel` with `Y` = 0 makes 0 from 3, `LDA abs` of `Rel` makes 3 from 0, `STA abs` to the place byte makes 1 from 3, `STY abs`
-to the side collision's timer with `Y` known at least 2 makes 4 (`updP`). At the frame's end the walk asks claim 1 or claim 4 (`frame_place`).
+to the side collision's timer with `Y` known at least 2 makes 4 (`updP`). At the frame's end the walk asks claim 1 or claim 4 (`frame_place`). Round 49: it
+asks claim 1 only (every end has it: the routine of the relative position runs again after every push), so a frame ends with the place byte his pixel
+minus the left pixel.
 
 The walk's base is that of `AreaInv` (the area data's pointer known, the parser's four offsets even), with the injury timer known 0 at the call (the drawing
 routine returns early on odd frames when the injury timer is not 0), and its split has no state at a platform's entry (the field `platNo`) or at a store
@@ -631,7 +633,7 @@ def walkP (C : CfgP) (l : List Nat) : Nat → AS → Bool
     | none => false
     | some B0 =>
       if (nextP C A₁ B0).k == A.k then (C.cut.get! (nextP C A₁ B0).pc.toNat != 0 && coverP C (nextP C A₁ B0)) || walkP C l n (nextP C A₁ B0)
-      else (nextP C A₁ B0).log.contains 1 || (nextP C A₁ B0).log.contains 4)
+      else (nextP C A₁ B0).log.contains 1)
 
 /-- the table's check: from each state of the table, the walk succeeds -/
 def tableOKP (C : CfgP) (l : List Nat) (Fu : Nat) : Bool := C.t.all (walkP C l Fu)
@@ -679,14 +681,14 @@ theorem nextP_ok {A₁ B0 : AS} {m : Machine} (hr : C.R.rI < 2048) (hp : C.R.pI 
   have hB2 : Sim C.E F { SideAcross.fixP C.E C.fb A₁ B0 with log := updQ C.R C.E A₁ } (go step m).2 := { hB1 with }
   exact ⟨hB2, updQ_ok hr hp hsI hs1 hk1 hw, SideAcross.fixP_k _ _ _ _⟩
 
-/-- **One step of the walk**: the next machine is covered by a live state in the same frame, or it starts the next frame with claim 1 or claim 4 -/
+/-- **One step of the walk**: the next machine is covered by a live state in the same frame, or it starts the next frame with claim 1 -/
 theorem live_stepP {H : Machine → Prop} (hr : C.R.rI < 2048) (hp : C.R.pI < 2048) (hsI : C.R.sI < 2048) (hfb : ∀ i ∈ C.fb, i < 2048)
     (hsp : SideAcross.CovH C.E F H C.sp)
     (ht : tableOKP C l Fu = true) (hkl : C.kl = C.t.map PipeWrites.knownOf) (hops : C.ops = (aRows C.E).toArray) {A : AS} {m : Machine}
     (hl : LiveP C l F A m) (hh : FrameKeep.CleanK C.G C.S.store m) (hH : H m) (hw : WP C.R m)
     (hx : FrameKeep.storesTo l m.prg m.prgMask m.pc = false) :
     (∃ A', LiveP C l F A' (go step m).2 ∧ A'.k = A.k ∧ (go step m).2.frame = m.frame ∧ m.fdot + 3 ≤ (go step m).2.fdot) ∨
-      ((go step m).2.frame = m.frame + 1 ∧ (J C.R [1] (go step m).2 ∨ J C.R [4] (go step m).2)) := by
+      ((go step m).2.frame = m.frame + 1 ∧ J C.R [1] (go step m).2) := by
   obtain ⟨hs, hk, n, hw0⟩ := hl
   cases n with
   | zero => simp [walkP] at hw0
@@ -718,9 +720,7 @@ theorem live_stepP {H : Machine → Prop} (hr : C.R.rI < 2048) (hp : C.R.pI < 20
         have e : (nextP C A₁ B).k ≠ A.k := by rw [n3, k1, hk1]; omega
         rw [if_neg (by simp [e])] at hw3
         refine ⟨k2, ?_⟩
-        rcases Bool.or_eq_true_iff.1 hw3 with h1 | h4
-        · exact Or.inl (J_sub n2 (fun a ha => by simp only [List.mem_singleton] at ha; subst ha; exact List.contains_iff_mem.1 h1))
-        · exact Or.inr (J_sub n2 (fun a ha => by simp only [List.mem_singleton] at ha; subst ha; exact List.contains_iff_mem.1 h4))
+        exact J_sub n2 (fun a ha => by simp only [List.mem_singleton] at ha; subst ha; exact List.contains_iff_mem.1 hw3)
 
 /-- **The walk from `k` to the frame's end**: the machine at the frame's end has the place byte equal to his pixel minus the left pixel. `CleanK` of the
 walk's guard and the split's condition `H` are asked of each instruction from `k` on, in the frame. -/
@@ -733,9 +733,9 @@ theorem okP_all {H : Machine → Prop} (hr : C.R.rI < 2048) (hp : C.R.pI < 2048)
     (hH : ∀ j, k ≤ j → (trace m i j).frame = m.frame → H (trace m i j))
     (hW : ∀ j, k ≤ j → (trace m i j).frame = m.frame → WP C.R (trace m i j))
     (hx : ∀ j, FrameKeep.storesTo l (trace m i j).prg (trace m i j).prgMask (trace m i j).pc = false) :
-    J C.R [1] (frame m i) ∨ J C.R [4] (frame m i) := by
+    J C.R [1] (frame m i) := by
   have key : ∀ d, (∃ A, LiveP C l F A (trace m i (k + d)) ∧ (trace m i (k + d)).frame = m.frame ∧ m.fdot + 3 * (k + d) ≤ (trace m i (k + d)).fdot) ∨
-      ((trace m i (k + d)).frame = m.frame + 1 ∧ (J C.R [1] (trace m i (k + d)) ∨ J C.R [4] (trace m i (k + d)))) := by
+      ((trace m i (k + d)).frame = m.frame + 1 ∧ J C.R [1] (trace m i (k + d))) := by
     intro d
     induction d with
     | zero => exact Or.inl ⟨A, ⟨hs, hk, Fu', hw⟩, hf, hd⟩
@@ -785,7 +785,7 @@ structure SP where
   lost : Std.HashMap Nat Nat := {}
   /-- the places where a path makes a claim (pc * 8 + claim) -/
   made : Std.HashMap Nat Nat := {}
-  /-- the places of the paths that end without claim 1 or claim 4: the last place of the path -/
+  /-- the places of the paths that end without claim 1 (round 48: without claim 1 or claim 4): the last place of the path -/
   endPcs : Std.HashMap Nat Nat := {}
   /-- the paths that end without claim 1 (the place byte), with or without claim 4 -/
   endNo1 : Nat := 0
@@ -831,7 +831,7 @@ def runP (C : CfgP) (l : List Nat) (norm : AS → AS) (T0 : SP) (A0 : AS) : SP :
           if B.k != cur.k then
             T := { T with ends := T.ends + 1 }
             if !B.log.contains 1 then T := { T with endNo1 := T.endNo1 + 1 }
-            if !(B.log.contains 1 || B.log.contains 4) then
+            if !B.log.contains 1 then
               T := { T with endBad := T.endBad + 1, endPcs := T.endPcs.insert A1.pc.toNat (T.endPcs.getD A1.pc.toNat 0 + 1) }
           else good := B :: good
     match good with
@@ -983,10 +983,10 @@ def placeScan (sy : Syms) (m0 : Machine) (M : Machine) (i : UInt8) : Bool := Id.
     n := n + 1
   return missBad
 
-/-- what `frame_place` says of a machine, for a program: the place byte is his pixel minus the screen's left pixel, or the side collision's timer is at
-least 2 -/
+/-- what `frame_place` says of a machine, for a program: the place byte is his pixel minus the screen's left pixel (round 49: without "or the side
+collision's timer is at least 2") -/
 def placeEndB (sy : Syms) (m0 : Machine) (m : Machine) : Bool :=
-  m.ram.get! (placesOf sy m0).pI == m.ram.get! (placesOf sy m0).xI - m.ram.get! (placesOf sy m0).lI || decide (2 ≤ (m.ram.get! (placesOf sy m0).sI).toNat)
+  m.ram.get! (placesOf sy m0).pI == m.ram.get! (placesOf sy m0).xI - m.ram.get! (placesOf sy m0).lI
 
 set_option maxRecDepth 100000 in
 /-- `CleanK` of the walk's guard, from `CleanK` of `FrameKeep.guardE`, `SideAcross.MissB`, `AreaInv.MissA` and `MissP` -/
@@ -1030,7 +1030,8 @@ open PipeTransition (frame)
 
 variable {m0 : Machine}
 
-/-- **A frame in control ends with the place byte equal to his pixel minus the screen's left pixel, or with the side collision's timer at least 2.** The
+/-- **A frame in control ends with the place byte equal to his pixel minus the screen's left pixel** (round 49: without "or with the side collision's timer
+at least 2"). The
 frame is as in `AreaInv.frame_inv` (start in the idle loop, `CleanK` of `guardE`, no store to the routine, the mode or the task, `FactsAt`, the jumpspring's
 byte 0, `AreaInv.Inv`, `MissA` and `StairIn`); from the first scroll handler's call after the arrival `MissP` and `NoCut` hold at each instruction, and the
 injury timer is 0 at that call. `hr`, `ha`, `hl` are the
@@ -1047,8 +1048,7 @@ theorem frame_place {v : UInt8} {P : CP} (hr : AreaInv.check sy m0 v P = true) (
     (hq : ∀ k, n₀ < k → (trace m i k).pc = sy.PlayerSubs → (∀ j, n₀ < j → j < k → (trace m i j).pc ≠ sy.PlayerSubs) →
       (trace m i k).ram.get! (placesOf sy m0).jI = 0)
     (hS : ∀ n, (trace m i n).frame = m.frame → AreaInv.StairIn sy m0 (trace m i n)) :
-    (frame m i).ram.get! (placesOf sy m0).pI = (frame m i).ram.get! (placesOf sy m0).xI - (frame m i).ram.get! (placesOf sy m0).lI ∨
-      2 ≤ ((frame m i).ram.get! (placesOf sy m0).sI).toNat := by
+    (frame m i).ram.get! (placesOf sy m0).pI = (frame m i).ram.get! (placesOf sy m0).xI - (frame m i).ram.get! (placesOf sy m0).lI := by
   obtain ⟨_, hFc⟩ := AreaInv.check_parts hr
   obtain ⟨_, hka⟩ := SideAcross.check_parts ha
   simp only [checkP, Bool.and_eq_true] at hl
@@ -1106,9 +1106,7 @@ theorem frame_place {v : UInt8} {P : CP} (hr : AreaInv.check sy m0 v P = true) (
       (fun j hj hfj => cleanK_P (hcl j) (hF.2 j hfj) (hA kq j (Nat.le_of_lt hkq) hj hqq hfj) (hM kq j (Nat.le_of_lt hkq) hj hqq hfj))
       (fun j hj hfj => ⟨⟨hA kq j (Nat.le_of_lt hkq) hj hqq hfj, hS j hfj⟩, hP kq j (Nat.le_of_lt hkq) hj hqq hfj⟩)
       (fun j hj hfj => (hM kq j (Nat.le_of_lt hkq) hj hqq hfj).2) hx'
-    rcases hJ with h1 | h4
-    · exact Or.inl (h1.2.1 (by simp))
-    · exact Or.inr (h4.2.2.2.2 (by simp))
+    exact hJ.2.1 (by simp)
   · exact absurd harr (hno n₀ hf0)
 
 end Frame

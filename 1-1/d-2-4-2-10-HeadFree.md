@@ -121,6 +121,10 @@ Searches near the cells (every input sequence of 8 frames from 11 inputs, from 3
 
 ## What is not proved
 
+* Round 49: the clause that holds on every measured run of a small player (the code uses a byte other than the empty tile or a coin from a read for the head only when the vertical speed is
+  negative and the height's low four bits are 4 or more; so no instruction of the room is at the head check's test of the solid tiles), its measurement, two
+  walks of the room proved with it in place of the head clause (`ScreenPage.roomCheck`'s and `RoomMap.mapCheck`'s), and what the other walks need:
+  [the read for the head: when the code uses the byte](d-2-4-2-19-HeadUse.md). `roomRead` stays.
 * `HeadFree` cannot be proved: it is false on real runs (round 48, above). A field that is true on them has to allow a head's read in a cell that is not free
   when the vertical speed is 0 or more or the low 4 bits of the height are below 4 (then the code does nothing with the read), and, for a big player, the bump
   that breaks a brick of the block. After such a bump the room's blocks are not those of the map `M`, so the invariant `ZeroIn` and the facts on the map

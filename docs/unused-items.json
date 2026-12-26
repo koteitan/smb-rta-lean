@@ -1,0 +1,369 @@
+{
+ "generated": "2026-12-26 19:54 +0900",
+ "roots": [
+  "route_1_1",
+  "hurry_1_1"
+ ],
+ "items": [
+  {
+   "label": "0-0-0-2",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.Reach is used"
+  },
+  {
+   "label": "1-1-0-5-2-1-1",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PhaseFrame is used"
+  },
+  {
+   "label": "1-1-a-1",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.FastAccel is used"
+  },
+  {
+   "label": "1-1-a-2",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.TasFastAccel is used"
+  },
+  {
+   "label": "1-1-a-4",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PipeEntry is used"
+  },
+  {
+   "label": "1-1-a-5-1",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PipeEntryRule is used"
+  },
+  {
+   "label": "1-1-a-5-2",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PipeWrites is used"
+  },
+  {
+   "label": "1-1-a-5-2-1",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "under 1-1-a-5-2"
+  },
+  {
+   "label": "1-1-a-5-2-2",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "under 1-1-a-5-2"
+  },
+  {
+   "label": "1-1-a-5-7-2",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.OpenAir is used"
+  },
+  {
+   "label": "1-1-b-1",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PipeTransition is used"
+  },
+  {
+   "label": "1-1-b-2-1",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PipeTransitionAll is used"
+  },
+  {
+   "label": "1-1-b-2-2",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PipeChangeBound is used"
+  },
+  {
+   "label": "1-1-b-4",
+   "mark": "🚨",
+   "kind": "unused",
+   "why": "off the route: exactly 91 frames; route_1_1 takes part b from 1-1-b-3 (at least 91 counted frames)"
+  },
+  {
+   "label": "1-1-b-4-1",
+   "mark": "🚨",
+   "kind": "unused",
+   "why": "off the route: exactly 91 frames; route_1_1 takes part b from 1-1-b-3 (at least 91 counted frames)"
+  },
+  {
+   "label": "1-1-b-4-2",
+   "mark": "🚨",
+   "kind": "unused",
+   "why": "off the route: exactly 91 frames; route_1_1 takes part b from 1-1-b-3 (at least 91 counted frames)"
+  },
+  {
+   "label": "1-1-b-4-3",
+   "mark": "🚨",
+   "kind": "unused",
+   "why": "off the route: exactly 91 frames; route_1_1 takes part b from 1-1-b-3 (at least 91 counted frames)"
+  },
+  {
+   "label": "1-1-c-3",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.FastTakeoff is used"
+  },
+  {
+   "label": "1-1-c-4",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.SidePipe is used"
+  },
+  {
+   "label": "1-1-c-7-3",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.SideEntryRule is used"
+  },
+  {
+   "label": "1-1-c-7-5-7",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.RoomAddress is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-c-7-5-9",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.RoomLanding is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-c-7-5-10",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.RoomFootPrefix is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-c-7-5-11",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.RoomFootCut is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-c-7-12-2",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.RoomCollisionMap is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-d-1",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.SideTransition is used"
+  },
+  {
+   "label": "1-1-d-2-1",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.SideTransitionAll is used"
+  },
+  {
+   "label": "1-1-d-2-3",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.SideChangeEnd is used"
+  },
+  {
+   "label": "1-1-d-2-4-2-2",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.BufferRecords is used"
+  },
+  {
+   "label": "1-1-d-2-4-2-3",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.RoomLate is used"
+  },
+  {
+   "label": "1-1-d-2-4-2-5",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.EraseSplit is used"
+  },
+  {
+   "label": "1-1-d-2-4-2-6",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.EraseRow is used"
+  },
+  {
+   "label": "1-1-d-2-4-2-13",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.SoundTime is used"
+  },
+  {
+   "label": "1-1-d-2-4-2-15",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.ChainTimer is used"
+  },
+  {
+   "label": "1-1-d-2-4-2-19",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.HeadUse is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-d-2-5-4-1",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.EntryCollisionNear is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-d-2-5-4-2",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.EntryHeadHeight is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-d-4",
+   "mark": "🚨",
+   "kind": "unused",
+   "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"
+  },
+  {
+   "label": "1-1-d-4-1",
+   "mark": "🚨",
+   "kind": "unused",
+   "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"
+  },
+  {
+   "label": "1-1-d-4-2",
+   "mark": "🚨",
+   "kind": "unused",
+   "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"
+  },
+  {
+   "label": "1-1-d-4-3",
+   "mark": "🚨",
+   "kind": "unused",
+   "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"
+  },
+  {
+   "label": "1-1-d-4-4",
+   "mark": "🚨",
+   "kind": "unused",
+   "why": "off the route: exactly 282 frames; route_1_1 takes part d from 1-1-d-3 (at least 282 counted frames)"
+  },
+  {
+   "label": "1-1-e-2-10-3-6",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.PositionDispatch is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-e-2-10-3-9",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.PositionOrder is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-e-2-10-3-24",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.SideRange is used"
+  },
+  {
+   "label": "1-1-e-2-10-3-25",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.SideLoop is used"
+  },
+  {
+   "label": "1-1-e-2-10-3-32",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PushCancel is used"
+  },
+  {
+   "label": "1-1-e-2-10-3-34",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PushPlatform is used"
+  },
+  {
+   "label": "1-1-e-2-10-3-37",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.EnemyKinds is used"
+  },
+  {
+   "label": "1-1-f-3",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.FastHop is used"
+  },
+  {
+   "label": "1-1-f-6-1",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PoleEntryRule is used"
+  },
+  {
+   "label": "1-1-f-6-2",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.ControlStart is used"
+  },
+  {
+   "label": "1-1-f-6-16",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PoleFrame is used"
+  },
+  {
+   "label": "1-1-f-6-17-1",
+   "mark": "✅",
+   "kind": "not joined yet",
+   "why": "no top theorem of Theorems.PoleTiles is used; its row says that something is still to be joined"
+  },
+  {
+   "label": "1-1-f-6-17-2",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PoleTileWalk is used"
+  },
+  {
+   "label": "1-1-f-6-17-3",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PoleTileRead is used"
+  },
+  {
+   "label": "1-1-f-6-17-4",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PoleTileHeight is used"
+  },
+  {
+   "label": "1-1-f-6-17-5",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PoleTileFar is used"
+  },
+  {
+   "label": "1-1-f-6-17-11",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PoleWrap is used"
+  },
+  {
+   "label": "1-1-f-6-17-19",
+   "mark": "✅",
+   "kind": "unused",
+   "why": "no top theorem of Theorems.PoleNear is used"
+  }
+ ]
+}

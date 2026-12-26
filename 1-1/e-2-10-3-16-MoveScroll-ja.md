@@ -42,4 +42,12 @@ pixel16 = 256·ページ + ピクセル、left16 = 画面の左端（ページ�
 
 **証明していないこと.** `nearA`。それには前のフレームが要ります: そこでの描画が画面での彼の場所を (pixel − left) mod 256 として書き、補正が彼を画面に保ち、押し戻しが横のタイマーを 16 にします。このフレームのタイマーの部分も要ります。そこは添字での書き込みで横のタイマーを減らします。第 29 回: タイマーの部分は証明され、`nearA` はフレームの始めでの `NearM` からの定理になりました。残るのはフレームの一歩、フィールド `nearStep` です（[フレームの始めからプレイヤーのルーチンまでのスクロールのバイト](e-2-10-3-17-SideTimer-ja.md)）。
 
+**第 49 ラウンド: 右へ動くならピクセルは左へ行かない**（`move_right`）。`SurfaceRead.ReadH` で読むフレーム（プレイヤーのルーチンへの到着 `n₀` から）のスクロールの処理の呼び出し `Q` で:
+
+```
+0 < v(Q)  →  pixel16(n₀) ≤ pixel16(Q)
+```
+
+移動は位置に `16·v(Q)` を 2²⁴ を法として足し（`FrameModel.tail_spec`。`Q` での速さは移動の速さ）、`Far` は位置をその範囲の両端から 2048 離すので、和は回り込みません。`SurfaceFrames.OnFrames.clampEdge` が使います。
+
 **ファイル:** `Theorems/MoveScroll.lean`（`lows`、`xsDigits`、`xsTailOK`、`xsCheck`、`xs_tail`、`pix_of_xs`、`move_xs`、`NearA`、`nearX_of_a`）。`Theorems/SurfaceFrames.lean`（`OnFrames.nearAt`）が使います。

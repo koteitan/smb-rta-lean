@@ -12,6 +12,8 @@ From round 40 to round 41 the field `topEnd` of [Joining the bonus room](c-5-Roo
 
 **Rounds 47 and 48** (item 1-1-c-7-8-14, [Before `t0`: the takeoff field only at the takeoffs from 112 and 144 px, the two step fields only on the vertical page 1](c-7-8-14-TakeRows.md)): (b) `sideStep` and (c) `topStep` are asked only on a frame that begins and ends with the vertical page 1 and at most at the floor's height (`offTop_of_steps` gives these premises from `floorHigh_of`). `inc` takes the set `So` of the jumps' origins that (f) bounds, and the check `topRun` takes `So` = {112, 144} px (`RoomJoin.slowOf`: one row above the top and one row below it). So the field `fastTake` behind (f) is asked only at the takeoffs from 112 px and 144 px. No field is removed.
 
+**Round 49** (item 1-1-c-7-8-15, [Before `t0`: a takeoff from the speed 0 ends slow or with the speed 0, and the two step fields only near the block's left column](c-7-8-15-TakeZero.md)): (b) `sideStep` and (c) `topStep` are asked only on a frame that starts at most `16·top` (2.5 px) left of `PB` or right of it (`offTop_of_steps` gives the frames further left from `move_top_of`), and the field behind (f) asks `SlowZ` (`SlowAt`, or the speed 0) only when the stand before the takeoff ends with `|v| ≥ A`. The check `topRun` and `TopBand` are unchanged. No field is removed.
+
 ## Words
 
 * `vE(n)`: the vertical state at the end of the room's frame `n`, read from the machine: the height `y`, the state `st` (0 standing, 1 in a jump, 2 falling), the jump's origin `origin` (the height of the stand it took off from) and the other vertical bytes. `P(n)`: the position at the end of frame `n`, in 1/256 px.

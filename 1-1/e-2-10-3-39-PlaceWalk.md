@@ -72,4 +72,12 @@ On the program `surface-frames-check FM2 200` (the same 8 sets as for the lock, 
 
 **Not proved.** `injQ` and `MissP` are fields. `checkP` takes about 1 minute natively, more than a few seconds.
 
+**Round 49: claim 1 at every end.** The walk now asks claim 1 at each end of the frame (round 48 asked claim 1 or claim 4; the search had measured that every end has claim 1, `endNo1` = 0, since the routine of the relative position runs again after every push). So the theorem drops its second case:
+
+```
+inj(Q) = 0   ⟹   pfs(end) = x(end) − l(end)  (mod 256)
+```
+
+`OnFrames.placeEnd` says the same of every counted frame before the touch. The check `checkP` is the same walk with the stronger end; `surface-frames-check` evaluates it in `numbersCheck`.
+
 **Files:** new `Theorems/PlaceWalk.lean`. `Theorems/SurfaceFrames.lean` (`numbersCheck`, `Numbers.placeC`, `AreaRun.pw`, `OnFrames.injQ`, `OnFrames.areaW`, `placeB_of_eq`, `OnFrames.placeEnd`, `OnFrames.placeAt`; `placeAll` removed). `Smbrta/Syms.lean`, `tools/smb-symbols.txt` (`InjuryTimer`). `Main.lean` (`surface-frames-check` counts `injQ` and `MissP`).

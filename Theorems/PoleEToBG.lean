@@ -53,15 +53,15 @@ theorem e_frames {Sr : FrameKeep.RealRun} {a g : Nat} {seq : Nat → Machine} (h
     (Or.inr fun h => hy ⟨he, h⟩)
 
 /-- **Where `PoleUpd.ResidU` holds at `HandleEToBGCollision`'s store on a frame that starts with `PoleOffset.InvS`, before the frame's first store of the
-routine, the mode or the task by its address, `Y` is the row of `B`**: there the field `bKeep` is asked only at `RowB` -/
+routine, the mode or the task by its address, `Y` is the row of `B`**: there the field `bKeep` is asked only at `RowB` (round 49: `ResidU` never holds there,
+`PoleEToBGRead.not_asked`, so this holds with nothing left) -/
 theorem asked_e {M : Machine} {i : UInt8} {k : Nat} (h : PoleUpd.ResidU sy m0 M i k)
     (he : (trace M i k).pc = (upOf sy m0).eSt) (hS : PoleOffset.InvS sy m0 M) (hx : ∀ j, j < k → FrameKeep.CtlStore sy (trace M i j) = false) :
     RowB sy m0 (trace M i k) := by
-  rcases h.2 with e | e | e | e | ⟨j, hj, e⟩
+  rcases h.2 with e | e | e | ⟨j, hj, e⟩
   · exact absurd he e.2.2
   · exact absurd hS e
   · exact absurd he e.2.1
-  · exact e
   · rw [hx j hj] at e
     cases e
 

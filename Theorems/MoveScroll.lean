@@ -340,4 +340,44 @@ theorem move_xsG {m0 M : Machine} {i : UInt8} {n₀ : Nat} (h : SurfaceRead.Read
     rw [a1, a2, a3, a4]
     exact g1
 
+/-- round 49: **moving right, the pixel at the scroll handler is not left of that of the arrival**: the move adds `16·v` to the position (`tail_spec`), with
+`v` the speed at the scroll handler, and the position is far from both ends of its range (`SurfaceRead.Far`) -/
+theorem move_right {m0 M : Machine} {i : UInt8} {n₀ : Nat} (h : SurfaceRead.ReadH sy m0 M i n₀) :
+    ∃ k, n₀ ≤ k ∧ (trace M i k).pc = sy.PlayerSubs ∧
+      (0 < sbyte (peek (trace M i k) sy.Player_X_Speed) → EdgeStep.pixel16 sy (trace M i n₀) ≤ EdgeStep.pixel16 sy (trace M i k)) := by
+  have hF := facts_of h.model
+  have hb := base_good hF.base
+  obtain ⟨k1, _, _, _, A1, _, _, S1, I1⟩ := frame_pathI hb h.fric hF h.at_frame
+  obtain ⟨t, ht, hte⟩ := hF.anyT _ (caseOf_memF h.at_frame)
+  have e4 : t = (planOf sy m0 (ctrlStack sy m0) (caseOf sy (trace M i n₀))).c4 := cutSame_eq hte
+  have htl := hF.tails t ht
+  rw [e4] at htl
+  obtain ⟨k2, _, _, p2, sp2, _, _, _, _, q2, I2⟩ := tail_spec htl hF.digits A1
+  have e2 := (trace_inFrame h.time.loop h.time.start (InFrameN.add' I1 rfl I2) h.time.time (k1 + k2) (Nat.le_refl _)).1
+  rw [stepN_add] at e2
+  refine ⟨n₀ + (k1 + k2), by omega, by rw [e2]; exact p2, ?_⟩
+  rw [e2]
+  intro hv
+  have hfar : posP sy (trace M i n₀) + 2048 < 0x1000000 := by rw [posP_congr h.before]; exact h.far.2
+  have hlo : 2048 ≤ posP sy (trace M i n₀) := by rw [posP_congr h.before]; exact h.far.1
+  generalize hR1 : stepN k1 (trace M i n₀) = R1 at S1 q2 sp2 hv
+  obtain ⟨s1, s2, s3⟩ := S1
+  have eP1 : posP sy R1 = posP sy (trace M i n₀) := by
+    rw [posP_eq, posP_eq]
+    show posOf (R1.ram.get! (I sy.Player_PageLoc)) (R1.ram.get! (I sy.Player_X_Position)) (R1.ram.get! (I sy.SprObject_X_MoveForce)) = _
+    rw [s1, s2, s3]
+    rfl
+  have hv' : 0 < sbyte (R1.ram.get! (I sy.Player_X_Speed)) := by
+    have e : peek (stepN k2 R1) sy.Player_X_Speed = R1.ram.get! (I sy.Player_X_Speed) := sp2
+    rw [e] at hv
+    exact hv
+  have hr := sbyte_range (R1.ram.get! (I sy.Player_X_Speed))
+  have r2 := ImpedePosition.pos_range sy (stepN k2 R1)
+  have key : posP sy (stepN k2 R1) = posP sy (trace M i n₀) + 16 * sbyte (R1.ram.get! (I sy.Player_X_Speed)) := by omega
+  have f1 := (peek (stepN k2 R1) sy.SprObject_X_MoveForce).toNat_lt
+  have f2 := (peek (trace M i n₀) sy.SprObject_X_MoveForce).toNat_lt
+  unfold EdgeStep.pixel16
+  unfold posP at key
+  omega
+
 end Smbrta.MoveScroll

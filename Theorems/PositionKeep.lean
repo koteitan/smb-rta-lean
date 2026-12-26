@@ -1,4 +1,5 @@
 import Theorems.PositionWriters
+import Theorems.PositionOrder
 
 /-!
 # Above ground: a frame that moves right and keeps its speed keeps its position after the scroll handler
@@ -150,13 +151,20 @@ def ClampR (sy : Syms) (m0 : Machine) (R : Machine) : Prop :=
 scroll handler not inside the two calls, and the idle loop a `JMP` to itself -/
 def pCheck (sy : Syms) (m0 : Machine) (v : UInt8) : Bool :=
   PositionWriters.wCheck sy m0 v (PositionWriters.writersIn sy m0 v) && ImpedePosition.check sy m0 && ScreenClamp.check sy m0 &&
-    !PositionWriters.innerP sy m0 sy.PlayerSubs && FrameModel.idleAt (FrameModel.Rom.of m0) sy.EndlessLoop
+    !PositionWriters.innerP sy m0 sy.PlayerSubs && FrameModel.idleAt (FrameModel.Rom.of m0) sy.EndlessLoop &&
+    sy.PlayerSubs != sy.ImpedePlayerMove
 
 theorem pCheck_parts {sy : Syms} {m0 : Machine} {v : UInt8} (h : pCheck sy m0 v = true) :
     PositionWriters.wCheck sy m0 v (PositionWriters.writersIn sy m0 v) = true ∧ ImpedePosition.check sy m0 = true ∧ ScreenClamp.check sy m0 = true ∧
       PositionWriters.innerP sy m0 sy.PlayerSubs = false ∧ FrameModel.idleAt (FrameModel.Rom.of m0) sy.EndlessLoop = true := by
-  simp only [pCheck, Bool.and_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨h, _⟩ := Bool.and_eq_true_iff.1 h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
   exact ⟨h.1.1.1.1, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
+
+/-- round 49: the scroll handler's call is not the push's entry -/
+theorem pCheck_ne {sy : Syms} {m0 : Machine} {v : UInt8} (h : pCheck sy m0 v = true) : sy.PlayerSubs ≠ sy.ImpedePlayerMove := by
+  obtain ⟨_, h⟩ := Bool.and_eq_true_iff.1 h
+  simpa only [bne_iff_ne, ne_eq] using h
 
 /-- the first index from `k` on where a property holds -/
 theorem least_of {P : Nat → Prop} [DecidablePred P] : ∀ d k, P (k + d) → ∃ b, k ≤ b ∧ b ≤ k + d ∧ P b ∧ ∀ n, k ≤ n → n < b → ¬ P n
@@ -216,9 +224,52 @@ theorem reached_in {w : List UInt16} {s0 : UInt8} {T : Nat → Machine} {q b f :
       rw [ret]
       exact (F.atW a hqa (live a hqa (by omega))).ret (Or.inr en)
 
+/-- round 49: **before a reached instruction, a clamp's entry has returned**: if an instruction from `q` up to a reached one `n` is at the clamp's entry, then a
+clamp's entry `c` from `q` on has returned (with the stack two bytes up) at some `c' ≤ n`. A reached cut inside a push is not at the clamp's entry, since every
+clamp comes before every push (`PositionOrder.clamp_before_push`) -/
+theorem reached_clamp {w : List UInt16} {s0 : UInt8} {T : Nat → Machine} {q f : Nat} (F : PositionWriters.FrameW sy m0 w s0 T q f)
+    (hq : (T q).pc = sy.PlayerSubs) (hne : sy.PlayerSubs ≠ sy.ImpedePlayerMove) (hic : sy.ImpedePlayerMove ≠ (ScreenClamp.places sy m0).entry) :
+    ∀ n, PositionDispatch.Reached sy m0 T q n → (∀ j, q ≤ j → j ≤ n → (T j).frame = f) →
+      ∀ n', q ≤ n' → n' < n → (T n').pc = (ScreenClamp.places sy m0).entry →
+        ∃ c c', q ≤ c ∧ c < c' ∧ c' ≤ n ∧ (T c).pc = (ScreenClamp.places sy m0).entry ∧ (T c').s = (T c).s + 1 + 1 := by
+  intro n hr
+  induction hr with
+  | start => intro _ n' h1 h2; omega
+  | @next a b e ha edge ih =>
+    intro live n' h1 h2 hc
+    have hab := edge.forward
+    have hqa := PositionWriters.Reached.le ha
+    rcases Nat.lt_or_ge n' a with h | h
+    · obtain ⟨c, c', r1, r2, r3, r4, r5⟩ := ih (fun j j1 j2 => live j j1 (by omega)) n' h1 h hc
+      exact ⟨c, c', r1, r2, by omega, r4, r5⟩
+    · cases edge with
+      | ordinary _ nc _ _ =>
+        have e : n' = a := by omega
+        rw [e] at hc
+        exact absurd hc nc
+      | impede _ en _ _ _ =>
+        exfalso
+        rcases Nat.eq_or_lt_of_le h with e | e
+        · rw [← e, en] at hc
+          exact hic hc
+        · have := PositionOrder.clamp_before_push F hq hne hic h1 hqa (fun j j1 j2 => live j j1 (by omega)) (live a hqa (by omega)) hc en
+          omega
+      | clamp fw en _ st _ => exact ⟨a, b, hqa, fw, Nat.le_refl _, en, st⟩
+
+/-- round 49: **a reached clamp's entry is the first after `q`**: no instruction from `q` up to it is at the clamp's entry (after a clamp has returned no clamp comes,
+`PositionOrder.clamp_once`) -/
+theorem reached_first {w : List UInt16} {s0 : UInt8} {T : Nat → Machine} {q f : Nat} (F : PositionWriters.FrameW sy m0 w s0 T q f)
+    (hq : (T q).pc = sy.PlayerSubs) (hne : sy.PlayerSubs ≠ sy.ImpedePlayerMove) (hic : sy.ImpedePlayerMove ≠ (ScreenClamp.places sy m0).entry)
+    {n : Nat} (hr : PositionDispatch.Reached sy m0 T q n) (live : ∀ j, q ≤ j → j ≤ n → (T j).frame = f) (hn : (T n).pc = (ScreenClamp.places sy m0).entry) :
+    ∀ n', q ≤ n' → n' < n → (T n').pc ≠ (ScreenClamp.places sy m0).entry := by
+  intro n' h1 h2 hc
+  obtain ⟨c, c', r1, r2, r3, r4, r5⟩ := reached_clamp F hq hne hic n hr live n' h1 h2 hc
+  exact PositionOrder.clamp_once F r1 r2 live r4 r5 r3 hn
+
 /-- **One piece that keeps the position**: on a frame whose machines from `q` on all have the speed `s0 ≠ 0`, at a reached cut `a` before the frame's end `b` there is
 a next piece, to `c ≤ b`, and `P(c) = P(a)` -/
 theorem piece_keep (hi : ImpedePosition.check sy m0 = true) (hcC : ScreenClamp.check sy m0 = true)
+    (hne : sy.PlayerSubs ≠ sy.ImpedePlayerMove) (hic : sy.ImpedePlayerMove ≠ (ScreenClamp.places sy m0).entry)
     (idle : FrameModel.idleAt (FrameModel.Rom.of m0) sy.EndlessLoop = true) (hs : PositionWriters.innerP sy m0 sy.PlayerSubs = false)
     (hoff : PositionWriters.offStack sy = true) {w : List UInt16} {M : Machine} {input : UInt8} {q b : Nat} {s0 : UInt8}
     (time : ∀ j, (trace M input j).pc ≠ sy.EndlessLoop → (trace M input j).fdot ≤ dotsPerFrame - 64)
@@ -226,7 +277,8 @@ theorem piece_keep (hi : ImpedePosition.check sy m0 = true) (hcC : ScreenClamp.c
     (F : PositionWriters.FrameW sy m0 w s0 (trace M input) q M.frame) (hq : (trace M input q).pc = sy.PlayerSubs)
     (hall : ∀ j, q ≤ j → (trace M input j).frame = M.frame → peek (trace M input j) sy.Player_X_Speed = s0) (hnz : s0 ≠ 0)
     (hpos : 0 < sbyte s0)
-    (hw : ∀ n, q ≤ n → n < b → PosW sy m0 (trace M input n)) (hcl : ∀ n, q ≤ n → n < b → ClampR sy m0 (trace M input n))
+    (hw : ∀ n, q ≤ n → n < b → PosW sy m0 (trace M input n))
+    (hcl : ∀ n, q ≤ n → n < b → (∀ n', q ≤ n' → n' < n → (trace M input n').pc ≠ (ScreenClamp.places sy m0).entry) → ClampR sy m0 (trace M input n))
     {a : Nat} (hqa : q ≤ a) (hab : a < b) (hr : PositionDispatch.Reached sy m0 (trace M input) q a) :
     ∃ c e, c ≤ b ∧ PositionDispatch.Edge sy m0 (trace M input) a c e ∧ posP sy (trace M input c) = posP sy (trace M input a) := by
   have la := live a hqa hab
@@ -258,7 +310,7 @@ theorem piece_keep (hi : ImpedePosition.check sy m0 = true) (hcC : ScreenClamp.c
     · have g := A.good (Or.inr pc)
       have hy := A.sel pc
       have hv : 0 < sbyte (peek (trace M input a) sy.Player_X_Speed) := by rw [hall a hqa la]; exact hpos
-      have ht := hcl a hqa hab pc hv
+      have ht := hcl a hqa hab (reached_first F hq hne hic hr (fun j j1 j2 => live j j1 (by omega)) pc) pc hv
       obtain ⟨k, _, _, ret, sp, _, hm, ifr⟩ := ScreenClamp.clamp_return hcC g pc hy
       have kp := pos_of_stack sp
       have eq := FrameModel.trace_inFrame idle la ifr time k (Nat.le_refl _)
@@ -303,12 +355,14 @@ theorem piece_keep (hi : ImpedePosition.check sy m0 = true) (hcC : ScreenClamp.c
 /-- **A frame that moves right at the scroll handler `q` and ends (at `b`) with the speed of `q` keeps the position** (the field `AfterP.keep`), from `FrameW`
 (`PositionWriters.writers_end`) and the two conditions on single instructions `PosW` and `ClampR` from `q` to the frame's end -/
 theorem keep_end (hi : ImpedePosition.check sy m0 = true) (hcC : ScreenClamp.check sy m0 = true)
+    (hne : sy.PlayerSubs ≠ sy.ImpedePlayerMove) (hic : sy.ImpedePlayerMove ≠ (ScreenClamp.places sy m0).entry)
     (idle : FrameModel.idleAt (FrameModel.Rom.of m0) sy.EndlessLoop = true) (hs : PositionWriters.innerP sy m0 sy.PlayerSubs = false)
     (hoff : PositionWriters.offStack sy = true) {w : List UInt16} {M : Machine} {input : UInt8} {q b : Nat}
     (time : ∀ j, (trace M input j).pc ≠ sy.EndlessLoop → (trace M input j).fdot ≤ dotsPerFrame - 64)
     (finish : (trace M input b).frame = M.frame + 1) (qb : q ≤ b) (live : ∀ n, q ≤ n → n < b → (trace M input n).frame = M.frame)
     (F : PositionWriters.FrameW sy m0 w (peek (trace M input q) sy.Player_X_Speed) (trace M input) q M.frame) (hq : (trace M input q).pc = sy.PlayerSubs)
-    (hw : ∀ n, q ≤ n → n < b → PosW sy m0 (trace M input n)) (hcl : ∀ n, q ≤ n → n < b → ClampR sy m0 (trace M input n))
+    (hw : ∀ n, q ≤ n → n < b → PosW sy m0 (trace M input n))
+    (hcl : ∀ n, q ≤ n → n < b → (∀ n', q ≤ n' → n' < n → (trace M input n').pc ≠ (ScreenClamp.places sy m0).entry) → ClampR sy m0 (trace M input n))
     (hpos : 0 < sbyte (peek (trace M input q) sy.Player_X_Speed))
     (hsame : peek (trace M input b) sy.Player_X_Speed = peek (trace M input q) sy.Player_X_Speed) :
     posP sy (trace M input b) = posP sy (trace M input q) := by
@@ -327,7 +381,7 @@ theorem keep_end (hi : ImpedePosition.check sy m0 = true) (hcC : ScreenClamp.che
       by_cases done : a = b
       · subst a; exact ha
       · have lt : a < b := by omega
-        obtain ⟨c, e, hcb, edge, hc⟩ := piece_keep hi hcC idle hs hoff time finish live F hq hall hnz hpos hw hcl qa lt reached
+        obtain ⟨c, e, hcb, edge, hc⟩ := piece_keep hi hcC hne hic idle hs hoff time finish live F hq hall hnz hpos hw hcl qa lt reached
         have ac := edge.forward
         exact ih (b - c) (by omega) c rfl (by omega) hcb (PositionDispatch.Reached.next reached edge) (hc.trans ha)
   exact build (b - q) q rfl (Nat.le_refl _) qb PositionDispatch.Reached.start rfl
@@ -335,7 +389,8 @@ theorem keep_end (hi : ImpedePosition.check sy m0 = true) (hcC : ScreenClamp.che
 /-- **`AfterP.keep` on a frame in control**: the hypotheses of `PositionWriters.writers_end` (the frame starts in the idle loop in control, each instruction meets
 `CleanK` of `FrameKeep.guardE` and stores no routine, mode or task by address, the area is `v`, the frame comes to the player's routine at `n₀`, the first time), the
 checks on the ROM (`hc`, `hp`), the time of each instruction, the condition `PosW` on each instruction from the scroll handler `k` to the frame's end, and `ClampR`
-on each such instruction of a frame that moves right at `k` and ends with the speed there (round 23: `ClampR` is asked only there). Then if he moves right at `k`
+on each such instruction of a frame that moves right at `k` and ends with the speed there (round 23: `ClampR` is asked only there; round 49: and only at an instruction before which, from `k` on, no instruction is at the clamp's
+entry: the clamp's entry that the chain of pieces reaches is the first, `reached_first`). Then if he moves right at `k`
 and the frame ends with the speed there, the frame ends with the position there. -/
 theorem keep_frame (hc : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hp : pCheck sy m0 v = true) {m : Machine} {i : UInt8} (h0 : FrameKeep.StartK sy m0 m) (hcl : ∀ n, FrameKeep.CleanK (FrameKeep.guardE sy m0) (FrameKeep.spotOf sy m0).store (trace m i n))
     (hx : ∀ n, FrameKeep.CtlStore sy (trace m i n) = false) (hv : CtrlKeep.AreaOK sy v m) {n₀ : Nat}
@@ -343,7 +398,8 @@ theorem keep_frame (hc : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hp : pChe
     (time : ∀ j, (trace m i j).pc ≠ sy.EndlessLoop → (trace m i j).fdot ≤ dotsPerFrame - 64)
     (hw : ∀ k n, n₀ ≤ k → k ≤ n → (trace m i k).pc = sy.PlayerSubs → (trace m i n).frame = m.frame → PosW sy m0 (trace m i n))
     (hcr : ∀ k n, n₀ ≤ k → k ≤ n → (trace m i k).pc = sy.PlayerSubs → 0 < sbyte (peek (trace m i k) sy.Player_X_Speed) →
-      peek (PipeTransition.frame m i) sy.Player_X_Speed = peek (trace m i k) sy.Player_X_Speed → (trace m i n).frame = m.frame → ClampR sy m0 (trace m i n)) :
+      peek (PipeTransition.frame m i) sy.Player_X_Speed = peek (trace m i k) sy.Player_X_Speed → (trace m i n).frame = m.frame →
+      (∀ n', k ≤ n' → n' < n → (trace m i n').pc ≠ (ScreenClamp.places sy m0).entry) → ClampR sy m0 (trace m i n)) :
     ∀ k, n₀ ≤ k → (trace m i k).pc = sy.PlayerSubs → 0 < sbyte (peek (trace m i k) sy.Player_X_Speed) →
       peek (PipeTransition.frame m i) sy.Player_X_Speed = peek (trace m i k) sy.Player_X_Speed →
       posP sy (PipeTransition.frame m i) = posP sy (trace m i k) := by
@@ -376,8 +432,8 @@ theorem keep_frame (hc : CtrlKeep.ctrlCheck sy m0 = true) {v : UInt8} (hp : pChe
       rw [show b + (fuelPerFrame - b) = fuelPerFrame by omega] at this
       exact this
     rw [hend] at hsame ⊢
-    exact keep_end hi hcC idle hs (PositionWriters.wCheck_facts hw0).2.2 time hb hkb live F hpc (fun n h1 h2 => hw k n hk h1 hpc (live n h1 h2))
-      (fun n h1 h2 => hcrk n h1 (live n h1 h2)) hpos hsame
+    exact keep_end hi hcC (pCheck_ne hp) (PositionWriters.wCheck_facts hw0).1 idle hs (PositionWriters.wCheck_facts hw0).2.2 time hb hkb live F hpc
+      (fun n h1 h2 => hw k n hk h1 hpc (live n h1 h2)) (fun n h1 h2 hf => hcrk n h1 (live n h1 h2) hf) hpos hsame
   · rw [he]
 
 /-- **An ordinary piece keeps the position**: at a reached cut `a` before the frame's end that is at neither entry, the next piece is an ordinary step, and it keeps

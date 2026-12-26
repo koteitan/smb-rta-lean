@@ -491,7 +491,7 @@ theorem tilesCol_run (R : PoleJoin.Run sy m0 b vs B T J Nc F Sr ar) (hN : Surfac
     exact hL
   · intro n hn k hpc
     have hw0 := R.watched₀ st hfq hc0.castle
-    obtain ⟨hI, hS⟩ := PoleBcol.frames_bcol hk hcB R.keep.toFrames hc0.start hw0 hIB (R.bNoW hk hcN hc0.start hw0) n hn
+    obtain ⟨hI, hS⟩ := PoleBcol.frames_bcol hk hcB R.keep.toFrames hc0.start hw0 hIB (R.bNoW hk hcN hc0.start hw0 hcY hwb hmap) n hn
     have e : ((R.keep.toFrames.all n).ram.get! (PoleBcol.bcOf sy m0).bI).toNat = PoleJoin.parColOf sy m0 (R.keep.toFrames.all n) % 32 := hI.1
     exact PoleBcol.noTileM_of_ring (e ▸ (hS k hpc).1)
 

@@ -74,4 +74,6 @@ No frame had two calls: after Q each frame had no call, one clamp, or one push. 
 
 `surface-frames-check` checks `posW` and `clampR` on every clean frame it reads (`movesScan`), and `collide` in its narrowed form: with 200 random runs, 215,433 such frames, 0 failures. `collide-real` checks `CollideS.P` without the call condition.
 
+**Round 49.** `keep_frame` asks `ClampR` only at the first clamp's entry after the scroll handler: at an instruction `n` such that no instruction from `Q` up to `n` is at the clamp's entry. The chain of pieces reaches only such a clamp's entry (`reached_first`): an earlier clamp's entry is at the start of a piece, a clamp that has returned before `n`, and after a clamp has returned no clamp comes (`PositionOrder.clamp_once`); or it is inside a push's piece, but every clamp comes before every push (`PositionOrder.clamp_before_push`); an ordinary piece is one instruction. `pCheck` asks one more thing: the scroll handler's call is not the push's entry (`pCheck_ne`).
+
 **File:** `Theorems/PositionKeep.lean`. Changed: `Theorems/PositionWriters.lean` (`FrameW.two`, `FrameW.ends`, `subs_frame`), `Theorems/SurfaceFrames.lean`.

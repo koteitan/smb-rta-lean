@@ -72,4 +72,12 @@ inj(Q) = 0   ⟹   pfs(end) = x(end) − l(end)  (mod 256)   ∨   2 ≤ s(end)
 
 **証明していないこと.** `injQ` と `MissP` はフィールドです。`checkP` はネイティブで約 1 分かかり、数秒より長いです。
 
+**第 49 ラウンド: どの終わりでも主張 1.** 歩きはフレームのそれぞれの終わりで主張 1 を求めるようになりました（第 48 ラウンドは主張 1 か主張 4 を求めた。探索はどの終わりも主張 1 を持つことを測っていた: `endNo1` = 0。相対位置の処理はどの押し戻しのあとにももう一度走るため）。なので定理の 2 つめの場合はなくなります:
+
+```
+inj(Q) = 0   ⟹   pfs(end) = x(end) − l(end)  (mod 256)
+```
+
+`OnFrames.placeEnd` はタッチの前の数えるフレームのどれでも同じことを言います。チェック `checkP` は終わりを強めた同じ歩きです。`surface-frames-check` は `numbersCheck` の中でそれを評価します。
+
 **ファイル:** 新しい `Theorems/PlaceWalk.lean`。`Theorems/SurfaceFrames.lean`（`numbersCheck`、`Numbers.placeC`、`AreaRun.pw`、`OnFrames.injQ`、`OnFrames.areaW`、`placeB_of_eq`、`OnFrames.placeEnd`、`OnFrames.placeAt`。`placeAll` を除いた）。`Smbrta/Syms.lean`、`tools/smb-symbols.txt`（`InjuryTimer`）。`Main.lean`（`surface-frames-check` が `injQ` と `MissP` を数える）。

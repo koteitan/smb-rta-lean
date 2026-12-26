@@ -78,4 +78,12 @@ clampR : ∀ j, 1 ≤ j < g → ∀ k n, arr ≤ k ≤ n → pc(Q) = PlayerSubs 
 
 **第 45 ラウンド.** `Moves.stop` は `PlatformOff.UndoF` を仮定に取ります。これはこのページの `UndoP` の場合だけです。足場の場合は、新しい 1 命令のフィールド `platNo` でなくなりました（[足場の処理が走らなければ、マリオを動かした押し戻しはそのフレームの最後の押し戻し](e-2-10-3-35-PlatformOff-ja.md)）。またフィールド `moves` は前のフレームがどれも `hstep` に従うときだけ求めるので、この場合をなくす画面の上の位置の限りは押し戻しのないフレームの上でだけ要ります。そのページに、そのためのポテンシャルと、証明に要る部品があります。
 
+**第 49 ラウンド: 画面の左端では補正はマリオの位置を変えない**（`edge_frame`）。操作できるフレームで、スクロールの処理の呼び出し `Q` でスクロールが許されず、マリオのピクセルが左端のピクセルなら、画面外のビットのルーチンは右端をマリオの 255 px 右に見ます。この ROM ではそのとき左の補正を選びます（`selCheck` はもう 1 つ求めます: `selD(255) = some 0`、`selCheck_255`）。左の補正の量は 0 で、端はマリオのピクセルなので、`Q` のあとの最初の補正の入口 `n` で補正先はマリオの位置です:
+
+```
+¬Allows(Q) ∧ pixel16(Q) = left16(Q) ∧ Q から n までに補正の入口がない ∧ pc(n) = 補正の入口  →  target(trace n) = P(trace n)
+```
+
+証明は `far_frame` の補正の場合をなぞります: ルーチンの始め `Q₂` の左端は（補正とその戻りを通って）呼び出しの次の命令の左端で、スクロールが許されないとき `ScrollRule.scroll_call` によりそれは `Q` の左端です。ルーチンはその終わりで `Y = 0` で補正の入口に来て（`ClampSide.chk_run`）、それより前の命令は補正の入口にないので、それが `n` です。フレームの部分は `SurfaceFrames.OnFrames.clampEdge` です。ファイル: `Theorems/ClampPlace.lean`（`selCheckE`、`selCheck_255`、`edge_frame`）。
+
 **ファイル:** 新しい `Theorems/ClampPlace.lean`。`Theorems/ClampSide.lean`（`AvoidN`、`InFrameA`、`stopA`、補正の入口で止まる `pieceSY` と `pieceYA`。`side_run`、`fin_run`、`loop_run`、`chk_run` は `InFrameA` を与える）。`Theorems/RightEdge.lean`（`Places.cl`、`pieceOKA`、`piece0A`、`scroll_relA`。`scroll_rel` は主張が同じ）。`Theorems/SurfaceFrames.lean`（`Moves.stop`、`clampR`、`OnFrames.clampFarAt`、`keepAt`、`collideAt`、`readE`、`selCheck` と `stackCheck` を入れた `numbersCheck`、`Numbers.selC`、`stkC`、`AreaRun.cp`、`cs`。走査: `clampFarB`、`MovesScan.clampRight`、`clampFar`、`caseAUndoP`）。`Main.lean`: `surface-frames-check` の 3 つの数。

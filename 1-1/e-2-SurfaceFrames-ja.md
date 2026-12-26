@@ -48,6 +48,8 @@
 
 **第 48 ラウンド.** フィールド `lockAll` と `placeAll` はなくなりました。どちらもタッチの前の数えるフレームのどれでも定理です。`lockAll` は `OnFrames.lockAt` です: `AreaRun.lock₀` からの帰納法で、それぞれのフレームがロック 0 を保ちます（[スクロールの処理のあと、操作中のフレームはスクロールのロックを立てない](e-2-10-3-38-LockWalk-ja.md)）。`placeAll` は `OnFrames.placeAt` です（[操作中のフレームの終わりの位置のバイト](e-2-10-3-39-PlaceWalk-ja.md)）。代わりに: 1 状態のフィールド `hyQ`（スクロールの処理で高さの上位バイトが 1 以下）と `injQ`（そこでけがのタイマーが 0）、そして `areaW` がスクロールの処理からのそれぞれの命令で 2 つの部分をさらに求めます（`LockWalk.MissL`、`PlaceWalk.MissP`）。`numbersCheck` は 2 つの歩みのチェックを持ちます（`Numbers.lockC`、`Numbers.placeC`。`AreaRun.lk`、`AreaRun.pw`）。
 
+**第 49 ラウンド.** フィールド `clampR` を 2 回狭めます。新しいフィールドはありません。(1) スクロールの処理のあとの最初の補正の入口だけで求めます: `PositionKeep.keep_frame` が `ClampR` を使うのは片の鎖が届く補正の入口だけで、それは最初のものです（`PositionKeep.reached_first`）。(2) スクロールの処理で左端かその左にいるときは、左端より左で始まるフレームだけで求めます。左端かその右で始まるフレームでは、右へ動くならマリオは始めのピクセルより左にいません（`MoveScroll.move_right`: 移動は位置に 16·v を足す）。なのでスクロールの処理でマリオのピクセルは左端のピクセルです。そこではスクロールは許されず（足場の力は 0 で、移動のバイトが 1 から 128 ならマリオは左端より右にいるはず）、左の補正はマリオの位置を変えません（`OnFrames.clampEdge`、`ClampPlace.edge_frame` から: [左端より右では、スクロールの処理のあとの補正は画面の右の 16 px でだけ走る](e-2-10-3-33-ClampPlace-ja.md)）。本物のフレームでは左端より左で始まるフレームはスクロールの処理で右へ動きません（右からの押し戻しのあと速さは 0 で、右は隠されます）。`numbersCheck` は `selCheck`（`selD(255) = some 0`）と `pCheck`（スクロールの処理の呼び出しは押し戻しの入口ではない）でもっと求めます。そして `OnFrames.placeEnd` は 2 つめの場合を失います: タッチの前の数えるフレームはどれも、位置のバイトがマリオのピクセル引く左のピクセルで終わります（[操作中のフレームの終わりの位置のバイト](e-2-10-3-39-PlaceWalk-ja.md): 歩きはどの終わりでも主張 1 を求める）。
+
 単位は 1/256 ピクセルです。`seq j` は数えるフレーム `j` の終わりの機械です。`seq 0` は操作できるときの機械です。`B.m` は非公開の証明が持つ、操作できるときの機械です。
 
 ## 1 フレームの形
@@ -186,9 +188,11 @@ moves    : なくなった（第 46 ラウンド）。Moves とともに: 最後
 platNo   : 1 ≤ j < g、Q はスクロールの処理、R は Q からフレームの終わりまでの命令  →  pc(R) ≠ RunLargePlatform ∧ pc(R) ≠ RunSmallPlatform   （第 45 ラウンド）
 posW     : 1 ≤ j < g、Q はスクロールの処理、R は Q からフレームの終わりまでの命令  →  PosW(R)       位置を番地で書くのは押し戻しと補正の内側だけ。その外で添字かポインタで書く命令は位置を書かない
            （第 23 回: 絶対番地と添字で書き、基の番地からどの添字でも位置に届かない命令には求めない: PositionKeep.absFar）
-clampR   : 1 ≤ j < g、Q はスクロールの処理、0 < v(Q)、v(seq j) = v(Q)、R は Q からフレームの終わりまでの命令、
-           (left16(Q) < pixel16(Q) → left16(Q) + 256 ≤ pixel16(Q) + amt₁)  →  ClampR(R)     R が補正の入口で 0 < v(R) なら、補正先は P(R)
-           （第 23 回: 右への速さを保つフレームだけで求める。keep_frame が使うのはそこだけ）
+clampR   : 1 ≤ j < g、Q はスクロールの処理、0 < v(Q)、v(seq j) = v(Q)、R は Q からフレームの終わりまでの命令、Q から R までに補正の入口がない、
+           (left16(Q) < pixel16(Q) → left16(Q) + 256 ≤ pixel16(Q) + amt₁)、
+           (left16(Q) < pixel16(Q) ∨ pixel16(seq (j−1)) < left16(seq (j−1)))  →  ClampR(R)     R が補正の入口で 0 < v(R) なら、補正先は P(R)
+           （第 23 回: 右への速さを保つフレームだけで求める。keep_frame が使うのはそこだけ。第 49 ラウンド: 最初の補正の入口だけで求め、
+           Q で左端かその左にいるときは左端より左で始まるフレームだけで求める: OnFrames.clampEdge）
 vAfter   : 1 ≤ j < J, j < g、Q はスクロールの処理  →  seq j での vHard の 5 つのバイトは Q のもの
            vHard = y, mf, vy, dummy, st              （vfd、origin、DTHJ と A は定理 OnFrames.kAt。vf は定理 OnFrames.vfAt）
 faceJ    : 1 ≤ j < J, j < g, Q はスクロールの処理, v(seq j) = 0, f(seq j) = 0  →  fd(seq j) = fd(Q)
@@ -250,7 +254,7 @@ vert_of    : vertOK ∧ ctrlCheck ∧ OnFrames ∧ (∀ n < ix g, StartK(all n))
 | `AfterR.fd`: `T` までの clean な状態からのフレームの終わりの向きは、スクロールの処理のもの | 定理 `FaceKeep.keepZ_end`（向きは変わらないか、フレームは速さ 0 とサブ速さ 0 で終わる）と、`Hit` だけの場合を持つ `OneFrame`（`hit_of_stop`）。新しく `faceJ`（`J` より前で、速さ 0 とサブ速さ 0 で終わるフレーム）、`guardE` の中の `FrameKeep.faceE`（2 バイト）、`numbersCheck` の中の確認 `zCheck`（[下](#スクロールの処理からあと-向きサブ速さ当たり判定のビット)） |
 | `AfterR.coll`: スクロールの処理で右へ動くフレームは、何もしないか、左をふさぐか、当たり | 当たり判定のビットは定理 `FaceKeep.bits_end`、速さは `CollideKeep.speed_end`。`Moves.after` はいまは `AfterP`: 位置。新しく `numbersCheck` の中の確認 `bCheck` |
 | `AfterP.keep`: スクロールの処理で右へ動き、その速さで終わるフレームは位置を保つ。`collide` の位置もそのフレームと、呼び出しのないフレームで | 定理 `OnFrames.keepAt`（`PositionKeep.keep_frame`）と `OnFrames.stillAt`（`PositionKeep.still_frame`）。`Moves` は `stop` だけ。`collide` はそのフレームの位置を求めない（新しい引数 `Calls`）。新しく 1 命令ずつのフィールド `posW`、`clampR`、`numbersCheck` の中の確認 `pCheck`（[位置を保つフレーム](e-2-10-3-8-PositionKeep-ja.md)） |
-| すべてのフレームの `clampR`（第 23 回） | スクロールの処理で右へ動き、その速さで終わるフレームだけで求める。`PositionKeep.keep_frame` が使うのはそこだけ。フィールド `collide` は本物のフレームで偽（画面の左端より 1 px 左で始まるフレーム）: [フレームの始めの画面の左端](e-2-10-3-10-ScreenEdge-ja.md)。第 44 ラウンド: スクロールの処理で左端かその左にいるか、画面の右の 16 px かその先にいるときだけ求める。ほかではスクロールの処理のあとで補正が走らない（`OnFrames.clampFarAt`）。新しいフィールドはない（[左端より右では、スクロールの処理のあとの補正は画面の右の 16 px でだけ走る](e-2-10-3-33-ClampPlace-ja.md)） |
+| すべてのフレームの `clampR`（第 23 回） | スクロールの処理で右へ動き、その速さで終わるフレームだけで求める。`PositionKeep.keep_frame` が使うのはそこだけ。フィールド `collide` は本物のフレームで偽（画面の左端より 1 px 左で始まるフレーム）: [フレームの始めの画面の左端](e-2-10-3-10-ScreenEdge-ja.md)。第 44 ラウンド: スクロールの処理で左端かその左にいるか、画面の右の 16 px かその先にいるときだけ求める。ほかではスクロールの処理のあとで補正が走らない（`OnFrames.clampFarAt`）。新しいフィールドはない（[左端より右では、スクロールの処理のあとの補正は画面の右の 16 px でだけ走る](e-2-10-3-33-ClampPlace-ja.md)）。第 49 ラウンド: 最初の補正の入口だけで求め、左端かその左では左端より左で始まるフレームだけで求める（`OnFrames.clampEdge`） |
 | `collide` の 3 番目の場合 P(b) ≤ P(M) + 256（本物のフレームで偽、第 23 回） | 第 24 回: 画面の左端を入れた P(b) ≤ base(M) + 256。新しい: フィールド `edge`（1 フレーム）と `edge₀`（操作の始めの状態） |
 | `edge`: 1 ≤ j < g → edge(seq j) ≤ max(base(seq (j − 1)), P(seq j))（第 24 回） | 第 26 回: `EdgeStep` の歩き、スクロールの規則、`collide`、`posW` からの定理 `OnFrames.edgeAt`。新しいフィールドはスクロールの処理での `near`。`guardE` は端の 2 つのバイトを守る（[フレームの端の進み](e-2-10-3-13-EdgeStep-ja.md)） |
 | `rightRel`: 画面の外のビットのルーチンで、右端は左端 + 255 px（2¹⁶ を法として）で、左端のページは 255 でない（第 30 回） | 第 31 回: 定理 `OnFrames.relAll`（`RightEdge.scroll_rel`、右端の 2 バイトも追う `EdgeStep` の歩き、`Start.rightX`、`Start.rightP` から）と `OnFrames.pageAll`（`readAllP`: `PageOK` つきの `readAllB` の限り、`numbersCheck` のもう 1 つの数）。新しいフィールドはない。`guardE` が右端の 2 バイトを守る（[スクロールの処理での画面の右端](e-2-10-3-19-RightEdge-ja.md)） |
